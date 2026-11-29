@@ -277,7 +277,14 @@ async function catatKas(o) {
 async function catatMDR(mdr, metode, ket, refId, bankId = null) {
   if (mdr > 0) await catatKas({ jenis: 'keluar', metode, nominal: mdr, keterangan: ket, sumber: 'mdr', ref_id: refId, bank_id: bankId });
 }
-const normText = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+function cariExistingMH(tipe, nama) {
+    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const n = norm(nama);
+    if (tipe === 'produk') return (db.produk || []).find(x => norm(x.nama) === n);
+    if (tipe === 'sparepart') return (db.sparePart || []).find(x => norm(x.nama) === n);
+    return (db.stokBaterai || []).find(x => norm(x.tipe) === n);
+  }
 
 function getBankId(selectId, metode) {
   if (!metode || metode === 'tunai' || metode === 'hutang') return null;
