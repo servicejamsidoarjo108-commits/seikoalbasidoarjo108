@@ -9574,6 +9574,123 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   setTimeout(sinkronMasterHargaUI, 500);
 })();
 
+// === MODUL PANEL ANTREAN BATCH FIFO (KHUSUS PEMILIK) ===
+(function () {
+  function pasangTombolFifoMH() {
+    if (!isPemilik()) return;
+    const box = $('boxImportMH');
+    if (!box || $('btnLihatBatchFifo')) return;
+
+    const grid = box.querySelector('div');
+    if (!grid) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'btnLihatBatchFifo';
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.style.cssText = 'margin:0;padding:9px;font-size:12px;background:#7c3aed;color:#fff;';
+    btn.textContent = '📦 Lihat Batch FIFO';
+    btn.onclick = togglePanelBatchFifo;
+    grid.appendChild(btn);
+
+    const panel = document.createElement('div');
+    panel.id = 'areaBatchFifoMH';
+    panel.style.cssText = 'display:none;margin-top:10px;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:10px;';
+    box.appendChild(panel);
+  }
+
+  function namaItemFifo(tipe, itemId) {
+    if (tipe === 'produk') return (db.produk || []).find(x => x.id === itemId)?.nama || itemId;
+    if (tipe === 'sparepart') return (db.sparePart || []).find(x => x.id === itemId)?.nama || itemId;
+    return (db.stokBaterai || []).find(x => x.id === itemId)?.tipe || itemId;
+  }
+
+  function labelTipeFifo(tipe) {
+    if (tipe === 'produk') return 'JAM';
+    if (tipe === 'sparepart') return 'PART';
+    return 'BAT';
+  }
+
+  window.togglePanelBatchFifo = async function () {
+    if (!isPemilik()) return flash('Hanya Pemilik yang dapat melihat Batch FIFO.', 'err');
+    const el = $('areaBatchFifoMH');
+    if (!el) return;
+
+    if (el.style.display === 'block') {
+      el.style.display = 'none';
+      return;
+    }
+
+    el.style.display = 'block';
+    el.innerHTML = '<div style="font-size:12px;color:#6d28d9;padding:8px;">⏳ Memuat antrean batch FIFO...</div>';
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('stok_batch')
+        .select('id, tipe, item_id, tgl_masuk, qty_awal, qty_sisa, harga_beli, referensi')
+        .gt('qty_sisa', 0)
+        .order('tgl_masuk', { ascending: true })
+        .order('id', { ascending: true });
+
+      if (error) throw error;
+      window._cacheBatchFifo = data || [];
+      renderPanelBatchFifo('');
+    } catch (e) {
+      el.innerHTML = `<div style="font-size:12px;color:#b91c1c;padding:8px;">Gagal memuat batch FIFO: ${esc(e.message)}</div>`;
+    }
+  };
+
+  window.renderPanelBatchFifo = function (cari = '') {
+    const el = $('areaBatchFifoMH');
+    if (!el) return;
+    const q = String(cari || '').toLowerCase().trim();
+    const semua = (window._cacheBatchFifo || []).map(b => ({
+      ...b,
+      nama: namaItemFifo(b.tipe, b.item_id)
+    }));
+    const list = q
+      ? semua.filter(b => b.nama.toLowerCase().includes(q) || (b.referensi || '').toLowerCase().includes(q))
+      : semua;
+
+    const totalNilai = list.reduce((s, b) => s + (b.qty_sisa * b.harga_beli), 0);
+    const totalQty = list.reduce((s, b) => s + b.qty_sisa, 0);
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:13px;color:#4c1d95;">📦 Stok Batch (FIFO) — ${list.length} batch aktif</strong>
+        <button type="button" class="btn-sm" onclick="$('areaBatchFifoMH').style.display='none'">Tutup</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;background:#f5f3ff;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;">
+        <span>Total Sisa: <b>${totalQty} pcs</b></span>
+        <span>•</span>
+        <span>Nilai Stok FIFO: <b>${rp(totalNilai)}</b></span>
+      </div>
+      <input type="text" value="${esc(cari)}" placeholder="Cari nama barang / no. pembelian..." oninput="renderPanelBatchFifo(this.value)" style="width:100%;padding:7px 10px;font-size:12px;margin-bottom:8px;box-sizing:border-box;">
+      <div style="max-height:320px;overflow-y:auto;">
+        ${list.length ? list.map(b => {
+          const tgl = new Date(b.tgl_masuk).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' });
+          return `
+            <div style="border-bottom:1px solid #ede9fe;padding:8px 0;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div>
+                  <span class="badge proses" style="font-size:9px;margin-right:4px;">${labelTipeFifo(b.tipe)}</span>
+                  <strong>${esc(b.nama)}</strong>
+                </div>
+                <span style="font-weight:700;color:#4c1d95;">${rp(b.harga_beli)}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;color:#64748b;font-size:11px;margin-top:3px;">
+                <span>Masuk: ${tgl} • Ref: ${esc(b.referensi || '-')}</span>
+                <span>Sisa: <b style="color:#0f172a;">${b.qty_sisa}</b> / ${b.qty_awal}</span>
+              </div>
+            </div>
+          `;
+        }).join('') : '<div style="text-align:center;color:#64748b;font-size:12px;padding:16px;">Belum ada batch stok aktif.</div>'}
+      </div>
+    `;
+  };
+
+  setInterval(pasangTombolFifoMH, 1000);
+})();
 
 
 
