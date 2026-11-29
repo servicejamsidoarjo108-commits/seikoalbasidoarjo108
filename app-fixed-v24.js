@@ -9853,6 +9853,245 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   };
 })();
 
+// === MODUL IMPORT HARGA MODAL VIA GEMINI EDGE FUNCTION + NONAKTIFKAN SCAN AI FOTO PRODUK ===
+(function () {
+  window._draftImportAI = [];
+
+  // Nonaktifkan fungsi & tombol Scan Teks AI pada Foto Produk
+  window.scanFotoAI = function () {
+    if (typeof flash === 'function') {
+      flash('Scan AI pada foto produk dinonaktifkan.', 'err');
+    }
+  };
+
+  function nonaktifkanScanAiProduk() {
+    const wrap = $('wrapHargaBeliProduk')?.parentElement;
+    if (!wrap) return;
+    wrap.querySelectorAll('button').forEach(btn => {
+      if (/scan teks ai/i.test(btn.textContent || '')) {
+        btn.style.display = 'none';
+      }
+    });
+    const loading = $('loadingAI');
+    if (loading) loading.style.display = 'none';
+  }
+
+  function pasangBoxImportAI() {
+    if (!isPemilik()) return;
+    const card = $('cardMasterHarga');
+    if (!card || $('boxImportMH')) return;
+
+    const box = document.createElement('div');
+    box.id = 'boxImportMH';
+    box.style.cssText = 'margin:0 0 12px 0;padding:10px;background:#f8fafc;border:1.5px dashed #94a3b8;border-radius:10px;';
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+        <button type="button" id="btnScanNotaAI" class="btn" style="margin:0;padding:10px 12px;font-size:13px;background:#0f1f3d;color:#fbbf24;" onclick="$('inpFotoNotaAI').click()">
+          ✨ Scan Nota Beli (Gemini AI) — Baca Harga Modal
+        </button>
+      </div>
+      <input type="file" id="inpFotoNotaAI" accept="image/*" style="display:none" onchange="prosesScanNotaAI(this)">
+      <div id="statusScanAI" style="display:none;font-size:12px;color:#1d4ed8;margin-top:8px;font-weight:600;"></div>
+      <div id="areaPreviewImportAI" style="display:none;margin-top:10px;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:10px;"></div>
+    `;
+
+    const cariEl = $('cariMasterHarga')?.parentElement;
+    if (cariEl) card.insertBefore(box, cariEl);
+    else card.prepend(box);
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const base64 = res.includes(',') ? res.split(',')[1] : res;
+        resolve(base64);
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function normalisasiTipe(rawTipe, nama) {
+    if (['produk', 'sparepart', 'stok_baterai'].includes(rawTipe)) return rawTipe;
+    const s = String(nama || '').toLowerCase();
+    if (/(^|\s)(sr\d|cr\d|ag\d|377|364|371|395|2032|2025|2016|baterai|batre|battery)/.test(s)) return 'stok_baterai';
+    if (/(mesin|movement|nh35|vx12|pe45|miyota|kaca|crystal|strap|rantai|crown|gasket|coil|ic\s|part)/.test(s)) return 'sparepart';
+    return 'produk';
+  }
+
+  window.prosesScanNotaAI = async function (input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (!isPemilik()) return flash('Hanya Pemilik yang dapat menggunakan fitur ini.', 'err');
+    if (!supabaseClient) return flash('Koneksi Supabase belum siap.', 'err');
+
+    const st = $('statusScanAI');
+    const area = $('areaPreviewImportAI');
+    st.style.display = 'block';
+    st.textContent = '✨ Gemini AI sedang membaca nota (hanya mengambil nama & harga beli)...';
+    area.style.display = 'none';
+
+    try {
+      const imageBase64 = await fileToBase64(file);
+      const { data, error } = await supabaseClient.functions.invoke('scan-nota-modal', {
+        body: {
+          imageBase64,
+          mimeType: file.type || 'image/jpeg'
+        }
+      });
+
+      if (error) throw new Error(error.message || 'Gagal menghubungi Edge Function scan-nota-modal');
+      if (data?.error) throw new Error(data.error);
+
+      const rawItems = Array.isArray(data?.items) ? data.items : [];
+      window._draftImportAI = rawItems.length
+        ? rawItems.map(it => ({
+            tipe: normalisasiTipe(it.tipe, it.nama),
+            nama: String(it.nama || '').trim(),
+            harga_beli: Number(it.harga_beli || 0),
+            harga_jual: '' // Dikosongkan agar Pemilik input manual
+          }))
+        : [{ tipe: 'produk', nama: '', harga_beli: 0, harga_jual: '' }];
+
+      st.style.display = 'none';
+      renderPreviewImportAI();
+      if (!rawItems.length) flash('Item nota tidak terdeteksi. Silakan isi manual di preview.', 'err');
+    } catch (e) {
+      st.style.display = 'none';
+      flash('Gagal scan nota Gemini: ' + e.message, 'err');
+    } finally {
+      input.value = '';
+    }
+  };
+
+  window.renderPreviewImportAI = function () {
+    const area = $('areaPreviewImportAI');
+    if (!area) return;
+    const list = window._draftImportAI || [];
+    area.style.display = 'block';
+
+    area.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:13px;color:#0f1f3d;">📋 Preview Harga Modal Gemini (${list.length} item)</strong>
+        <button type="button" class="btn-sm ghost" onclick="$('areaPreviewImportAI').style.display='none'">Tutup</button>
+      </div>
+      <div style="font-size:11px;color:#475569;margin-bottom:8px;">
+        Periksa <b>Harga Beli</b> dari Gemini, lalu <b>isi Harga Jual</b> secara manual sebelum disimpan.
+      </div>
+      <div style="max-height:340px;overflow-y:auto;">
+        ${list.map((it, idx) => `
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc;">
+            <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
+              <select onchange="window._draftImportAI[${idx}].tipe=this.value" style="width:110px;padding:6px;font-size:12px;">
+                <option value="produk" ${it.tipe === 'produk' ? 'selected' : ''}>Jam</option>
+                <option value="sparepart" ${it.tipe === 'sparepart' ? 'selected' : ''}>Part</option>
+                <option value="stok_baterai" ${it.tipe === 'stok_baterai' ? 'selected' : ''}>Baterai</option>
+              </select>
+              <input type="text" value="${esc(it.nama)}" placeholder="Nama barang..." oninput="window._draftImportAI[${idx}].nama=this.value" style="flex:1;padding:6px 8px;font-size:12px;">
+              <button type="button" class="btn-sm danger" style="padding:6px 9px;min-height:auto;" onclick="hapusBarisImportAI(${idx})">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div>
+                <label style="font-size:11px;margin-bottom:2px;">Harga Beli (Gemini)</label>
+                <input type="number" min="0" value="${it.harga_beli}" oninput="window._draftImportAI[${idx}].harga_beli=Number(this.value||0)" style="padding:6px 8px;font-size:13px;font-weight:700;">
+              </div>
+              <div>
+                <label style="font-size:11px;margin-bottom:2px;color:#b45309;">Harga Jual (Input Pemilik) *</label>
+                <input type="number" min="0" value="${it.harga_jual}" placeholder="Isi harga jual..." oninput="window._draftImportAI[${idx}].harga_jual=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;background:#fffbeb;border-color:#f59e0b;">
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm ghost" onclick="tambahBarisImportAI()">+ Tambah Baris</button>
+        <button type="button" class="btn-sm ok" style="flex:1;" onclick="simpanDraftImportAI()">💾 Simpan ke Master Harga</button>
+      </div>
+    `;
+  };
+
+  window.hapusBarisImportAI = function (idx) {
+    window._draftImportAI.splice(idx, 1);
+    renderPreviewImportAI();
+  };
+
+  window.tambahBarisImportAI = function () {
+    window._draftImportAI.push({ tipe: 'produk', nama: '', harga_beli: 0, harga_jual: '' });
+    renderPreviewImportAI();
+  };
+
+  window.simpanDraftImportAI = async function () {
+    if (!isPemilik()) return flash('Hanya Pemilik yang dapat menyimpan Master Harga.', 'err');
+    const list = (window._draftImportAI || []).filter(x => x.nama && x.nama.trim());
+    if (!list.length) return flash('Daftar preview kosong.', 'err');
+
+    const belumIsiJual = list.find(x => !x.harga_jual || Number(x.harga_jual) <= 0);
+    if (belumIsiJual) {
+      return flash(`Harga Jual untuk "${belumIsiJual.nama}" belum diisi.`, 'err');
+    }
+
+    let sukses = 0;
+    try {
+      for (const it of list) {
+        const nama = it.nama.trim();
+        const beli = Number(it.harga_beli || 0);
+        const jual = Number(it.harga_jual || 0);
+        let itemId = null;
+
+        if (it.tipe === 'produk') {
+          const ada = (db.produk || []).find(p => p.nama.toLowerCase() === nama.toLowerCase());
+          if (ada) {
+            itemId = ada.id;
+            await supabaseClient.from('produk').update({ harga_jual: jual }).eq('id', itemId);
+          } else {
+            itemId = 'PRD' + Date.now() + Math.random().toString(36).slice(2, 5);
+            await supabaseClient.from('produk').insert({ id: itemId, nama, merek: '-', harga_jual: jual, stok: 0 });
+          }
+        } else if (it.tipe === 'sparepart') {
+          const ada = (db.sparePart || []).find(p => p.nama.toLowerCase() === nama.toLowerCase());
+          if (ada) {
+            itemId = ada.id;
+            await supabaseClient.from('sparepart').update({ harga_jual: jual }).eq('id', itemId);
+          } else {
+            itemId = 'SP' + Date.now() + Math.random().toString(36).slice(2, 5);
+            await supabaseClient.from('sparepart').insert({ id: itemId, nama, kategori: 'Lainnya', harga_jual: jual, stok: 0, min_stok: 2 });
+          }
+        } else {
+          const ada = (db.stokBaterai || []).find(p => p.tipe.toLowerCase() === nama.toLowerCase());
+          if (ada) {
+            itemId = ada.id;
+            await supabaseClient.from('stok_baterai').update({ harga_jual: jual }).eq('id', itemId);
+          } else {
+            itemId = 'SB' + Date.now() + Math.random().toString(36).slice(2, 5);
+            await supabaseClient.from('stok_baterai').insert({ id: itemId, tipe: nama, harga_jual: jual, stok: 0, min_stok: 5 });
+          }
+        }
+
+        if (itemId) {
+          await supabaseClient.rpc('set_modal', { p_tipe: it.tipe, p_item_id: itemId, p_harga_beli: beli });
+          sukses++;
+        }
+      }
+
+      $('areaPreviewImportAI').style.display = 'none';
+      window._draftImportAI = [];
+      flash(`Berhasil menyimpan ${sukses} item ke Master Harga.`, 'ok');
+      if (typeof loadAllData === 'function') await loadAllData();
+      if (typeof render === 'function') render();
+    } catch (e) {
+      flash('Gagal menyimpan sebagian data: ' + e.message, 'err');
+    }
+  };
+
+  setInterval(() => {
+    pasangBoxImportAI();
+    nonaktifkanScanAiProduk();
+  }, 1000);
+})();
+
+
 
 
 
