@@ -9857,21 +9857,29 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 (function () {
   window._draftImportAI = [];
 
-  // Nonaktifkan fungsi & tombol Scan Teks AI pada Foto Produk
+// === MODUL IMPORT HARGA MODAL VIA GEMINI EDGE FUNCTION + SEMBUNYIKAN SCAN FOTO AI ===
+(function () {
+  window._draftImportAI = [];
+
   window.scanFotoAI = function () {
     if (typeof flash === 'function') {
-      flash('Scan AI pada foto produk dinonaktifkan.', 'err');
+      flash('Scan Foto AI disembunyikan.', 'err');
     }
   };
 
-  function nonaktifkanScanAiProduk() {
-    const wrap = $('wrapHargaBeliProduk')?.parentElement;
-    if (!wrap) return;
-    wrap.querySelectorAll('button').forEach(btn => {
-      if (/scan teks ai/i.test(btn.textContent || '')) {
-        btn.style.display = 'none';
+  function sembunyikanScanFotoAi() {
+    const pFoto = $('pFoto');
+    if (pFoto) {
+      const wrap = pFoto.closest('div');
+      if (wrap) {
+        wrap.querySelectorAll('button').forEach(btn => {
+          if (/scan/i.test(btn.textContent || '')) btn.style.display = 'none';
+        });
+        pFoto.style.display = 'none';
+        const lbl = wrap.querySelector('label');
+        if (lbl) lbl.style.display = 'none';
       }
-    });
+    }
     const loading = $('loadingAI');
     if (loading) loading.style.display = 'none';
   }
@@ -9900,15 +9908,33 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     else card.prepend(box);
   }
 
-  function fileToBase64(file) {
+  function fileToCompressedBase64(file, maxWidth = 1280, quality = 0.78) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
-        const res = String(reader.result || '');
-        const base64 = res.includes(',') ? res.split(',')[1] : res;
-        resolve(base64);
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve({
+            base64: dataUrl.split(',')[1] || '',
+            mimeType: 'image/jpeg'
+          });
+        };
+        img.onerror = () => reject(new Error('Gagal memuat gambar nota.'));
+        img.src = String(reader.result || '');
       };
-      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.onerror = () => reject(new Error('Gagal membaca file nota.'));
       reader.readAsDataURL(file);
     });
   }
@@ -9921,6 +9947,24 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     return 'produk';
   }
 
+  async function ekstrakErrorFunction(err, data) {
+    if (data && data.error) return String(data.error);
+    const ctx = err && err.context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const j = await ctx.json();
+        if (j && j.error) return String(j.error);
+      } catch (_) {}
+    }
+    if (ctx && typeof ctx.text === 'function') {
+      try {
+        const t = await ctx.text();
+        if (t) return t.slice(0, 200);
+      } catch (_) {}
+    }
+    return (err && err.message) || 'Gagal memanggil Edge Function scan-nota-modal';
+  }
+
   window.prosesScanNotaAI = async function (input) {
     const file = input?.files?.[0];
     if (!file) return;
@@ -9930,20 +9974,19 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const st = $('statusScanAI');
     const area = $('areaPreviewImportAI');
     st.style.display = 'block';
-    st.textContent = '✨ Gemini AI sedang membaca nota (hanya mengambil nama & harga beli)...';
+    st.textContent = '✨ Mengompres & mengirim nota ke Gemini AI...';
     area.style.display = 'none';
 
     try {
-      const imageBase64 = await fileToBase64(file);
+      const { base64, mimeType } = await fileToCompressedBase64(file);
       const { data, error } = await supabaseClient.functions.invoke('scan-nota-modal', {
-        body: {
-          imageBase64,
-          mimeType: file.type || 'image/jpeg'
-        }
+        body: { imageBase64: base64, mimeType }
       });
 
-      if (error) throw new Error(error.message || 'Gagal menghubungi Edge Function scan-nota-modal');
-      if (data?.error) throw new Error(data.error);
+      if (error || (data && data.error)) {
+        const pesanErr = await ekstrakErrorFunction(error, data);
+        throw new Error(pesanErr);
+      }
 
       const rawItems = Array.isArray(data?.items) ? data.items : [];
       window._draftImportAI = rawItems.length
@@ -9951,7 +9994,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
             tipe: normalisasiTipe(it.tipe, it.nama),
             nama: String(it.nama || '').trim(),
             harga_beli: Number(it.harga_beli || 0),
-            harga_jual: '' // Dikosongkan agar Pemilik input manual
+            harga_jual: ''
           }))
         : [{ tipe: 'produk', nama: '', harga_beli: 0, harga_jual: '' }];
 
@@ -10087,7 +10130,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
   setInterval(() => {
     pasangBoxImportAI();
-    nonaktifkanScanAiProduk();
+    sembunyikanScanFotoAi();
   }, 1000);
 })();
 
