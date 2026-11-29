@@ -5681,9 +5681,10 @@ const I18N_DICT = {
   'Lihat Batch FIFO': { en: 'View FIFO Batches', zh: '查看 FIFO 批次' },
   'Nilai Stok FIFO': { en: 'FIFO Stock Value', zh: 'FIFO 库存总值' },
   'Belum ada batch stok aktif.': { en: 'No active stock batches yet.', zh: '暂无有效库存批次。' },
-
-
-
+  'batch aktif': { en: 'active batches', zh: '个有效批次' },
+  'Total Sisa:': { en: 'Total Remaining:', zh: '剩余总数：' },
+  'Cari nama barang / no. pembelian...': { en: 'Search item name / purchase ref...', zh: '搜索商品名称 / 进货单号...' },
+  'Masuk:': { en: 'In:', zh: '入库：' },
 
   // Tab Setting & Laporan
   'Identitas': { en: 'Identity', zh: '店铺信息' },
@@ -9675,7 +9676,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
         <strong style="font-size:13px;color:#4c1d95;">📦 Stok Batch (FIFO) — ${list.length} batch aktif</strong>
-        <button type="button" class="btn-sm" onclick="$('areaBatchFifoMH').style.display='none'">Tutup</button>
+        <button type="button" class="btn-sm" onclick="$('areaBatchFifoMH').style.display='none'" style="background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd;font-weight:600;">Tutup</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;background:#f5f3ff;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;">
         <span>Total Sisa: <b>${totalQty} pcs</b></span>
