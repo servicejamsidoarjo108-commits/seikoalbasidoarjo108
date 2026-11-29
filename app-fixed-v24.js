@@ -10051,6 +10051,54 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     `;
   };
 
+    };
+
+  window.renderPreviewImportAI = function () {
+    const area = $('areaPreviewImportAI');
+    if (!area) return;
+    const list = window._draftImportAI || [];
+    area.style.display = 'block';
+
+    area.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:13px;color:#0f1f3d;">📋 Preview Harga Modal Gemini (${list.length} item)</strong>
+        <button type="button" class="btn-sm ghost" onclick="$('areaPreviewImportAI').style.display='none'">Tutup</button>
+      </div>
+      <div style="font-size:11px;color:#475569;margin-bottom:8px;">
+        Periksa <b>Harga Beli</b> dari Gemini, lalu <b>isi Harga Jual</b> secara manual sebelum disimpan.
+      </div>
+      <div style="max-height:340px;overflow-y:auto;">
+        ${list.map((it, idx) => `
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc;">
+            <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
+              <select onchange="window._draftImportAI[${idx}].tipe=this.value" style="width:110px;padding:6px;font-size:12px;">
+                <option value="produk" ${it.tipe === 'produk' ? 'selected' : ''}>Jam</option>
+                <option value="sparepart" ${it.tipe === 'sparepart' ? 'selected' : ''}>Part</option>
+                <option value="stok_baterai" ${it.tipe === 'stok_baterai' ? 'selected' : ''}>Baterai</option>
+              </select>
+              <input type="text" value="${esc(it.nama)}" placeholder="Nama barang..." oninput="window._draftImportAI[${idx}].nama=this.value" style="flex:1;padding:6px 8px;font-size:12px;">
+              <button type="button" class="btn-sm danger" style="padding:6px 9px;min-height:auto;" onclick="hapusBarisImportAI(${idx})">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div>
+                <label style="font-size:11px;margin-bottom:2px;">Harga Beli (Gemini)</label>
+                <input type="number" min="0" value="${it.harga_beli}" oninput="window._draftImportAI[${idx}].harga_beli=Number(this.value||0)" style="padding:6px 8px;font-size:13px;font-weight:700;">
+              </div>
+              <div>
+                <label style="font-size:11px;margin-bottom:2px;color:#b45309;">Harga Jual (Input Pemilik) *</label>
+                <input type="number" min="0" value="${it.harga_jual}" placeholder="Isi harga jual..." oninput="window._draftImportAI[${idx}].harga_jual=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;background:#fffbeb;border-color:#f59e0b;">
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm ghost" onclick="tambahBarisImportAI()">+ Tambah Baris</button>
+        <button type="button" class="btn-sm ok" style="flex:1;" onclick="simpanDraftImportAI()">💾 Simpan ke Master Harga</button>
+      </div>
+    `;
+  };
+
   window.hapusBarisImportAI = function (idx) {
     window._draftImportAI.splice(idx, 1);
     renderPreviewImportAI();
@@ -10129,10 +10177,3 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     sembunyikanScanFotoAi();
   }, 1000);
 })();
-
-
-
-
-
-
-
