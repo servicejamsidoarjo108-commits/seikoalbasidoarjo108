@@ -5656,6 +5656,22 @@ const I18N_DICT = {
   'Tambah Master Barang Baru (Stok Awal 0)': { en: 'Add New Master Item (Initial Stock 0)', zh: '新增主档商品 (初始库存为 0)' },
   'Margin': { en: 'Margin', zh: '利润率' },
   'Aksi': { en: 'Action', zh: '操作' },
+  // Master Harga, Import AI/Excel & FIFO
+  'Hapus': { en: 'Delete', zh: '删除' },
+  'Import Cepat (Foto Nota AI & Excel)': { en: 'Quick Import (AI Invoice Scan & Excel)', zh: '快速导入（AI 拍单 & Excel）' },
+  'Scan Foto Nota (AI)': { en: 'Scan Invoice (AI)', zh: 'AI 扫描进货单' },
+  'Import Excel / CSV': { en: 'Import Excel / CSV', zh: '导入 Excel / CSV' },
+  'Template Excel': { en: 'Excel Template', zh: 'Excel 模板' },
+  'Set API Key AI': { en: 'Set AI API Key', zh: '设置 AI 密钥' },
+  'Pratinjau Import': { en: 'Import Preview', zh: '导入预览' },
+  'Tutup': { en: 'Close', zh: '关闭' },
+  'Simpan Semua ke Master Harga': { en: 'Save All to Master Price', zh: '全部保存到主档价格' },
+  'UPDATE': { en: 'UPDATE', zh: '更新' },
+  'BARU': { en: 'NEW', zh: '新增' },
+  'Stok Batch (FIFO)': { en: 'Stock Batches (FIFO)', zh: '先进先出批次 (FIFO)' },
+  'Sisa Batch': { en: 'Batch Remaining', zh: '批次剩余' },
+  'HPP FIFO': { en: 'FIFO Cost', zh: 'FIFO 成本' },
+
 
 
   // Tab Setting & Laporan
@@ -6542,7 +6558,10 @@ function terapkanBahasa() {
       [/Menghapus logo toko/gi, '删除了店铺图标'],
       [/Mengubah aturan komisi karyawan/gi, '修改了员工提成规则'],
       [/Ekspor data CSV:\s*/gi, '导出 CSV 数据：'],
-      [/Mengunduh backup lengkap JSON/gi, '下载了完整 JSON 备份']
+      [/Mengunduh backup lengkap JSON/gi, '下载了完整 JSON 备份'],
+      [/Hapus master\s+([^\s:]+):\s*/gi, '删除主档 $1：'],
+      [/Import massal\s+(\d+)\s+item\s+\(AI\/Excel\)/gi, '批量导入 $1 项主档（AI/Excel）']
+
     ] : [
       // Role & Auth
       [/\(pemilik\)/gi, '(owner)'],
@@ -6615,7 +6634,10 @@ function terapkanBahasa() {
       [/Menghapus logo toko/gi, 'Removed store logo'],
       [/Mengubah aturan komisi karyawan/gi, 'Updated employee commission rules'],
       [/Ekspor data CSV:\s*/gi, 'Exported CSV data: '],
-      [/Mengunduh backup lengkap JSON/gi, 'Downloaded full JSON backup']
+      [/Mengunduh backup lengkap JSON/gi, 'Downloaded full JSON backup'],
+      [/Hapus master\s+([^\s:]+):\s*/gi, 'Deleted master $1: '],
+      [/Import massal\s+(\d+)\s+item\s+\(AI\/Excel\)/gi, 'Bulk imported $1 item(s) (AI/Excel)'],
+
     ];
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
@@ -9431,6 +9453,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         <input type="number" min="0" id="mhJual_${esc(key)}" value="${x.jual}" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
         </div>
         <button class="btn-sm ok" onclick="simpanSatuMasterHarga('${x.tipe}','${esc(x.id)}')" style="height:34px;padding:0 12px;white-space:nowrap;">Simpan</button>
+        <button class="btn-sm" onclick="hapusSatuMasterHarga('${x.tipe}','${esc(x.id)}','${esc(x.nama)}')" title="Hapus" style="height:34px;padding:0 10px;background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;">🗑️</button>
         </div>
         </div>`;
     }).join('');
@@ -9451,6 +9474,20 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       flash('Gagal update harga: ' + e.message, 'err');
     }
   };
+    window.hapusSatuMasterHarga = async function (tipe, id, nama) {
+    if (!isPemilik()) return flash('Hanya Pemilik yang dapat menghapus Master Harga.', 'err');
+    if (!confirm(`Hapus master "${nama}" secara permanen?\nPastikan stok item ini 0 agar tidak mengganggu stok aktif.`)) return;
+    try {
+      await dbOk(supabaseClient.from(tipe).delete().eq('id', id));
+      await supabaseClient.from('modal_barang').delete().eq('tipe', tipe).eq('item_id', id);
+      await catatLog('MASTER_HARGA', `Hapus master ${tipe}: ${nama} (${id})`);
+      flash(`Master "${nama}" dihapus!`);
+      tarikSemuaData();
+    } catch (e) {
+      flash('Gagal menghapus: ' + e.message, 'err');
+    }
+  };
+
 
   function sinkronMasterHargaUI() {
       // Rapikan semua tombol Pilih Cepat, Tab Pengaturan, Kas Kecil, Uang Pas & Ekspor Excel
