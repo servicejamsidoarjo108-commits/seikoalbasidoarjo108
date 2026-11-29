@@ -6572,7 +6572,15 @@ function terapkanBahasa() {
       [/Ekspor data CSV:\s*/gi, '导出 CSV 数据：'],
       [/Mengunduh backup lengkap JSON/gi, '下载了完整 JSON 备份'],
       [/Hapus master\s+([^\s:]+):\s*/gi, '删除主档 $1：'],
-      [/Import massal\s+(\d+)\s+item\s+\(AI\/Excel\)/gi, '批量导入 $1 项主档（AI/Excel）']
+      [/Import massal\s+(\d+)\s+item\s+\(AI\/Excel\)/gi, '批量导入 $1 项主档（AI/Excel）'],
+      
+      // Master Harga
+      [/Tambah master stok_baterai:\s*/gi, '新增电池主档：'],
+      [/Tambah master sparepart:\s*/gi, '新增配件主档：'],
+      [/Tambah master produk:\s*/gi, '新增商品主档：'],
+      [/Tambah master\s+([^\s:]+):\s*/gi, '新增主档 $1：'],
+      [/\(Modal\s+/gi, '（成本 '],
+      [/,\s*Jual\s+/gi, '，售价 '],
 
     ] : [
       // Role & Auth
@@ -6649,6 +6657,14 @@ function terapkanBahasa() {
       [/Mengunduh backup lengkap JSON/gi, 'Downloaded full JSON backup'],
       [/Hapus master\s+([^\s:]+):\s*/gi, 'Deleted master $1: '],
       [/Import massal\s+(\d+)\s+item\s+\(AI\/Excel\)/gi, 'Bulk imported $1 item(s) (AI/Excel)'],
+
+      // Master Harga
+      [/Tambah master stok_baterai:\s*/gi, 'Added battery master: '],
+      [/Tambah master sparepart:\s*/gi, 'Added spare part master: '],
+      [/Tambah master produk:\s*/gi, 'Added product master: '],
+      [/Tambah master\s+([^\s:]+):\s*/gi, 'Added master $1: '],
+      [/\(Modal\s+/gi, '(Cost '],
+      [/,\s*Jual\s+/gi, ', Sell '],
 
     ];
 
