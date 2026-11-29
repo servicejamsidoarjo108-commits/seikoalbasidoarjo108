@@ -9853,10 +9853,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   };
 })();
 
-// === MODUL IMPORT HARGA MODAL VIA GEMINI EDGE FUNCTION + NONAKTIFKAN SCAN AI FOTO PRODUK ===
-(function () {
-  window._draftImportAI = [];
-
 // === MODUL IMPORT HARGA MODAL VIA GEMINI EDGE FUNCTION + SEMBUNYIKAN SCAN FOTO AI ===
 (function () {
   window._draftImportAI = [];
@@ -10133,7 +10129,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     sembunyikanScanFotoAi();
   }, 1000);
 })();
-
 
 
 
