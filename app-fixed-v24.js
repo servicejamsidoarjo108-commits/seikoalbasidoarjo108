@@ -10030,94 +10030,101 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
 
+  function getLangScanAI() {
+    const txt = ($('btnLihatBatchFifo')?.textContent || '') + ' ' + document.body.innerText.slice(0, 300);
+    if (/查看|库存|批次|大字|退出/.test(txt)) return 'zh';
+    if (/View FIFO|Large Text|OWNER|Logout/i.test(txt)) return 'en';
+    return 'id';
+  }
+
   window.renderPreviewImportAI = function () {
     const area = $('areaPreviewImportAI');
     if (!area) return;
     const list = window._draftImportAI || [];
-    area.style.display = 'block';
+    const lang = getLangScanAI();
+    const T = {
+      id: {
+        judul: 'Preview Harga Modal Gemini',
+        item: 'item',
+        tutup: 'Tutup',
+        info: 'Periksa <b>Harga Beli</b> dari Gemini, lalu <b>isi Harga Jual</b> secara manual sebelum disimpan.',
+        jam: 'Jam',
+        part: 'Part',
+        bat: 'Baterai',
+        phNama: 'Nama barang...',
+        lblBeli: 'Harga Beli (Gemini)',
+        lblJual: 'Harga Jual (Input Pemilik) *',
+        phJual: 'Isi harga jual...',
+        tambah: '+ Tambah Baris',
+        simpan: '💾 Simpan ke Master Harga'
+      },
+      en: {
+        judul: 'Gemini Cost Price Preview',
+        item: 'items',
+        tutup: 'Close',
+        info: 'Check the <b>Cost Price</b> from Gemini, then <b>enter Selling Price</b> manually before saving.',
+        jam: 'Watch',
+        part: 'Part',
+        bat: 'Battery',
+        phNama: 'Item name...',
+        lblBeli: 'Cost Price (Gemini)',
+        lblJual: 'Selling Price (Owner Input) *',
+        phJual: 'Enter selling price...',
+        tambah: '+ Add Row',
+        simpan: '💾 Save to Price Master'
+      },
+      zh: {
+        judul: 'Gemini 进货成本预览',
+        item: '项',
+        tutup: '关闭',
+        info: '请核对 Gemini 读取的<b>进货价</b>，然后手动<b>填写售价</b>再保存。',
+        jam: '手表',
+        part: '配件',
+        bat: '电池',
+        phNama: '商品名称...',
+        lblBeli: '进货价 (Gemini)',
+        lblJual: '售价 (店主填写) *',
+        phJual: '请输入售价...',
+        tambah: '+ 添加一行',
+        simpan: '💾 保存到价格主档'
+      }
+    }[lang];
 
+    area.style.display = 'block';
     area.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <strong style="font-size:13px;color:#0f1f3d;">📋 Preview Harga Modal Gemini (${list.length} item)</strong>
-        <button type="button" class="btn-sm ghost" onclick="$('areaPreviewImportAI').style.display='none'">Tutup</button>
+        <strong style="font-size:13px;color:#0f1f3d;">📋 ${T.judul} (${list.length} ${T.item})</strong>
+        <button type="button" class="btn-sm ghost" onclick="$('areaPreviewImportAI').style.display='none'">${T.tutup}</button>
       </div>
-      <div style="font-size:11px;color:#475569;margin-bottom:8px;">
-        Periksa <b>Harga Beli</b> dari Gemini, lalu <b>isi Harga Jual</b> secara manual sebelum disimpan.
-      </div>
+      <div style="font-size:11px;color:#475569;margin-bottom:8px;">${T.info}</div>
       <div style="max-height:340px;overflow-y:auto;">
         ${list.map((it, idx) => `
           <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc;">
             <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
               <select onchange="window._draftImportAI[${idx}].tipe=this.value" style="width:110px;padding:6px;font-size:12px;">
-                <option value="produk" ${it.tipe === 'produk' ? 'selected' : ''}>Jam</option>
-                <option value="sparepart" ${it.tipe === 'sparepart' ? 'selected' : ''}>Part</option>
-                <option value="stok_baterai" ${it.tipe === 'stok_baterai' ? 'selected' : ''}>Baterai</option>
+                <option value="produk" ${it.tipe === 'produk' ? 'selected' : ''}>${T.jam}</option>
+                <option value="sparepart" ${it.tipe === 'sparepart' ? 'selected' : ''}>${T.part}</option>
+                <option value="stok_baterai" ${it.tipe === 'stok_baterai' ? 'selected' : ''}>${T.bat}</option>
               </select>
-              <input type="text" value="${esc(it.nama)}" placeholder="Nama barang..." oninput="window._draftImportAI[${idx}].nama=this.value" style="flex:1;padding:6px 8px;font-size:12px;">
+              <input type="text" value="${esc(it.nama)}" placeholder="${T.phNama}" oninput="window._draftImportAI[${idx}].nama=this.value" style="flex:1;padding:6px 8px;font-size:12px;">
               <button type="button" class="btn-sm danger" style="padding:6px 9px;min-height:auto;" onclick="hapusBarisImportAI(${idx})">✕</button>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
               <div>
-                <label style="font-size:11px;margin-bottom:2px;">Harga Beli (Gemini)</label>
+                <label style="font-size:11px;margin-bottom:2px;">${T.lblBeli}</label>
                 <input type="number" min="0" value="${it.harga_beli}" oninput="window._draftImportAI[${idx}].harga_beli=Number(this.value||0)" style="padding:6px 8px;font-size:13px;font-weight:700;">
               </div>
               <div>
-                <label style="font-size:11px;margin-bottom:2px;color:#b45309;">Harga Jual (Input Pemilik) *</label>
-                <input type="number" min="0" value="${it.harga_jual}" placeholder="Isi harga jual..." oninput="window._draftImportAI[${idx}].harga_jual=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;background:#fffbeb;border-color:#f59e0b;">
+                <label style="font-size:11px;margin-bottom:2px;color:#b45309;">${T.lblJual}</label>
+                <input type="number" min="0" value="${it.harga_jual}" placeholder="${T.phJual}" oninput="window._draftImportAI[${idx}].harga_jual=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;background:#fffbeb;border-color:#f59e0b;">
               </div>
             </div>
           </div>
         `).join('')}
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="btn-sm ghost" onclick="tambahBarisImportAI()">+ Tambah Baris</button>
-        <button type="button" class="btn-sm ok" style="flex:1;" onclick="simpanDraftImportAI()">💾 Simpan ke Master Harga</button>
-      </div>
-    `;
-  };
-
-  window.renderPreviewImportAI = function () {
-    const area = $('areaPreviewImportAI');
-    if (!area) return;
-    const list = window._draftImportAI || [];
-    area.style.display = 'block';
-
-    area.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <strong style="font-size:13px;color:#0f1f3d;">📋 Preview Harga Modal Gemini (${list.length} item)</strong>
-        <button type="button" class="btn-sm ghost" onclick="$('areaPreviewImportAI').style.display='none'">Tutup</button>
-      </div>
-      <div style="font-size:11px;color:#475569;margin-bottom:8px;">
-        Periksa <b>Harga Beli</b> dari Gemini, lalu <b>isi Harga Jual</b> secara manual sebelum disimpan.
-      </div>
-      <div style="max-height:340px;overflow-y:auto;">
-        ${list.map((it, idx) => `
-          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc;">
-            <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
-              <select onchange="window._draftImportAI[${idx}].tipe=this.value" style="width:110px;padding:6px;font-size:12px;">
-                <option value="produk" ${it.tipe === 'produk' ? 'selected' : ''}>Jam</option>
-                <option value="sparepart" ${it.tipe === 'sparepart' ? 'selected' : ''}>Part</option>
-                <option value="stok_baterai" ${it.tipe === 'stok_baterai' ? 'selected' : ''}>Baterai</option>
-              </select>
-              <input type="text" value="${esc(it.nama)}" placeholder="Nama barang..." oninput="window._draftImportAI[${idx}].nama=this.value" style="flex:1;padding:6px 8px;font-size:12px;">
-              <button type="button" class="btn-sm danger" style="padding:6px 9px;min-height:auto;" onclick="hapusBarisImportAI(${idx})">✕</button>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              <div>
-                <label style="font-size:11px;margin-bottom:2px;">Harga Beli (Gemini)</label>
-                <input type="number" min="0" value="${it.harga_beli}" oninput="window._draftImportAI[${idx}].harga_beli=Number(this.value||0)" style="padding:6px 8px;font-size:13px;font-weight:700;">
-              </div>
-              <div>
-                <label style="font-size:11px;margin-bottom:2px;color:#b45309;">Harga Jual (Input Pemilik) *</label>
-                <input type="number" min="0" value="${it.harga_jual}" placeholder="Isi harga jual..." oninput="window._draftImportAI[${idx}].harga_jual=this.value" style="padding:6px 8px;font-size:13px;font-weight:700;background:#fffbeb;border-color:#f59e0b;">
-              </div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="btn-sm ghost" onclick="tambahBarisImportAI()">+ Tambah Baris</button>
-        <button type="button" class="btn-sm ok" style="flex:1;" onclick="simpanDraftImportAI()">💾 Simpan ke Master Harga</button>
+        <button type="button" class="btn-sm ghost" onclick="tambahBarisImportAI()">${T.tambah}</button>
+        <button type="button" class="btn-sm ok" style="flex:1;" onclick="simpanDraftImportAI()">${T.simpan}</button>
       </div>
     `;
   };
