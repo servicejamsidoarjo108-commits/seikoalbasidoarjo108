@@ -9580,27 +9580,40 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
 // === MODUL PANEL ANTREAN BATCH FIFO (KHUSUS PEMILIK) ===
 (function () {
-  function pasangTombolFifoMH() {
+    function pasangTombolFifoMH() {
     if (!isPemilik()) return;
-    const box = $('boxImportMH');
-    if (!box || $('btnLihatBatchFifo')) return;
+    const card = $('cardMasterHarga');
+    if (!card || $('btnLihatBatchFifo')) return;
 
-    const grid = box.querySelector('div');
-    if (!grid) return;
+    const box = $('boxImportMH');
+    const targetGrid = box ? box.querySelector('div') : null;
 
     const btn = document.createElement('button');
     btn.id = 'btnLihatBatchFifo';
     btn.type = 'button';
     btn.className = 'btn';
-    btn.style.cssText = 'margin:0;padding:9px;font-size:12px;background:#7c3aed;color:#fff;';
+    btn.style.cssText = 'margin:0 0 10px 0;padding:9px 12px;font-size:12px;background:#7c3aed;color:#fff;width:100%;';
     btn.textContent = '📦 Lihat Batch FIFO';
     btn.onclick = togglePanelBatchFifo;
-    grid.appendChild(btn);
 
     const panel = document.createElement('div');
     panel.id = 'areaBatchFifoMH';
-    panel.style.cssText = 'display:none;margin-top:10px;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:10px;';
-    box.appendChild(panel);
+    panel.style.cssText = 'display:none;margin:0 0 12px 0;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:10px;';
+
+    if (targetGrid) {
+      btn.style.margin = '0';
+      targetGrid.appendChild(btn);
+      box.appendChild(panel);
+    } else {
+      const cariEl = $('cariMasterHarga')?.parentElement;
+      if (cariEl) {
+        card.insertBefore(btn, cariEl);
+        card.insertBefore(panel, cariEl);
+      } else {
+        card.appendChild(btn);
+        card.appendChild(panel);
+      }
+    }
   }
 
   function namaItemFifo(tipe, itemId) {
