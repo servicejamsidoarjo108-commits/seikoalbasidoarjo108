@@ -10051,8 +10051,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     `;
   };
 
-    };
-
   window.renderPreviewImportAI = function () {
     const area = $('areaPreviewImportAI');
     if (!area) return;
