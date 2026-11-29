@@ -5678,6 +5678,10 @@ const I18N_DICT = {
   'Stok Batch (FIFO)': { en: 'Stock Batches (FIFO)', zh: '先进先出批次 (FIFO)' },
   'Sisa Batch': { en: 'Batch Remaining', zh: '批次剩余' },
   'HPP FIFO': { en: 'FIFO Cost', zh: 'FIFO 成本' },
+  'Lihat Batch FIFO': { en: 'View FIFO Batches', zh: '查看 FIFO 批次' },
+  'Nilai Stok FIFO': { en: 'FIFO Stock Value', zh: 'FIFO 库存总值' },
+  'Belum ada batch stok aktif.': { en: 'No active stock batches yet.', zh: '暂无有效库存批次。' },
+
 
 
 
