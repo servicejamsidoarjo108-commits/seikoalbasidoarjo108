@@ -9994,8 +9994,13 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
     const st = $('statusScanAI');
     const area = $('areaPreviewImportAI');
+    const langAI = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
     st.style.display = 'block';
-    st.textContent = '✨ Mengompres & mengirim nota ke Gemini AI...';
+    st.textContent = langAI.startsWith('zh')
+      ? '✨ 正在压缩并发送进货单至 Gemini AI...'
+      : (langAI.startsWith('en')
+      ? '✨ Compressing & sending invoice to Gemini AI...'
+      : '✨ Mengompres & mengirim nota ke Gemini AI...');
     area.style.display = 'none';
 
     try {
