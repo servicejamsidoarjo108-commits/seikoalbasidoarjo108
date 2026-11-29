@@ -9509,7 +9509,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       );
       if (isKecil || isSedang) {
         const wrap = btn.parentElement;
-        if (wrap && !wrap.dataset.gridRapi) {
+                if (wrap && !wrap.dataset.gridRapi && Array.from(wrap.children).every(el => el.tagName === 'BUTTON')) {
           wrap.dataset.gridRapi = '1';
           wrap.style.display = 'grid';
           wrap.style.gridTemplateColumns = isKecil
