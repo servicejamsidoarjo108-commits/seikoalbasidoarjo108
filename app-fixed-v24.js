@@ -5968,6 +5968,31 @@ const I18N_DICT = {
   'Jam mati': { en: 'Watch stopped', zh: '手表停走' },
   'Kondisi awal, dsb': { en: 'Initial condition, etc.', zh: '初始外观状况等' },
 
+  '✨ Scan Nota Beli (Gemini AI) — Baca Harga Modal': {
+    en: '✨ Scan Purchase Invoice (Gemini AI) — Read Cost Price',
+    zh: '✨ 扫描进货单 (Gemini AI) — 读取进货成本价'
+  },
+  '• HPP: FIFO Aktif': {
+    en: '• COGS: FIFO Active',
+    zh: '• 成本核算：FIFO 已启用'
+  },
+  'Harga Beli (Gemini)': {
+    en: 'Cost Price (Gemini)',
+    zh: '进货价 (Gemini)'
+  },
+  'Harga Jual (Input Pemilik) *': {
+    en: 'Selling Price (Owner Input) *',
+    zh: '售价 (店主填写) *'
+  },
+  '+ Tambah Baris': {
+    en: '+ Add Row',
+    zh: '+ 添加一行'
+  },
+  '💾 Simpan ke Master Harga': {
+    en: '💾 Save to Price Master',
+    zh: '💾 保存到价格主档'
+  },
+
   // Tambahan v16: Sisa label, opsi dropdown, kondisi fisik, kas kecil, restock & audit
   'Pilih Tipe': { en: 'Select Type', zh: '选择类型' },
   'Produk Jualan': { en: 'Watch Products', zh: '销售手表' },
