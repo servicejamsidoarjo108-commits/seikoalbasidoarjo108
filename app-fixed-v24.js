@@ -9773,6 +9773,86 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   setInterval(pasangTombolFifoMH, 1000);
 })();
 
+// === MODUL LAPORAN KEUANGAN FIFO (KHUSUS PEMILIK) ===
+(function () {
+  if (typeof window.hitungLaporanKeuangan !== 'function' || window._fifoKeuanganHooked) return;
+  window._fifoKeuanganHooked = true;
+
+  const _origHitungKeu = window.hitungLaporanKeuangan;
+
+  window.hitungLaporanKeuangan = function () {
+    _origHitungKeu();
+    if (!isPemilik() || !supabaseClient) return;
+
+    const bln = $('keuFilterBulan') ? Number($('keuFilterBulan').value) : new Date().getMonth();
+    const thn = $('keuFilterTahun') ? Number($('keuFilterTahun').value) : new Date().getFullYear();
+    const awalBln = new Date(thn, bln, 1).toISOString();
+    const akhirBln = new Date(thn, bln + 1, 1).toISOString();
+
+    const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
+
+    Promise.all([
+      supabaseClient
+        .from('stok_batch_mutasi')
+        .select('tipe, qty, harga_beli')
+        .gte('created_at', awalBln)
+        .lt('created_at', akhirBln),
+      supabaseClient
+        .from('stok_batch')
+        .select('qty_sisa, harga_beli')
+        .gt('qty_sisa', 0)
+    ]).then(([resMutasi, resBatch]) => {
+      // 1. Update HPP Laba Rugi dengan FIFO (jika ada mutasi di bulan terpilih)
+      if (!resMutasi.error && Array.isArray(resMutasi.data) && resMutasi.data.length > 0) {
+        let hppProduk = 0, hppPart = 0, hppBat = 0;
+        resMutasi.data.forEach(m => {
+          const nil = Number(m.qty || 0) * Number(m.harga_beli || 0);
+          if (m.tipe === 'produk') hppProduk += nil;
+          else if (m.tipe === 'sparepart') hppPart += nil;
+          else if (m.tipe === 'stok_baterai') hppBat += nil;
+        });
+
+        const L = hitungLaporan(bln, thn);
+        const totalHppFifo = hppProduk + hppPart + hppBat;
+        const labaKotorFifo = L.totalPendapatan - totalHppFifo;
+        const labaBersihFifo = labaKotorFifo - L.totalBeban;
+
+        set('lr_hpp_produk', hppProduk);
+        set('lr_hpp_part', hppPart);
+        set('lr_hpp_baterai', hppBat);
+        set('lr_total_hpp', totalHppFifo);
+        set('lr_laba_kotor', labaKotorFifo);
+        set('lr_laba_bersih', labaBersihFifo);
+
+        if ($('keuPeriodeInfo') && !$('keuPeriodeInfo').textContent.includes('FIFO')) {
+          $('keuPeriodeInfo').textContent += ' • HPP: FIFO Aktif';
+        }
+      }
+
+      // 2. Update Persediaan di Neraca dengan nilai sisa batch FIFO aktual
+      if (!resBatch.error && Array.isArray(resBatch.data) && resBatch.data.length > 0) {
+        const persediaanFifo = resBatch.data.reduce((s, b) => s + (Number(b.qty_sisa || 0) * Number(b.harga_beli || 0)), 0);
+
+        const net = f => db.kas.filter(f).reduce((s, k) => s + (k.jenis === 'masuk' ? k.nominal : -k.nominal), 0);
+        const kasTunai = net(k => k.metode === 'tunai');
+        const saldoBankTercatat = db.bank.reduce((s, b) => s + saldoBankSistem(b), 0);
+        const nonTunaiTanpaBank = net(k => k.metode !== 'tunai' && !k.bank_id);
+        const saldoBank = saldoBankTercatat + nonTunaiTanpaBank;
+        const piutang = db.servis.filter(s => !s.paid && s.sisa > 0).reduce((s, t) => s + t.sisa, 0);
+        const hutang = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
+
+        const totalAset = kasTunai + saldoBank + piutang + persediaanFifo;
+        const ekuitas = totalAset - hutang;
+
+        set('nr_persediaan', persediaanFifo);
+        set('nr_total_aset', totalAset);
+        set('nr_ekuitas', ekuitas);
+        set('nr_total_pasiva', hutang + ekuitas);
+      }
+    }).catch(err => console.warn('FIFO Keuangan fallback:', err.message));
+  };
+})();
+
 
 
 
