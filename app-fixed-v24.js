@@ -9658,9 +9658,56 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
 
+    function getLangFifo() {
+    const txt = ($('btnLihatBatchFifo')?.textContent || '') + ' ' + (document.body.innerText.slice(0, 300));
+    if (/查看|库存|批次/.test(txt)) return 'zh';
+    if (/View FIFO|Large Text|OWNER|Logout/i.test(txt)) return 'en';
+    return 'id';
+  }
+
   window.renderPanelBatchFifo = function (cari = '') {
     const el = $('areaBatchFifoMH');
     if (!el) return;
+    const lang = getLangFifo();
+    const T = {
+      id: {
+        judul: 'Stok Batch (FIFO)',
+        aktif: 'batch aktif',
+        tutup: 'Tutup',
+        totalSisa: 'Total Sisa',
+        nilai: 'Nilai Stok FIFO',
+        cari: 'Cari nama barang / no. pembelian...',
+        masuk: 'Masuk',
+        sisa: 'Sisa',
+        kosong: 'Belum ada batch stok aktif.',
+        locale: 'id-ID'
+      },
+      en: {
+        judul: 'Stock Batches (FIFO)',
+        aktif: 'active batches',
+        tutup: 'Close',
+        totalSisa: 'Total Remaining',
+        nilai: 'FIFO Stock Value',
+        cari: 'Search item name / purchase ref...',
+        masuk: 'In',
+        sisa: 'Rem',
+        kosong: 'No active stock batches yet.',
+        locale: 'en-US'
+      },
+      zh: {
+        judul: '先进先出批次 (FIFO)',
+        aktif: '个有效批次',
+        tutup: '关闭',
+        totalSisa: '剩余总数',
+        nilai: 'FIFO 库存总值',
+        cari: '搜索商品名称 / 进货单号...',
+        masuk: '入库',
+        sisa: '剩余',
+        kosong: '暂无有效库存批次。',
+        locale: 'zh-CN'
+      }
+    }[lang];
+
     const q = String(cari || '').toLowerCase().trim();
     const semua = (window._cacheBatchFifo || []).map(b => ({
       ...b,
@@ -9675,18 +9722,18 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <strong style="font-size:13px;color:#4c1d95;">📦 Stok Batch (FIFO) — ${list.length} batch aktif</strong>
-        <button type="button" class="btn-sm" onclick="$('areaBatchFifoMH').style.display='none'" style="background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd;font-weight:600;">Tutup</button>
+        <strong style="font-size:13px;color:#4c1d95;">📦 ${T.judul} — ${list.length} ${T.aktif}</strong>
+        <button type="button" class="btn-sm" onclick="$('areaBatchFifoMH').style.display='none'" style="background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd;font-weight:600;">${T.tutup}</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;background:#f5f3ff;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;">
-        <span>Total Sisa: <b>${totalQty} pcs</b></span>
+        <span>${T.totalSisa}: <b>${totalQty} pcs</b></span>
         <span>•</span>
-        <span>Nilai Stok FIFO: <b>${rp(totalNilai)}</b></span>
+        <span>${T.nilai}: <b>${rp(totalNilai)}</b></span>
       </div>
-      <input type="text" value="${esc(cari)}" placeholder="Cari nama barang / no. pembelian..." oninput="renderPanelBatchFifo(this.value)" style="width:100%;padding:7px 10px;font-size:12px;margin-bottom:8px;box-sizing:border-box;">
+      <input type="text" value="${esc(cari)}" placeholder="${T.cari}" oninput="renderPanelBatchFifo(this.value)" style="width:100%;padding:7px 10px;font-size:12px;margin-bottom:8px;box-sizing:border-box;">
       <div style="max-height:320px;overflow-y:auto;">
         ${list.length ? list.map(b => {
-          const tgl = new Date(b.tgl_masuk).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' });
+          const tgl = new Date(b.tgl_masuk).toLocaleDateString(T.locale, { day: '2-digit', month: 'short', year: '2-digit' });
           return `
             <div style="border-bottom:1px solid #ede9fe;padding:8px 0;font-size:12px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -9697,12 +9744,12 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
                 <span style="font-weight:700;color:#4c1d95;">${rp(b.harga_beli)}</span>
               </div>
               <div style="display:flex;justify-content:space-between;color:#64748b;font-size:11px;margin-top:3px;">
-                <span>Masuk: ${tgl} • Ref: ${esc(b.referensi || '-')}</span>
-                <span>Sisa: <b style="color:#0f172a;">${b.qty_sisa}</b> / ${b.qty_awal}</span>
+                <span>${T.masuk}: ${tgl} • Ref: ${esc(b.referensi || '-')}</span>
+                <span>${T.sisa}: <b style="color:#0f172a;">${b.qty_sisa}</b> / ${b.qty_awal}</span>
               </div>
             </div>
           `;
-        }).join('') : '<div style="text-align:center;color:#64748b;font-size:12px;padding:16px;">Belum ada batch stok aktif.</div>'}
+        }).join('') : `<div style="text-align:center;color:#64748b;font-size:12px;padding:16px;">${T.kosong}</div>`}
       </div>
     `;
   };
