@@ -2350,6 +2350,7 @@ async function simpanAuditGlobal() {
           p_referensi: 'AUDIT:' + audId
         });
       }
+    }
     await catatLog('AUDIT_STOK', `Audit stok: ${itemBerubah} barang disesuaikan. ${catatan}`);
     flash(`Audit selesai. ${itemBerubah} barang disesuaikan.`, 'ok');
     tempAuditData = {};
