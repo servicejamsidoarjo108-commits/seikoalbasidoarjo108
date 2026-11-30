@@ -10922,16 +10922,40 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 (function () {
   if (window._batHargaKhususInit) return;
   window._batHargaKhususInit = true;
+
   if (typeof window.normText !== 'function') {
-  window.normText = function (s) {
-    return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
-  };
-}
+    window.normText = function (s) {
+      return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+    };
+  }
+
+  window._mapHargaKhususBat = window._mapHargaKhususBat || {};
+
+  async function muatHargaKhususBat() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    try {
+      const { data, error } = await supabaseClient
+        .from('stok_baterai')
+        .select('id, harga_khusus')
+        .not('harga_khusus', 'is', null);
+      if (!error && Array.isArray(data)) {
+        const m = {};
+        data.forEach(r => { if (Number(r.harga_khusus) > 0) m[r.id] = Number(r.harga_khusus); });
+        window._mapHargaKhususBat = m;
+        updateInfoTriggerKhusus();
+      }
+    } catch (_) {}
+  }
 
   function cariSbTerpilih() {
     const id = $('bTipeSel')?.value;
     const list = (typeof db !== 'undefined' && Array.isArray(db.stokBaterai)) ? db.stokBaterai : [];
     return list.find(x => x.id === id) || null;
+  }
+
+  function getHargaKhusus(sb) {
+    if (!sb) return 0;
+    return Number(sb.harga_khusus || window._mapHargaKhususBat[sb.id] || 0);
   }
 
   function updateInfoTriggerKhusus() {
@@ -10947,7 +10971,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
     const raw = (inp.value || '').trim();
     const sb = cariSbTerpilih();
-    const hk = Number(sb?.harga_khusus || 0);
+    const hk = getHargaKhusus(sb);
 
     if (raw.startsWith('#') && hk > 0) {
       const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
@@ -10981,21 +11005,31 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     window.addBateraiCart = function () {
       const raw = ($('bProduk')?.value || '').trim();
       const sb = cariSbTerpilih();
-      const hk = Number(sb?.harga_khusus || 0);
+      const hk = getHargaKhusus(sb);
 
       if (raw.startsWith('#') && sb && hk > 0) {
-        const origHarga = sb.harga_jual;
-        sb.harga_jual = hk;
+        const origSnake = sb.harga_jual;
+        const origCamel = sb.hargaJual;
+        const origHarga = sb.harga;
+        if ('harga_jual' in sb) sb.harga_jual = hk;
+        if ('hargaJual' in sb) sb.hargaJual = hk;
+        if ('harga' in sb) sb.harga = hk;
         try {
           return _origAdd.apply(this, arguments);
         } finally {
-          sb.harga_jual = origHarga;
+          if ('harga_jual' in sb) sb.harga_jual = origSnake;
+          if ('hargaJual' in sb) sb.hargaJual = origCamel;
+          if ('harga' in sb) sb.harga = origHarga;
           setTimeout(updateInfoTriggerKhusus, 50);
         }
       }
       return _origAdd.apply(this, arguments);
     };
   }
+
+  // Muat daftar harga khusus setelah login siap
+  setTimeout(muatHargaKhususBat, 1200);
+  setTimeout(muatHargaKhususBat, 3500);
 })();
 
 
