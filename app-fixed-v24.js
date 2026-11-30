@@ -2324,13 +2324,32 @@ async function simpanAuditGlobal() {
       const sistem = item.stok, hargaBeli = item.harga_beli || 0, selisih = fisik - sistem;
       if (selisih === 0) continue;
       itemBerubah++;
+      const audId = genId('AUD');
       await dbOk(supabaseClient.from(tabel).update({ stok: fisik }).eq('id', id));
       await dbOk(supabaseClient.from('audit_barang').insert([{
-        id: genId('AUD'), waktu: nowISO(), tipe, nama_produk: item.nama || item.tipe,
+        id: audId, waktu: nowISO(), tipe, nama_produk: item.nama || item.tipe,
         stok_sistem: sistem, stok_fisik: fisik, selisih, harga_beli: hargaBeli, nilai_selisih: selisih * hargaBeli,
         catatan, user_name: sessionStorage.getItem('ta_user') || 'admin'
       }]));
-    }
+
+      // Sinkron otomatis ke Batch FIFO (kurang = potong batch tertua, lebih = tambah batch)
+      if (selisih < 0) {
+        await supabaseClient.rpc('fifo_potong_stok', {
+          p_tipe: tabel,
+          p_item_id: id,
+          p_qty: Math.abs(selisih),
+          p_ref_tipe: 'audit',
+          p_ref_id: audId
+        });
+      } else if (selisih > 0) {
+        await supabaseClient.rpc('fifo_masuk_batch', {
+          p_tipe: tabel,
+          p_item_id: id,
+          p_qty: selisih,
+          p_harga_beli: hargaBeli > 0 ? hargaBeli : null,
+          p_referensi: 'AUDIT:' + audId
+        });
+      }
     await catatLog('AUDIT_STOK', `Audit stok: ${itemBerubah} barang disesuaikan. ${catatan}`);
     flash(`Audit selesai. ${itemBerubah} barang disesuaikan.`, 'ok');
     tempAuditData = {};
