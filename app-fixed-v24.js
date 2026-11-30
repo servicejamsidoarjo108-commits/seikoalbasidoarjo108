@@ -10755,7 +10755,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         window.scrollTo(0, 0);
         return;
       }
-
+        return _origBukaMenu.apply(this, arguments);
+    };
+  }
   // Sinkron otomatis saat login, ganti bahasa, atau render ulang
   setInterval(siapkanMenuMasterHarga, 800);
 })();
