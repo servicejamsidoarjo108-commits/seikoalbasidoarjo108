@@ -6578,6 +6578,7 @@ function terapkanBahasa() {
       [/Mengubah data baterai:\s*/gi, '修改电池信息：'],
       [/Menghapus riwayat baterai ID:\s*/gi, '删除电池记录 ID：'],
       [/Menghapus tipe baterai ID:\s*/gi, '删除电池型号 ID：'],
+      [/\[Harga Khusus\]/gi, '[特价]'],
 
       // Produk, Sparepart, Supplier, Pelanggan, Audit
       [/Tambah\/Restock produk:\s*/gi, '新增/补货商品：'],
@@ -6662,6 +6663,7 @@ function terapkanBahasa() {
       [/Mengubah data baterai:\s*/gi, 'Updated battery data: '],
       [/Menghapus riwayat baterai ID:\s*/gi, 'Deleted battery history ID: '],
       [/Menghapus tipe baterai ID:\s*/gi, 'Deleted battery type ID: '],
+      [/\[Harga Khusus\]/gi, '[Special Price]'],
 
       // Produk, Sparepart, Supplier, Pelanggan, Audit
       [/Tambah\/Restock produk:\s*/gi, 'Added/Restocked product: '],
