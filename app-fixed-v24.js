@@ -10305,7 +10305,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         loadAset: '⏳ Memuat aset tetap...', phAsetNama: 'Nama (mis. Timegrapher)', phAsetHarga: 'Harga Beli (Rp)', phAsetUmur: 'Umur (bln)',
         btnSimpanAset: '+ Simpan Aset Tetap', kosongAset: 'Belum ada aset tetap.', bln: 'bln', perolehan: 'Perolehan:', susutBln: 'Susut/bln:',
         loadEk: '⏳ Memuat data ekuitas...', optModalAwal: 'Modal Awal', optSetorModal: 'Setor Modal', optPrive: 'Prive (Tarik Pemilik)',
-        phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.'
+        phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.',
+        id: bebanAudit: 'Beban / (Laba) Selisih Audit Stok',
       },
       en: {
         btnAset: '🏢 Fixed Assets', btnEkuitas: '💼 Capital & Drawings', pphLbl: 'SME Final Tax (0.5%)',
@@ -10320,7 +10321,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         loadAset: '⏳ Loading fixed assets...', phAsetNama: 'Name (e.g. Timegrapher)', phAsetHarga: 'Purchase Price (Rp)', phAsetUmur: 'Useful Life (mos)',
         btnSimpanAset: '+ Save Fixed Asset', kosongAset: 'No fixed assets yet.', bln: 'mos', perolehan: 'Cost:', susutBln: 'Depr./mo:',
         loadEk: '⏳ Loading equity data...', optModalAwal: 'Initial Capital', optSetorModal: 'Additional Capital', optPrive: 'Drawings (Owner Withdrawal)',
-        phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.'
+        phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.',
+        en: bebanAudit: 'Stock Audit Variance Expense / (Gain)',
       },
       zh: {
         btnAset: '🏢 固定资产', btnEkuitas: '💼 资本与提款', pphLbl: '小微最终税 (0.5%)',
@@ -10335,7 +10337,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         loadAset: '⏳ 正在加载固定资产...', phAsetNama: '名称（如校表仪）', phAsetHarga: '购置价格 (Rp)', phAsetUmur: '使用年限（月）',
         btnSimpanAset: '+ 保存固定资产', kosongAset: '暂无固定资产。', bln: '个月', perolehan: '原值：', susutBln: '月折旧：',
         loadEk: '⏳ 正在加载权益数据...', optModalAwal: '初始资本', optSetorModal: '追加投资', optPrive: '业主提款',
-        phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。'
+        phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。',
+        zh: bebanAudit: '库存盘点盈亏差异',
       }
     };
     return (D[L] && D[L][k]) || D.id[k] || k;
