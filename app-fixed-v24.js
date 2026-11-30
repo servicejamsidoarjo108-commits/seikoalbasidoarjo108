@@ -11007,7 +11007,11 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       const sb = cariSbTerpilih();
       const hk = getHargaKhusus(sb);
 
-      if (raw.startsWith('#') && sb && hk > 0) {
+            if (raw.startsWith('#') && sb && hk > 0) {
+        const inpProduk = $('bProduk');
+        const bersih = raw.replace(/^\s*#\s*(\([^)]*\)\s*)?/, '').trim() || '-';
+        if (inpProduk) inpProduk.value = bersih;
+
         const origSnake = sb.harga_jual;
         const origCamel = sb.hargaJual;
         const origHarga = sb.harga;
@@ -11023,6 +11027,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
           setTimeout(updateInfoTriggerKhusus, 50);
         }
       }
+
       return _origAdd.apply(this, arguments);
     };
   }
