@@ -1,1 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog Jam Tangan — Ready Stock</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --gold: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --wa: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      color: #fff;
+      padding: 20px 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+    }
+    .head-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 50%;
+      object-fit: cover; background: #fff; border: 2px solid var(--gold);
+      display: none;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .btn-servis {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22);
+      white-space: nowrap;
+    }
+    .btn-servis:hover { background: rgba(255,255,255,0.2); }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .search-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--navy); }
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .img-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: #f1f5f9;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s ease;
+    }
+    .img-wrap:hover img { transform: scale(1.04); }
+    .no-img {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; font-size: 36px;
+    }
+    .badge-merek {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff; font-size: 10.5px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 6px;
+    }
+    .title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .price {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold);
+      margin-top: auto;
+    }
+    .stok { font-size: 11.5px; color: #15803d; font-weight: 600; }
+    .btn-wa {
+      margin-top: 6px;
+      display: block;
+      text-align: center;
+      background: var(--wa);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 8px;
+    }
+    .btn-wa:hover { opacity: 0.92; }
+
+    .state-box {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Lightbox Zoom Foto */
+    .lightbox {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      z-index: 999;
+      align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%; max-height: 85vh;
+      border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="head-wrap">
+      <div class="brand-box">
+        <img id="tokoLogo" class="brand-logo" alt="Logo Toko" />
+        <div>
+          <div id="tokoNama" class="brand-title">Katalog Jam Tangan</div>
+          <div id="tokoAlamat" class="brand-sub">Ready Stock • Real-Time</div>
+        </div>
+      </div>
+      <a href="/service/" class="btn-servis">🔧 Booking Servis</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="controls">
+      <input id="cariInput" class="search-input" type="search" placeholder="🔍 Cari merek atau tipe jam tangan..." />
+      <div id="merekPills" class="pills"></div>
+    </div>
+
+    <div id="gridKatalog" class="grid"></div>
+    <div id="stateBox" class="state-box">⏳ Memuat katalog jam tangan...</div>
+  </main>
+
+  <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="Preview Jam" />
+  </div>
+
+  <script>
+    // === GANTI 2 BARIS INI DENGAN KUNCI SUPABASE HOROPOS KAMU ===
+    const SUPABASE_URL = 'GANTI_DENGAN_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'GANTI_DENGAN_SUPABASE_ANON_KEY';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let semuaItem = [];
+    let infoToko = { nama: 'Toko Jam', telp: '', alamat: '', logo: '' };
+    let merekAktif = 'SEMUA';
+
+    const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function normWa(telp) {
+      let d = String(telp || '').replace(/\D/g, '');
+      if (d.startsWith('0')) d = '62' + d.slice(1);
+      return d;
+    }
+
+    function bukaZoom(url) {
+      if (!url) return;
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function renderPills() {
+      const mereks = ['SEMUA', ...Array.from(new Set(semuaItem.map(x => x.merek || 'Lainnya'))).sort()];
+      document.getElementById('merekPills').innerHTML = mereks.map(m => `
+        <button class="pill ${merekAktif === m ? 'active' : ''}" onclick="pilihMerek('${esc(m)}')">
+          ${m === 'SEMUA' ? 'Semua Merek' : esc(m)}
+        </button>
+      `).join('');
+    }
+
+    function pilihMerek(m) {
+      merekAktif = m;
+      renderPills();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const q = (document.getElementById('cariInput').value || '').trim().toLowerCase();
+      const filtered = semuaItem.filter(x => {
+        const okMerek = merekAktif === 'SEMUA' || (x.merek || 'Lainnya') === merekAktif;
+        const okCari = !q || (x.nama || '').toLowerCase().includes(q) || (x.merek || '').toLowerCase().includes(q);
+        return okMerek && okCari;
+      });
+
+      const grid = document.getElementById('gridKatalog');
+      const state = document.getElementById('stateBox');
+
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        state.style.display = 'block';
+        state.textContent = 'Produk tidak ditemukan.';
+        return;
+      }
+
+      state.style.display = 'none';
+      const waNo = normWa(infoToko.telp);
+
+      grid.innerHTML = filtered.map(x => {
+        const pesan = encodeURIComponent(`Halo ${infoToko.nama}, apakah jam tangan *${x.nama}* (${rp(x.harga_jual)}) masih ready?`);
+        const waHref = waNo ? `https://wa.me/${waNo}?text=${pesan}` : `https://wa.me/?text=${pesan}`;
+        const imgHtml = x.foto
+          ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />`
+          : `<div class="no-img">⌚</div>`;
+
+        return `
+          <article class="card">
+            <div class="img-wrap" onclick="bukaZoom('${esc(x.foto || '')}')">
+              ${imgHtml}
+              <span class="badge-merek">${esc(x.merek)}</span>
+            </div>
+            <div class="body">
+              <div class="title">${esc(x.nama)}</div>
+              <div class="price">${rp(x.harga_jual)}</div>
+              <div class="stok">● Ready Stock (${x.stok})</div>
+              <a class="btn-wa" href="${waHref}" target="_blank" rel="noopener">💬 Pesan via WhatsApp</a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function muatKatalog() {
+      const state = document.getElementById('stateBox');
+      try {
+        const { data, error } = await sb.rpc('get_katalog_publik');
+        if (error) throw error;
+
+        if (data && data.toko) {
+          infoToko = data.toko;
+          if (infoToko.nama) {
+            document.title = `Katalog — ${infoToko.nama}`;
+            document.getElementById('tokoNama').textContent = infoToko.nama;
+          }
+          if (infoToko.alamat) document.getElementById('tokoAlamat').textContent = infoToko.alamat;
+          if (infoToko.logo) {
+            const img = document.getElementById('tokoLogo');
+            img.src = infoToko.logo;
+            img.style.display = 'block';
+          }
+        }
+
+        semuaItem = (data && Array.isArray(data.items)) ? data.items : [];
+        if (!semuaItem.length) {
+          state.textContent = 'Belum ada produk ready stock saat ini.';
+          return;
+        }
+        renderPills();
+        renderGrid();
+      } catch (e) {
+        state.textContent = 'Gagal memuat katalog: ' + (e.message || e);
+      }
+    }
+
+    document.getElementById('cariInput').addEventListener('input', renderGrid);
+    muatKatalog();
+  </script>
+</body>
+</html>
 
