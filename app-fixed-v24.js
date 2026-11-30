@@ -10357,7 +10357,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   }
 
   // Panel CRUD Aset Tetap
-  window.togglePanelAsetEMKM = async function () {
+    window.togglePanelAsetEMKM = async function () {
     const box = $('panelEMKM');
     if (!box) return;
     if (box.style.display === 'block' && box.dataset.mode === 'aset') {
@@ -10365,7 +10365,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
     box.dataset.mode = 'aset';
     box.style.display = 'block';
-    box.innerHTML = '<div style="font-size:12px;color:#64748b;">⏳ Memuat aset tetap...</div>';
+    box.innerHTML = `<div style="font-size:12px;color:#64748b;">${tEMKM('loadAset')}</div>`;
 
     const { data, error } = await supabaseClient.from('aset_tetap').select('*').order('tgl_beli', { ascending: false });
     if (error) { box.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${esc(error.message)}</div>`; return; }
@@ -10376,22 +10376,22 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         <button type="button" class="btn-sm ghost" onclick="$('panelEMKM').style.display='none'">✕</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px;">
-        <input id="asetNama" placeholder="Nama (mis. Timegrapher)" style="padding:7px;font-size:12px;">
+        <input id="asetNama" placeholder="${tEMKM('phAsetNama')}" style="padding:7px;font-size:12px;">
         <input id="asetTgl" type="date" value="${new Date().toISOString().slice(0,10)}" style="padding:7px;font-size:12px;">
-        <input id="asetHarga" type="number" placeholder="Harga Beli (Rp)" style="padding:7px;font-size:12px;">
-        <input id="asetUmur" type="number" value="48" placeholder="Umur (bln)" style="padding:7px;font-size:12px;">
+        <input id="asetHarga" type="number" placeholder="${tEMKM('phAsetHarga')}" style="padding:7px;font-size:12px;">
+        <input id="asetUmur" type="number" value="48" placeholder="${tEMKM('phAsetUmur')}" style="padding:7px;font-size:12px;">
       </div>
-      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanAsetEMKM()">+ Simpan Aset Tetap</button>
+      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanAsetEMKM()">${tEMKM('btnSimpanAset')}</button>
       <div style="max-height:220px;overflow-y:auto;">
         ${(data || []).length ? data.map(a => `
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
             <div>
-              <strong>${esc(a.nama)}</strong> <span style="color:#64748b;">(${a.tgl_beli}, ${a.umur_bulan} bln)</span><br>
-              <span>Perolehan: <b>${rp(a.harga_perolehan)}</b> • Susut/bln: <b>${rp(Math.round((a.harga_perolehan - (a.nilai_sisa||0)) / Math.max(1,a.umur_bulan)))}</b></span>
+              <strong>${esc(a.nama)}</strong> <span style="color:#64748b;">(${a.tgl_beli}, ${a.umur_bulan} ${tEMKM('bln')})</span><br>
+              <span>${tEMKM('perolehan')} <b>${rp(a.harga_perolehan)}</b> • ${tEMKM('susutBln')} <b>${rp(Math.round((a.harga_perolehan - (a.nilai_sisa||0)) / Math.max(1,a.umur_bulan)))}</b></span>
             </div>
             <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusAsetEMKM(${a.id})">✕</button>
           </div>
-        `).join('') : '<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">Belum ada aset tetap.</div>'}
+        `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongAset')}</div>`}
       </div>
     `;
   };
@@ -10420,7 +10420,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   };
 
   // Panel CRUD Modal & Prive
-  window.togglePanelEkuitasEMKM = async function () {
+    window.togglePanelEkuitasEMKM = async function () {
     const box = $('panelEMKM');
     if (!box) return;
     if (box.style.display === 'block' && box.dataset.mode === 'ekuitas') {
@@ -10428,7 +10428,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
     box.dataset.mode = 'ekuitas';
     box.style.display = 'block';
-    box.innerHTML = '<div style="font-size:12px;color:#64748b;">⏳ Memuat data ekuitas...</div>';
+    box.innerHTML = `<div style="font-size:12px;color:#64748b;">${tEMKM('loadEk')}</div>`;
 
     const { data, error } = await supabaseClient.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false });
     if (error) { box.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${esc(error.message)}</div>`; return; }
@@ -10440,25 +10440,25 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px;">
         <select id="ekJenis" style="padding:7px;font-size:12px;">
-          <option value="modal_awal">Modal Awal</option>
-          <option value="setor_modal">Setor Modal</option>
-          <option value="prive">Prive (Tarik Pemilik)</option>
+          <option value="modal_awal">${tEMKM('optModalAwal')}</option>
+          <option value="setor_modal">${tEMKM('optSetorModal')}</option>
+          <option value="prive">${tEMKM('optPrive')}</option>
         </select>
         <input id="ekTgl" type="date" value="${new Date().toISOString().slice(0,10)}" style="padding:7px;font-size:12px;">
-        <input id="ekNominal" type="number" placeholder="Nominal (Rp)" style="padding:7px;font-size:12px;">
-        <input id="ekKet" placeholder="Keterangan" style="padding:7px;font-size:12px;">
+        <input id="ekNominal" type="number" placeholder="${tEMKM('phNominal')}" style="padding:7px;font-size:12px;">
+        <input id="ekKet" placeholder="${tEMKM('phKet')}" style="padding:7px;font-size:12px;">
       </div>
-      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanEkuitasEMKM()">+ Simpan Transaksi Ekuitas</button>
+      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanEkuitasEMKM()">${tEMKM('btnSimpanEk')}</button>
       <div style="max-height:220px;overflow-y:auto;">
         ${(data || []).length ? data.map(e => `
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
             <div>
-              <strong>${e.jenis.toUpperCase().replace('_',' ')}</strong> <span style="color:#64748b;">(${e.tanggal})</span> — <b>${rp(e.nominal)}</b><br>
+              <strong>${e.jenis === 'modal_awal' ? tEMKM('optModalAwal') : (e.jenis === 'setor_modal' ? tEMKM('optSetorModal') : tEMKM('optPrive'))}</strong> <span style="color:#64748b;">(${e.tanggal})</span> — <b>${rp(e.nominal)}</b><br>
               <span style="color:#64748b;">${esc(e.keterangan || '-')}</span>
             </div>
             <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusEkuitasEMKM(${e.id})">✕</button>
           </div>
-        `).join('') : '<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">Belum ada catatan modal/prive.</div>'}
+        `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongEk')}</div>`}
       </div>
     `;
   };
