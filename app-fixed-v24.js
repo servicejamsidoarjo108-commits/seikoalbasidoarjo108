@@ -10736,21 +10736,25 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     window._bukaMenuMHHooked = true;
     const _origBukaMenu = window.bukaMenu;
     window.bukaMenu = function (id) {
-      if (id === 'master_harga') {
+            if (id === 'master_harga') {
         if (typeof isPemilik === 'function' && !isPemilik()) {
           return typeof flash === 'function' && flash('Hanya Pemilik yang dapat mengakses Master Harga.', 'err');
         }
         siapkanMenuMasterHarga();
-        document.querySelectorAll('main > section').forEach(s => s.classList.remove('active'));
+        _origBukaMenu.call(this, 'master_harga');
         const sec = $('master_harga');
         if (sec) sec.classList.add('active');
+        const btnHome = document.querySelector("button[onclick*=\"bukaMenu('home')\"]");
+        if (btnHome) {
+          btnHome.style.display = '';
+          if (btnHome.parentElement && btnHome.parentElement.style.display === 'none') {
+            btnHome.parentElement.style.display = '';
+          }
+        }
         if (typeof window.renderMasterHarga === 'function') window.renderMasterHarga();
         window.scrollTo(0, 0);
         return;
       }
-      return _origBukaMenu.apply(this, arguments);
-    };
-  }
 
   // Sinkron otomatis saat login, ganti bahasa, atau render ulang
   setInterval(siapkanMenuMasterHarga, 800);
