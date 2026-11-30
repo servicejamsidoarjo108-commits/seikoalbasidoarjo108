@@ -9681,8 +9681,14 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       return;
     }
 
+    const langFifo = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    const isZhFifo = langFifo.startsWith('zh');
+    const isEnFifo = langFifo.startsWith('en');
+
     el.style.display = 'block';
-    el.innerHTML = '<div style="font-size:12px;color:#6d28d9;padding:8px;">⏳ Memuat antrean batch FIFO...</div>';
+    el.innerHTML = `<div style="font-size:12px;color:#6d28d9;padding:8px;">${
+      isZhFifo ? '⏳ 正在加载 FIFO 批次队列...' : (isEnFifo ? '⏳ Loading FIFO stock batches...' : '⏳ Memuat antrean batch FIFO...')
+    }</div>`;
 
     try {
       const { data, error } = await supabaseClient
@@ -9695,8 +9701,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       if (error) throw error;
       window._cacheBatchFifo = data || [];
       renderPanelBatchFifo('');
-    } catch (e) {
-      el.innerHTML = `<div style="font-size:12px;color:#b91c1c;padding:8px;">Gagal memuat batch FIFO: ${esc(e.message)}</div>`;
+        } catch (e) {
+      const errPrefix = isZhFifo ? '加载 FIFO 批次失败：' : (isEnFifo ? 'Failed to load FIFO batches: ' : 'Gagal memuat batch FIFO: ');
+      el.innerHTML = `<div style="font-size:12px;color:#b91c1c;padding:8px;">${errPrefix}${esc(e.message)}</div>`;
     }
   };
 
@@ -10739,7 +10746,10 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         [/^Gagal menyimpan sebagian data:\s*/i, '部分数据保存失败：'],
         [/^Gagal menghapus:\s*/i, '删除失败：'],
         [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, '已成功保存 $1 项到价格主档。'],
-        [/^Master "(.+)" dihapus!?$/i, '已删除主档“$1”！']
+        [/^Master "(.+)" dihapus!?$/i, '已删除主档“$1”！'],
+        [/^Nama barang \/ tipe baterai wajib diisi\.?$/i, '商品名称 / 电池型号为必填项。'],
+        [/^Hanya Pemilik yang dapat melihat Batch FIFO\.?$/i, '仅店主可查看 FIFO 批次。'],
+        [/^Harga berhasil disimpan\.?$/i, '价格已成功保存。'],
       ] : [
         [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, 'Only the Owner can access Price Master.'],
         [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, 'Only the Owner can save Price Master.'],
@@ -10753,7 +10763,10 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         [/^Gagal menyimpan sebagian data:\s*/i, 'Failed to save some data: '],
         [/^Gagal menghapus:\s*/i, 'Failed to delete: '],
         [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, 'Successfully saved $1 item(s) to Price Master.'],
-        [/^Master "(.+)" dihapus!?$/i, 'Master "$1" deleted!']
+        [/^Master "(.+)" dihapus!?$/i, 'Master "$1" deleted!'],
+        [/^Nama barang \/ tipe baterai wajib diisi\.?$/i, 'Item name / battery type is required.'],
+        [/^Hanya Pemilik yang dapat melihat Batch FIFO\.?$/i, 'Only the Owner can view FIFO Batches.'],
+        [/^Harga berhasil disimpan\.?$/i, 'Price saved successfully.'],
       ];
 
       for (const [rgx, rep] of rules) {
