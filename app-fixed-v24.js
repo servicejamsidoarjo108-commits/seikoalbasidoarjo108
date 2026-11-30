@@ -10642,3 +10642,75 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   };
 })();
 
+// === PISAHKAN MASTER HARGA KE MENU SENDIRI (KHUSUS PEMILIK) ===
+(function () {
+  if (window._masterHargaTerpisah) return;
+  window._masterHargaTerpisah = true;
+
+  function getLabelMenuMH() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (raw.startsWith('zh')) return '价格主档';
+    if (raw.startsWith('en')) return 'Price Master';
+    return 'Master Harga';
+  }
+
+  function siapkanMenuMasterHarga() {
+    const mainEl = document.querySelector('main');
+    const menuAdmin = $('menuAdmin');
+    if (!mainEl || !menuAdmin) return;
+
+    // 1. Buat section khusus #master_harga
+    let secMH = $('master_harga');
+    if (!secMH) {
+      secMH = document.createElement('section');
+      secMH.id = 'master_harga';
+      mainEl.appendChild(secMH);
+    }
+
+    // 2. Buat tombol menu di #menuAdmin (khusus Pemilik)
+    let btnMH = $('btnMenuMasterHarga');
+    if (!btnMH) {
+      btnMH = document.createElement('button');
+      btnMH.id = 'btnMenuMasterHarga';
+      btnMH.className = 'menu-tile tile-amber';
+      btnMH.setAttribute('onclick', "bukaMenu('master_harga')");
+      const btnSetting = menuAdmin.querySelector("button[onclick*=\"'setting'\"]");
+      if (btnSetting) menuAdmin.insertBefore(btnMH, btnSetting);
+      else menuAdmin.appendChild(btnMH);
+    }
+    btnMH.style.display = (typeof isPemilik === 'function' && isPemilik()) ? '' : 'none';
+    btnMH.innerHTML = `<i class="fa-solid fa-tags"></i> ${getLabelMenuMH()}`;
+
+    // 3. Pindahkan kartu Master Harga dari #setting ke #master_harga
+    const cardMH = $('cardMasterHarga');
+    if (cardMH && cardMH.parentElement !== secMH) {
+      secMH.appendChild(cardMH);
+    }
+  }
+
+  // Hook bukaMenu agar bisa membuka 'master_harga' dengan aman
+  if (typeof window.bukaMenu === 'function' && !window._bukaMenuMHHooked) {
+    window._bukaMenuMHHooked = true;
+    const _origBukaMenu = window.bukaMenu;
+    window.bukaMenu = function (id) {
+      if (id === 'master_harga') {
+        if (typeof isPemilik === 'function' && !isPemilik()) {
+          return typeof flash === 'function' && flash('Hanya Pemilik yang dapat mengakses Master Harga.', 'err');
+        }
+        siapkanMenuMasterHarga();
+        document.querySelectorAll('main > section').forEach(s => s.classList.remove('active'));
+        const sec = $('master_harga');
+        if (sec) sec.classList.add('active');
+        if (typeof window.renderMasterHarga === 'function') window.renderMasterHarga();
+        window.scrollTo(0, 0);
+        return;
+      }
+      return _origBukaMenu.apply(this, arguments);
+    };
+  }
+
+  // Sinkron otomatis saat login, ganti bahasa, atau render ulang
+  setInterval(siapkanMenuMasterHarga, 800);
+})();
+
+
