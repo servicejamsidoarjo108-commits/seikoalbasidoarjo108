@@ -10237,7 +10237,13 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         dpServis: 'Pendapatan Diterima di Muka (DP Servis)', utangKomisi: 'Utang Komisi Karyawan',
         rincianEkuitas: 'Modal Disetor: {m} | Prive: -{p} | Saldo Laba: {l}',
         calkJudul: 'Catatan atas Laporan Keuangan (CaLK — SAK EMKM)',
-        calkIsi: 'Laporan disusun berdasarkan standar <b>SAK EMKM</b>. Persediaan dinilai dengan metode <b>FIFO</b>, dan Aset Tetap disusutkan menggunakan metode <b>Garis Lurus</b>.'
+        calkEntitas: 'Entitas:',
+        calkIsi: 'Laporan disusun berdasarkan standar <b>SAK EMKM</b>. Persediaan dinilai dengan metode <b>FIFO</b>, dan Aset Tetap disusutkan menggunakan metode <b>Garis Lurus</b>.',
+        calkFooter: 'Aset Tetap Aktif: <b>{n} unit</b> • Metode Persediaan: <b>FIFO</b> • Status Akrual: <b>DP Servis & Utang Komisi Aktif</b>',
+        loadAset: '⏳ Memuat aset tetap...', phAsetNama: 'Nama (mis. Timegrapher)', phAsetHarga: 'Harga Beli (Rp)', phAsetUmur: 'Umur (bln)',
+        btnSimpanAset: '+ Simpan Aset Tetap', kosongAset: 'Belum ada aset tetap.', bln: 'bln', perolehan: 'Perolehan:', susutBln: 'Susut/bln:',
+        loadEk: '⏳ Memuat data ekuitas...', optModalAwal: 'Modal Awal', optSetorModal: 'Setor Modal', optPrive: 'Prive (Tarik Pemilik)',
+        phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.'
       },
       en: {
         btnAset: '🏢 Fixed Assets', btnEkuitas: '💼 Capital & Drawings', pphLbl: 'SME Final Tax (0.5%)',
@@ -10246,7 +10252,13 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         dpServis: 'Unearned Revenue (Service DP)', utangKomisi: 'Commission Payable',
         rincianEkuitas: 'Paid-in Capital: {m} | Drawings: -{p} | Retained Earnings: {l}',
         calkJudul: 'Notes to Financial Statements (SAK EMKM)',
-        calkIsi: 'Prepared in accordance with <b>SAK EMKM</b>. Inventory is valued using <b>FIFO</b>, and Fixed Assets are depreciated using the <b>Straight-Line</b> method.'
+        calkEntitas: 'Entity:',
+        calkIsi: 'Prepared in accordance with <b>SAK EMKM</b>. Inventory is valued using <b>FIFO</b>, and Fixed Assets are depreciated using the <b>Straight-Line</b> method.',
+        calkFooter: 'Active Fixed Assets: <b>{n} unit(s)</b> • Inventory Method: <b>FIFO</b> • Accrual Status: <b>Service DP & Commission Payable Active</b>',
+        loadAset: '⏳ Loading fixed assets...', phAsetNama: 'Name (e.g. Timegrapher)', phAsetHarga: 'Purchase Price (Rp)', phAsetUmur: 'Useful Life (mos)',
+        btnSimpanAset: '+ Save Fixed Asset', kosongAset: 'No fixed assets yet.', bln: 'mos', perolehan: 'Cost:', susutBln: 'Depr./mo:',
+        loadEk: '⏳ Loading equity data...', optModalAwal: 'Initial Capital', optSetorModal: 'Additional Capital', optPrive: 'Drawings (Owner Withdrawal)',
+        phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.'
       },
       zh: {
         btnAset: '🏢 固定资产', btnEkuitas: '💼 资本与提款', pphLbl: '小微最终税 (0.5%)',
@@ -10255,11 +10267,18 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         dpServis: '预收服务定金', utangKomisi: '应付员工提成',
         rincianEkuitas: '实收资本: {m} | 业主提款: -{p} | 留存收益: {l}',
         calkJudul: '财务报表附注 (SAK EMKM)',
-        calkIsi: '本报表依据 <b>SAK EMKM</b> 编制。存货采用 <b>FIFO（先进先出法）</b> 计价，固定资产采用 <b>直线法</b> 计提折旧。'
+        calkEntitas: '主体：',
+        calkIsi: '本报表依据 <b>SAK EMKM</b> 编制。存货采用 <b>FIFO（先进先出法）</b> 计价，固定资产采用 <b>直线法</b> 计提折旧。',
+        calkFooter: '有效固定资产：<b>{n} 台</b> • 存货计价法：<b>FIFO</b> • 权责发生制：<b>预收定金与应付提成已启用</b>',
+        loadAset: '⏳ 正在加载固定资产...', phAsetNama: '名称（如校表仪）', phAsetHarga: '购置价格 (Rp)', phAsetUmur: '使用年限（月）',
+        btnSimpanAset: '+ 保存固定资产', kosongAset: '暂无固定资产。', bln: '个月', perolehan: '原值：', susutBln: '月折旧：',
+        loadEk: '⏳ 正在加载权益数据...', optModalAwal: '初始资本', optSetorModal: '追加投资', optPrive: '业主提款',
+        phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。'
       }
     };
     return (D[L] && D[L][k]) || D.id[k] || k;
   }
+
 
   // Helper sisip baris baru tepat di bawah elemen acuan (kompatibel <tr> maupun <div>)
   function sisipBaris(afterValId, newValId, labelText, color = '') {
