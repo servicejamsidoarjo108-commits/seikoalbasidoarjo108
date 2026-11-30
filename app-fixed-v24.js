@@ -10922,6 +10922,11 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 (function () {
   if (window._batHargaKhususInit) return;
   window._batHargaKhususInit = true;
+  if (typeof window.normText !== 'function') {
+  window.normText = function (s) {
+    return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  };
+}
 
   function cariSbTerpilih() {
     const id = $('bTipeSel')?.value;
