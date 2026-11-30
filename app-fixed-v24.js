@@ -10486,7 +10486,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     hitungLaporanKeuangan();
   };
 
-  function renderCaLK(asetList) {
+    function renderCaLK(asetList) {
     const nrPasiva = $('nr_total_pasiva');
     if (!nrPasiva) return;
     const cardRef = nrPasiva.closest('.card') || nrPasiva.parentElement;
@@ -10506,9 +10506,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     calk.innerHTML = `
       <div style="font-weight:700;font-size:13px;color:#0f1f3d;margin-bottom:6px;">📑 ${tEMKM('calkJudul')}</div>
       <div style="font-size:12px;color:#334155;line-height:1.5;">
-        <div><b>Entitas:</b> ${esc(tokoNama)}</div>
+        <div><b>${tEMKM('calkEntitas')}</b> ${esc(tokoNama)}</div>
         <div>${tEMKM('calkIsi')}</div>
-        <div style="margin-top:4px;color:#475569;">Aset Tetap Aktif: <b>${jmlAset} unit</b> • Metode Persediaan: <b>FIFO</b> • Status Akrual: <b>DP Servis & Utang Komisi Aktif</b></div>
+        <div style="margin-top:4px;color:#475569;">${tEMKM('calkFooter').replace('{n}', jmlAset)}</div>
       </div>
     `;
   }
