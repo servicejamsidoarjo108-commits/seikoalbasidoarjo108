@@ -7419,21 +7419,6 @@ async function simpanAksesMenu() {
       [/^Gagal menyimpan:\s*/g, '保存失败：'],
       [/^Gagal menghapus:\s*/g, '删除失败：'],
       [/^Gagal:\s*/g, '失败：'],
-
-      // Master Harga
-      [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, '仅店主可访问价格主档。'],
-      [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, '仅店主可保存价格主档。'],
-      [/^Hanya Pemilik yang dapat menghapus Master Harga\.?$/i, '仅店主可删除价格主档。'],
-      [/^Hanya Pemilik yang dapat menggunakan fitur ini\.?$/i, '仅店主可使用此功能。'],
-      [/^Koneksi Supabase belum siap\.?$/i, 'Supabase 连接尚未就绪。'],
-      [/^Daftar preview kosong\.?$/i, '预览列表为空。'],
-      [/^Item nota tidak terdeteksi\. Silakan isi manual di preview\.?$/i, '未检测到进货单项目，请在预览中手动填写。'],
-      [/^Harga Jual untuk "(.+)" belum diisi\.?$/i, '尚未填写“$1”的售价。'],
-      [/^Gagal scan nota Gemini:\s*/i, 'Gemini 扫描进货单失败：'],
-      [/^Gagal menyimpan sebagian data:\s*/i, '部分数据保存失败：'],
-      [/^Gagal menghapus:\s*/i, '删除失败：'],
-      [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, '已成功保存 $1 项到价格主档。'],
-      [/^Master "(.+)" dihapus!?$/i, '已删除主档“$1”！'],
           
     ] : [
       // Service & Petty Cash (EN)
@@ -7556,20 +7541,6 @@ async function simpanAksesMenu() {
       [/^Gagal menghapus:\s*/g, 'Failed to delete: '],
       [/^Gagal:\s*/g, 'Failed: '],
 
-      // Master Harga
-      [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, 'Only the Owner can access Price Master.'],
-      [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, 'Only the Owner can save Price Master.'],
-      [/^Hanya Pemilik yang dapat menghapus Master Harga\.?$/i, 'Only the Owner can delete Price Master.'],
-      [/^Hanya Pemilik yang dapat menggunakan fitur ini\.?$/i, 'Only the Owner can use this feature.'],
-      [/^Koneksi Supabase belum siap\.?$/i, 'Supabase connection is not ready.'],
-      [/^Daftar preview kosong\.?$/i, 'Preview list is empty.'],
-      [/^Item nota tidak terdeteksi\. Silakan isi manual di preview\.?$/i, 'No invoice items detected. Please enter manually in the preview.'],
-      [/^Harga Jual untuk "(.+)" belum diisi\.?$/i, 'Selling price for "$1" has not been filled.'],
-      [/^Gagal scan nota Gemini:\s*/i, 'Gemini invoice scan failed: '],
-      [/^Gagal menyimpan sebagian data:\s*/i, 'Failed to save some data: '],
-      [/^Gagal menghapus:\s*/i, 'Failed to delete: '],
-      [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, 'Successfully saved $1 item(s) to Price Master.'],
-      [/^Master "(.+)" dihapus!?$/i, 'Master "$1" deleted!'],
     ];
 
     let out = msg;
@@ -10742,5 +10713,60 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   // Sinkron otomatis saat login, ganti bahasa, atau render ulang
   setInterval(siapkanMenuMasterHarga, 800);
 })();
+
+// === TERJEMAHAN POP-UP FLASH MASTER HARGA (ID / EN / ZH) ===
+(function () {
+  if (typeof window.flash !== 'function' || window._flashMHHooked) return;
+  window._flashMHHooked = true;
+
+  const _origFlash = window.flash;
+  window.flash = function (msg, tipe) {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    const lang = raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
+    let teks = String(msg || '');
+
+    if (lang !== 'id') {
+      const rules = lang === 'zh' ? [
+        [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, '仅店主可访问价格主档。'],
+        [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, '仅店主可保存价格主档。'],
+        [/^Hanya Pemilik yang dapat menghapus Master Harga\.?$/i, '仅店主可删除价格主档。'],
+        [/^Hanya Pemilik yang dapat menggunakan fitur ini\.?$/i, '仅店主可使用此功能。'],
+        [/^Koneksi Supabase belum siap\.?$/i, 'Supabase 连接尚未就绪。'],
+        [/^Daftar preview kosong\.?$/i, '预览列表为空。'],
+        [/^Item nota tidak terdeteksi\. Silakan isi manual di preview\.?$/i, '未检测到进货单项目，请在预览中手动填写。'],
+        [/^Harga Jual untuk "(.+)" belum diisi\.?$/i, '尚未填写“$1”的售价。'],
+        [/^Gagal scan nota Gemini:\s*/i, 'Gemini 扫描进货单失败：'],
+        [/^Gagal menyimpan sebagian data:\s*/i, '部分数据保存失败：'],
+        [/^Gagal menghapus:\s*/i, '删除失败：'],
+        [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, '已成功保存 $1 项到价格主档。'],
+        [/^Master "(.+)" dihapus!?$/i, '已删除主档“$1”！']
+      ] : [
+        [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, 'Only the Owner can access Price Master.'],
+        [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, 'Only the Owner can save Price Master.'],
+        [/^Hanya Pemilik yang dapat menghapus Master Harga\.?$/i, 'Only the Owner can delete Price Master.'],
+        [/^Hanya Pemilik yang dapat menggunakan fitur ini\.?$/i, 'Only the Owner can use this feature.'],
+        [/^Koneksi Supabase belum siap\.?$/i, 'Supabase connection is not ready.'],
+        [/^Daftar preview kosong\.?$/i, 'Preview list is empty.'],
+        [/^Item nota tidak terdeteksi\. Silakan isi manual di preview\.?$/i, 'No invoice items detected. Please enter manually in the preview.'],
+        [/^Harga Jual untuk "(.+)" belum diisi\.?$/i, 'Selling price for "$1" has not been filled.'],
+        [/^Gagal scan nota Gemini:\s*/i, 'Gemini invoice scan failed: '],
+        [/^Gagal menyimpan sebagian data:\s*/i, 'Failed to save some data: '],
+        [/^Gagal menghapus:\s*/i, 'Failed to delete: '],
+        [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, 'Successfully saved $1 item(s) to Price Master.'],
+        [/^Master "(.+)" dihapus!?$/i, 'Master "$1" deleted!']
+      ];
+
+      for (const [rgx, rep] of rules) {
+        if (rgx.test(teks)) {
+          teks = teks.replace(rgx, rep);
+          break;
+        }
+      }
+    }
+
+    return _origFlash.call(this, teks, tipe);
+  };
+})();
+
 
 
