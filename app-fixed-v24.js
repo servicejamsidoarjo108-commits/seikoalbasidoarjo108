@@ -10804,23 +10804,31 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       border: 1px solid #e2e8f0;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
       border-radius: 12px;
+      overflow-x: auto;
     }
     #keuangan table {
-      width: 100%;
+      width: 100% !important;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12.5px;
     }
     #keuangan table td, #keuangan table th {
-      padding: 8px 10px;
+      padding: 7px 6px;
       border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
     }
-        #keuangan table td:first-child,
+    #keuangan table td:first-child,
     #keuangan table th:first-child {
       text-align: left !important;
       white-space: normal !important;
+      word-break: break-word;
     }
-    
+    #keuangan table td:last-child,
+    #keuangan table th:last-child {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      width: 1%;
+    }
     #keuangan tr.keu-subtotal td {
       background: #f8fafc;
       font-weight: 700;
@@ -10831,7 +10839,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     #keuangan tr.keu-grandtotal td {
       background: #eff6ff;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
       border-top: 2px solid #1e3a8a;
       border-bottom: 2px solid #1e3a8a;
       color: #0f172a;
@@ -10865,6 +10873,14 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const sec = $('keuangan');
     if (!sec) return;
 
+    // Paksa kolom pertama selalu rata kiri & kolom terakhir rata kanan
+    sec.querySelectorAll('table tr').forEach(tr => {
+      if (tr.cells && tr.cells.length >= 2) {
+        tr.cells[0].style.setProperty('text-align', 'left', 'important');
+        tr.cells[tr.cells.length - 1].style.setProperty('text-align', 'right', 'important');
+      }
+    });
+
     const subIds = ['lr_total_pendapatan', 'lr_total_hpp', 'lr_laba_kotor', 'lr_total_beban', 'nr_total_kewajiban'];
     const grandIds = ['lr_laba_bersih', 'nr_total_aset', 'nr_total_pasiva'];
 
@@ -10877,7 +10893,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       if (tr) tr.classList.add('keu-grandtotal');
     });
 
-    // Warnai angka minus (merah) & laba bersih positif (hijau)
     sec.querySelectorAll('[id^="lr_"], [id^="nr_"]').forEach(el => {
       const txt = (el.textContent || '').trim();
       el.classList.remove('keu-minus', 'keu-plus');
