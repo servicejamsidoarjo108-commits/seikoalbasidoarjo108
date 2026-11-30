@@ -10792,7 +10792,115 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   setInterval(siapkanMenuMasterHarga, 800);
 })();
 
-      
+// === RAPIKAN TAMPILAN LAPORAN KEUANGAN (SAK EMKM) ===
+(function () {
+  if (window._keuUiRapih) return;
+  window._keuUiRapih = true;
+
+  const style = document.createElement('style');
+  style.id = 'styleKeuanganRapi';
+  style.textContent = `
+    #keuangan .card {
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border-radius: 12px;
+    }
+    #keuangan table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    #keuangan table td, #keuangan table th {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    #keuangan table td:last-child,
+    #keuangan [id^="lr_"],
+    #keuangan [id^="nr_"] {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    #keuangan tr.keu-subtotal td {
+      background: #f8fafc;
+      font-weight: 700;
+      border-top: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+    #keuangan tr.keu-grandtotal td {
+      background: #eff6ff;
+      font-weight: 800;
+      font-size: 14px;
+      border-top: 2px solid #1e3a8a;
+      border-bottom: 2px solid #1e3a8a;
+      color: #0f172a;
+    }
+    #keuangan .keu-minus { color: #b91c1c !important; font-weight: 700; }
+    #keuangan .keu-plus  { color: #15803d !important; font-weight: 800; }
+    #keuPeriodeInfo {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #334155;
+      margin: 8px 0 12px;
+    }
+    #boxToolbarEMKM {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0 14px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  function polesTabelKeuangan() {
+    const sec = $('keuangan');
+    if (!sec) return;
+
+    const subIds = ['lr_total_pendapatan', 'lr_total_hpp', 'lr_laba_kotor', 'lr_total_beban', 'nr_total_kewajiban'];
+    const grandIds = ['lr_laba_bersih', 'nr_total_aset', 'nr_total_pasiva'];
+
+    subIds.forEach(id => {
+      const tr = $(id)?.closest('tr');
+      if (tr) tr.classList.add('keu-subtotal');
+    });
+    grandIds.forEach(id => {
+      const tr = $(id)?.closest('tr');
+      if (tr) tr.classList.add('keu-grandtotal');
+    });
+
+    // Warnai angka minus (merah) & laba bersih positif (hijau)
+    sec.querySelectorAll('[id^="lr_"], [id^="nr_"]').forEach(el => {
+      const txt = (el.textContent || '').trim();
+      el.classList.remove('keu-minus', 'keu-plus');
+      if (txt.startsWith('-') || txt.startsWith('Rp -') || txt.includes('(-')) {
+        el.classList.add('keu-minus');
+      } else if (el.id === 'lr_laba_bersih' && txt !== 'Rp 0' && txt !== '0') {
+        el.classList.add('keu-plus');
+      }
+    });
+  }
+
+  if (typeof window.hitungLaporanKeuangan === 'function' && !window._polesKeuHooked) {
+    window._polesKeuHooked = true;
+    const _orig = window.hitungLaporanKeuangan;
+    window.hitungLaporanKeuangan = function () {
+      const res = _orig.apply(this, arguments);
+      setTimeout(polesTabelKeuangan, 250);
+      setTimeout(polesTabelKeuangan, 900);
+      return res;
+    };
+  }
+})();
 
       
 
