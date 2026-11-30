@@ -10916,6 +10916,82 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   }
 })();
 
+// === TRIGGER HARGA KHUSUS BATERAI VIA AWALAN '#' DI bProduk (ID / EN / ZH) ===
+(function () {
+  if (window._batHargaKhususInit) return;
+  window._batHargaKhususInit = true;
+
+  function cariSbTerpilih() {
+    const id = $('bTipeSel')?.value;
+    const list = (typeof db !== 'undefined' && Array.isArray(db.stokBaterai)) ? db.stokBaterai : [];
+    return list.find(x => x.id === id) || null;
+  }
+
+  function updateInfoTriggerKhusus() {
+    const inp = $('bProduk');
+    if (!inp) return;
+    let badge = document.getElementById('infoTriggerHargaKhusus');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'infoTriggerHargaKhusus';
+      badge.style.cssText = 'font-size:11.5px;font-weight:700;color:#b45309;margin-top:4px;display:none;';
+      inp.insertAdjacentElement('afterend', badge);
+    }
+
+    const raw = (inp.value || '').trim();
+    const sb = cariSbTerpilih();
+    const hk = Number(sb?.harga_khusus || 0);
+
+    if (raw.startsWith('#') && hk > 0) {
+      const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+      const rpStr = hk.toLocaleString('id-ID');
+      badge.textContent = lang.startsWith('zh')
+        ? `⚡ 已启用特价：Rp ${rpStr}（小票中不显示 #）`
+        : (lang.startsWith('en')
+            ? `⚡ Special Price active: Rp ${rpStr} (receipt stays clean without #)`
+            : `⚡ Harga Khusus aktif: Rp ${rpStr} (di nota tetap bersih tanpa #)`);
+      badge.style.display = 'block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'bProduk') updateInfoTriggerKhusus();
+  });
+  document.addEventListener('change', e => {
+    if (e.target && (e.target.id === 'bTipeSel' || e.target.id === 'bProduk')) updateInfoTriggerKhusus();
+  });
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('[id^="btnLang_"]')) {
+      setTimeout(updateInfoTriggerKhusus, 80);
+    }
+  });
+
+  if (typeof window.addBateraiCart === 'function' && !window._addBatKhususHooked) {
+    window._addBatKhususHooked = true;
+    const _origAdd = window.addBateraiCart;
+    window.addBateraiCart = function () {
+      const raw = ($('bProduk')?.value || '').trim();
+      const sb = cariSbTerpilih();
+      const hk = Number(sb?.harga_khusus || 0);
+
+      if (raw.startsWith('#') && sb && hk > 0) {
+        const origHarga = sb.harga_jual;
+        sb.harga_jual = hk;
+        try {
+          return _origAdd.apply(this, arguments);
+        } finally {
+          sb.harga_jual = origHarga;
+          setTimeout(updateInfoTriggerKhusus, 50);
+        }
+      }
+      return _origAdd.apply(this, arguments);
+    };
+  }
+})();
+
+
       
 
 
