@@ -10815,13 +10815,12 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
     }
-    #keuangan table td:last-child,
-    #keuangan [id^="lr_"],
-    #keuangan [id^="nr_"] {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+        #keuangan table td:first-child,
+    #keuangan table th:first-child {
+      text-align: left !important;
+      white-space: normal !important;
     }
+    
     #keuangan tr.keu-subtotal td {
       background: #f8fafc;
       font-weight: 700;
