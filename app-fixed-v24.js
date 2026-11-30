@@ -10618,16 +10618,22 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       const pphAktif = localStorage.getItem('horopos_pph_emkm') === '1';
       const bebanPph = pphAktif ? Math.round(L.totalPendapatan * 0.005) : 0;
 
+      const auditList = (!rAud.error && rAud.data) ? rAud.data : [];
+      // nilai_selisih minus (kurang) = beban positif; nilai_selisih plus (lebih) = pengurang beban (laba)
+      const bebanAudit = -auditList.reduce((s, a) => s + Number(a.nilai_selisih || 0), 0);
+
       sisipBaris('lr_beban_lain', 'lr_beban_komisi', tEMKM('bebanKomisi'));
       sisipBaris('lr_beban_komisi', 'lr_beban_penyusutan', tEMKM('bebanSusut'));
-      sisipBaris('lr_beban_penyusutan', 'lr_beban_pph', tEMKM('bebanPph'));
+      sisipBaris('lr_beban_penyusutan', 'lr_beban_audit', tEMKM('bebanAudit'));
+      sisipBaris('lr_beban_audit', 'lr_beban_pph', tEMKM('bebanPph'));
 
       set('lr_beban_komisi', bebanKomisi);
       set('lr_beban_penyusutan', susutPeriode);
+      set('lr_beban_audit', bebanAudit);
       set('lr_beban_pph', bebanPph);
       if ($('row_lr_beban_pph')) $('row_lr_beban_pph').style.display = pphAktif ? '' : 'none';
 
-      const totalBebanEMKM = L.totalBeban + bebanKomisi + susutPeriode + bebanPph;
+      const totalBebanEMKM = L.totalBeban + bebanKomisi + susutPeriode + bebanAudit + bebanPph;
       const labaBersihEMKM = labaKotor - totalBebanEMKM;
       set('lr_total_beban', totalBebanEMKM);
       set('lr_laba_bersih', labaBersihEMKM);
