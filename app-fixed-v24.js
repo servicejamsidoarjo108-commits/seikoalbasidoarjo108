@@ -10756,24 +10756,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   setInterval(siapkanMenuMasterHarga, 800);
 })();
 
-        
-      ] : [
-        [/^Hanya Pemilik yang dapat mengakses Master Harga\.?$/i, 'Only the Owner can access Price Master.'],
-        [/^Hanya Pemilik yang dapat menyimpan Master Harga\.?$/i, 'Only the Owner can save Price Master.'],
-        [/^Hanya Pemilik yang dapat menghapus Master Harga\.?$/i, 'Only the Owner can delete Price Master.'],
-        [/^Hanya Pemilik yang dapat menggunakan fitur ini\.?$/i, 'Only the Owner can use this feature.'],
-        [/^Koneksi Supabase belum siap\.?$/i, 'Supabase connection is not ready.'],
-        [/^Daftar preview kosong\.?$/i, 'Preview list is empty.'],
-        [/^Item nota tidak terdeteksi\. Silakan isi manual di preview\.?$/i, 'No invoice items detected. Please enter manually in the preview.'],
-        [/^Harga Jual untuk "(.+)" belum diisi\.?$/i, 'Selling price for "$1" has not been filled.'],
-        [/^Gagal scan nota Gemini:\s*/i, 'Gemini invoice scan failed: '],
-        [/^Gagal menyimpan sebagian data:\s*/i, 'Failed to save some data: '],
-        [/^Gagal menghapus:\s*/i, 'Failed to delete: '],
-        [/^Berhasil menyimpan (\d+) item ke Master Harga\.?$/i, 'Successfully saved $1 item(s) to Price Master.'],
-        [/^Master "(.+)" dihapus!?$/i, 'Master "$1" deleted!'],
-        [/^Nama barang \/ tipe baterai wajib diisi\.?$/i, 'Item name / battery type is required.'],
-        [/^Hanya Pemilik yang dapat melihat Batch FIFO\.?$/i, 'Only the Owner can view FIFO Batches.'],
-        [/^Harga berhasil disimpan\.?$/i, 'Price saved successfully.'],
       
 
       
