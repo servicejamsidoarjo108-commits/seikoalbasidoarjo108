@@ -10590,13 +10590,14 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const akhirBln = new Date(thn, bln + 1, 1).toISOString();
     const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
 
-    Promise.all([
+        Promise.all([
       supabaseClient.from('aset_tetap').select('*').eq('aktif', true),
       supabaseClient.from('ekuitas_transaksi').select('*'),
       supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar'),
       supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0),
-      supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').gte('created_at', awalBln).lt('created_at', akhirBln)
-    ]).then(([rAset, rEk, rKom, rBatch, rMut]) => {
+      supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln),
+      supabaseClient.from('audit_barang').select('nilai_selisih').gte('waktu', awalBln).lt('waktu', akhirBln)
+    ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud]) => {
       const asetList = (!rAset.error && rAset.data) ? rAset.data : [];
       const ekList = (!rEk.error && rEk.data) ? rEk.data : [];
       const komList = (!rKom.error && rKom.data) ? rKom.data : [];
