@@ -11230,338 +11230,374 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 })();
 
 // ============================================================
-// MODUL QUOTE APPROVAL SERVIS (AMAN VIA RPC + MULTI-BAHASA)
+// PAKET GABUNGAN: CLOUDINARY STABIL (KOMPRESI + RETRY) + AUTO-QUOTE APPROVAL
 // ============================================================
-(function initQuoteApprovalModule() {
-  if (window._quoteApprovalInit) return;
-  window._quoteApprovalInit = true;
+(function initCloudinaryStabilDanAutoQuote() {
+  if (window._cloudAutoQuoteInit) return;
+  window._cloudAutoQuoteInit = true;
 
-  const Q_DICT = {
+  const CLOUD_NAME = 'sz9gm896';
+  const UPLOAD_PRESET = 'horopos_produk';
+
+  function getLangAktif() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (raw.startsWith('zh')) return 'zh';
+    if (raw.startsWith('en')) return 'en';
+    return 'id';
+  }
+
+  const T_AQ = {
     id: {
-      panelTitle: '📋 Quote Approval (Persetujuan Estimasi Servis)',
-      refresh: 'Refresh', tutup: 'Tutup', buka: 'Buka',
-      kosong: 'Belum ada servis aktif (antri/proses) untuk dibuatkan estimasi.',
-      buatQuote: 'Buat Estimasi', editQuote: 'Edit Estimasi',
-      kirimWa: 'Kirim WA', salinLink: 'Salin Link',
-      stNone: 'Belum Ada Estimasi', stWait: '⏳ Menunggu ACC', stOk: '✅ Disetujui', stNo: '❌ Ditolak',
-      modalTitle: 'Buat / Ubah Estimasi Servis',
-      rincianLbl: 'Rincian Pekerjaan / Sparepart',
-      phNama: 'Misal: Overhaul mesin / Ganti kaca', phQty: 'Qty', phHarga: 'Harga satuan',
-      tambahBaris: '+ Tambah Item',
-      catatanLbl: 'Diagnosa Teknisi / Catatan Estimasi',
-      catatanPh: 'Jelaskan hasil pengecekan mesin & estimasi waktu pengerjaan...',
-      berlakuLbl: 'Masa Berlaku (Hari)',
-      totalLbl: 'Total Estimasi',
-      simpan: 'Simpan & Buat Link', batal: 'Batal',
-      tersalin: 'Link persetujuan disalin!',
-      tersimpan: 'Estimasi tersimpan! Silakan kirim link ke pelanggan.',
-      catPel: 'Catatan Pelanggan',
-      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan tinjau rincian, foto kondisi, serta klik *Setujui* atau *Tolak* melalui link resmi berikut:\n{link}\n\nTerima kasih.'
+      chkLabel: '⚡ Otomatis buat & kirim link Quote Approval ke WA setelah simpan servis',
+      uploading: (n, t) => `Mengunggah foto ke Cloudinary... (percobaan ${n}/${t})`,
+      fotoSiap: 'Foto terkompresi & siap disimpan',
+      autoQuoteOk: n => `✅ ${n} Quote Approval otomatis dibuat!`,
+      waSent: '📩 Link Quote otomatis terkirim ke WA pelanggan',
+      waFallback: 'Quote dibuat. Membuka WhatsApp untuk kirim link...',
+      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan cek foto kondisi & klik *Setujui* atau *Tolak* di link resmi berikut:\n{link}\n\nTerima kasih.'
     },
     en: {
-      panelTitle: '📋 Quote Approval (Service Estimates)',
-      refresh: 'Refresh', tutup: 'Hide', buka: 'Show',
-      kosong: 'No active services (queued/in progress) available for quoting.',
-      buatQuote: 'Create Quote', editQuote: 'Edit Quote',
-      kirimWa: 'Send WA', salinLink: 'Copy Link',
-      stNone: 'No Quote Yet', stWait: '⏳ Awaiting Approval', stOk: '✅ Approved', stNo: '❌ Declined',
-      modalTitle: 'Create / Edit Service Quote',
-      rincianLbl: 'Work / Spare Part Breakdown',
-      phNama: 'e.g. Movement overhaul / Crystal replacement', phQty: 'Qty', phHarga: 'Unit price',
-      tambahBaris: '+ Add Item',
-      catatanLbl: 'Technician Diagnosis / Notes',
-      catatanPh: 'Explain inspection findings & estimated turnaround time...',
-      berlakuLbl: 'Valid For (Days)',
-      totalLbl: 'Estimated Total',
-      simpan: 'Save & Generate Link', batal: 'Cancel',
-      tersalin: 'Approval link copied!',
-      tersimpan: 'Quote saved! You can now send the link to the customer.',
-      catPel: 'Customer Note',
-      waMsg: 'Hello {nama},\n\nHere is the service cost estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the breakdown and condition photos, then tap *Approve* or *Decline* via this link:\n{link}\n\nThank you.'
+      chkLabel: '⚡ Auto-generate & send Quote Approval link via WA after saving service',
+      uploading: (n, t) => `Uploading photo to Cloudinary... (attempt ${n}/${t})`,
+      fotoSiap: 'Photo compressed & ready to save',
+      autoQuoteOk: n => `✅ ${n} Quote Approval(s) auto-created!`,
+      waSent: '📩 Quote link automatically sent to customer WA',
+      waFallback: 'Quote created. Opening WhatsApp to send link...',
+      waMsg: 'Hello {nama},\n\nHere is the service estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the condition photos and tap *Approve* or *Decline* here:\n{link}\n\nThank you.'
     },
     zh: {
-      panelTitle: '📋 维修报价确认 (Quote Approval)',
-      refresh: '刷新', tutup: '收起', buka: '展开',
-      kosong: '暂无可报价的进行中/排队中维修单。',
-      buatQuote: '创建报价', editQuote: '修改报价',
-      kirimWa: '发 WhatsApp', salinLink: '复制链接',
-      stNone: '未报价', stWait: '⏳ 等待确认', stOk: '✅ 已同意', stNo: '❌ 已拒绝',
-      modalTitle: '创建 / 修改维修报价',
-      rincianLbl: '维修项目 / 配件明细',
-      phNama: '例如：机芯洗油保养 / 更换蓝宝石表镜', phQty: '数量', phHarga: '单价',
-      tambahBaris: '+ 添加项目',
-      catatanLbl: '技师检测说明 / 备注',
-      catatanPh: '请填写检测结果及预计工期...',
-      berlakuLbl: '有效期（天）',
-      totalLbl: '报价总额',
-      simpan: '保存并生成链接', batal: '取消',
-      tersalin: '确认链接已复制！',
-      tersimpan: '报价已保存！现在可将链接发送给客户。',
-      catPel: '客户备注',
-      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方官方链接查看明细与收件照片，并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
+      chkLabel: '⚡ 保存维修单后自动生成报价确认链接并发送至 WhatsApp',
+      uploading: (n, t) => `正在上传照片到 Cloudinary...（第 ${n}/${t} 次）`,
+      fotoSiap: '照片已压缩并准备保存',
+      autoQuoteOk: n => `✅ 已自动生成 ${n} 份报价确认单！`,
+      waSent: '📩 报价链接已自动发送至客户 WhatsApp',
+      waFallback: '报价已生成，正在打开 WhatsApp 发送链接...',
+      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
     }
   };
+  const taq = k => (T_AQ[getLangAktif()] || T_AQ.id)[k];
 
-  function qLang() {
-    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
-    return raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
-  }
-  function qt(k) { return (Q_DICT[qLang()] || Q_DICT.id)[k] || Q_DICT.id[k]; }
-  function qEsc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
-  function qRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
-  function qLink(token) { return `${location.origin}/quote.html?t=${encodeURIComponent(token)}&lang=${qLang()}`; }
-
-  function buatPanelQuote() {
-    if (document.getElementById('panelQuoteApproval')) return;
-    const sNama = document.getElementById('sNama');
-    if (!sNama) return;
-    const target = sNama.closest('.card, form, section') || sNama.parentElement;
-
-    const panel = document.createElement('div');
-    panel.id = 'panelQuoteApproval';
-    panel.style.cssText = 'background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:14px 16px;margin-bottom:16px;';
-    panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="togglePanelQuote()">
-          <strong id="titlePanelQuote" style="font-size:14.5px;color:#92400e;">${qt('panelTitle')}</strong>
-          <span id="badgeQuoteWait" style="background:#d97706;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;">0</span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" id="btnRefreshQuote" onclick="refreshQuotePanel(true)" style="padding:5px 10px;font-size:12px;border:1px solid #fcd34d;background:#fff;border-radius:6px;cursor:pointer;color:#78350f;">${qt('refresh')}</button>
-          <button type="button" id="btnToggleQuote" onclick="togglePanelQuote()" style="padding:5px 10px;font-size:12px;border:1px solid #fcd34d;background:#fff;border-radius:6px;cursor:pointer;color:#78350f;">${qt('buka')}</button>
-        </div>
-      </div>
-      <div id="daftarQuoteServis" style="margin-top:12px;display:none;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
-    `;
-    target.insertAdjacentElement('beforebegin', panel);
-
-    if (!document.getElementById('modalQuoteServis')) {
-      const m = document.createElement('div');
-      m.id = 'modalQuoteServis';
-      m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:14px;';
-      m.innerHTML = `
-        <div style="background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <strong id="mqTitle" style="font-size:16px;color:#0f2942;"></strong>
-            <button type="button" onclick="tutupModalQuote()" style="border:none;background:#f1f5f9;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">×</button>
-          </div>
-          <div id="mqInfo" style="font-size:13px;background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:12px;color:#334155;"></div>
-          <input type="hidden" id="mqServisId">
-          <div id="mqLblRincian" style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:#334155;"></div>
-          <div id="mqRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
-          <button type="button" id="mqBtnAddRow" onclick="tambahBarisQuote()" style="padding:6px 10px;font-size:12px;font-weight:600;border:1px dashed #94a3b8;background:#f8fafc;border-radius:6px;cursor:pointer;margin-bottom:12px;"></button>
-          <div style="margin-bottom:10px;">
-            <label id="mqLblCatatan" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;color:#334155;"></label>
-            <textarea id="mqCatatan" rows="2" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:13px;"></textarea>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:14px;">
-            <div>
-              <label id="mqLblBerlaku" style="font-size:12px;color:#64748b;display:block;"></label>
-              <input type="number" id="mqBerlaku" value="7" min="1" max="30" style="width:70px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;">
-            </div>
-            <div style="text-align:right;">
-              <div id="mqLblTotal" style="font-size:12px;color:#64748b;"></div>
-              <div id="mqTotal" style="font-size:18px;font-weight:800;color:#0f2942;">Rp 0</div>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" id="mqBtnBatal" onclick="tutupModalQuote()" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;cursor:pointer;font-weight:600;"></button>
-            <button type="button" id="mqBtnSimpan" onclick="simpanQuoteServis()" style="padding:8px 16px;border:none;background:#0f2942;color:#fff;border-radius:8px;cursor:pointer;font-weight:700;"></button>
-          </div>
-        </div>`;
-      document.body.appendChild(m);
-    }
+  // ----------------------------------------------------------
+  // 1. HELPER KOMPRESI & UPLOAD CLOUDINARY DENGAN AUTO-RETRY
+  // ----------------------------------------------------------
+  function kompresFotoAman(file, maxDim = 1000, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+          else { width = Math.round((width * maxDim) / height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          blob => (blob ? resolve(blob) : reject(new Error('Canvas blob gagal'))),
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Format tidak didukung canvas'));
+      };
+      img.src = url;
+    });
   }
 
-  window.togglePanelQuote = function () {
-    const el = document.getElementById('daftarQuoteServis');
-    const btn = document.getElementById('btnToggleQuote');
-    if (!el) return;
-    const hide = el.style.display === 'none';
-    el.style.display = hide ? 'flex' : 'none';
-    if (btn) btn.textContent = hide ? qt('tutup') : qt('buka');
-    if (hide) window.refreshQuotePanel(false);
-  };
+  async function uploadCloudinaryStabil(file, { prefix = 'img', maxDim = 1000, quality = 0.8, maxRetry = 2, onProgress } = {}) {
+    let payload = file;
+    let fileName = file.name || `${prefix}_${Date.now()}.jpg`;
 
-  window.refreshQuotePanel = async function (reloadDb) {
-    if (reloadDb && typeof window.tarikSemuaData === 'function') {
-      await window.tarikSemuaData();
-    }
-    const titleEl = document.getElementById('titlePanelQuote');
-    const btnRef = document.getElementById('btnRefreshQuote');
-    const btnTog = document.getElementById('btnToggleQuote');
-    const listEl = document.getElementById('daftarQuoteServis');
-    const badgeEl = document.getElementById('badgeQuoteWait');
-    if (!listEl) return;
-
-    if (titleEl) titleEl.textContent = qt('panelTitle');
-    if (btnRef) btnRef.textContent = qt('refresh');
-    if (btnTog) btnTog.textContent = listEl.style.display === 'none' ? qt('buka') : qt('tutup');
-
-    const aktif = ((typeof db !== 'undefined' && Array.isArray(db.servis)) ? db.servis : [])
-      .filter(s => s.status !== 'diambil' && (s.status === 'antri' || s.status === 'proses' || (s.quote_status && s.quote_status !== 'none')))
-      .slice(0, 25);
-
-    const waitCount = aktif.filter(s => s.quote_status === 'menunggu').length;
-    if (badgeEl) {
-      badgeEl.textContent = waitCount;
-      badgeEl.style.background = waitCount > 0 ? '#d97706' : '#94a3b8';
-    }
-
-    if (!aktif.length) {
-      listEl.innerHTML = `<div style="font-size:13px;color:#78350f;">${qt('kosong')}</div>`;
-      return;
-    }
-
-    listEl.innerHTML = aktif.map(s => {
-      const qs = s.quote_status || 'none';
-      const stBadge = qs === 'disetujui'
-        ? `<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stOk')}</span>`
-        : qs === 'ditolak'
-        ? `<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stNo')}</span>`
-        : qs === 'menunggu'
-        ? `<span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stWait')}</span>`
-        : `<span style="background:#e2e8f0;color:#475569;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stNone')}</span>`;
-
-      const hasToken = !!s.quote_token && qs !== 'none';
-      return `
-        <div style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:13px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-            <div><strong>${qEsc(s.id)}</strong> • ${qEsc(s.customer)} — <b>${qEsc(s.produk)}</b></div>
-            ${stBadge}
-          </div>
-          ${hasToken ? `<div style="font-size:12.5px;color:#334155;margin-bottom:6px;">${qt('totalLbl')}: <b>${qRp(s.quote_total)}</b>${s.quote_respon_catatan ? ` • <i>${qt('catPel')}: ${qEsc(s.quote_respon_catatan)}</i>` : ''}</div>` : ''}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${qs !== 'disetujui' ? `<button type="button" onclick="bukaModalQuote('${qEsc(s.id)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#0f2942;color:#fff;border:none;border-radius:6px;cursor:pointer;">${hasToken ? qt('editQuote') : qt('buatQuote')}</button>` : ''}
-            ${hasToken ? `<button type="button" onclick="kirimWaQuote('${qEsc(s.id)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#16a34a;color:#fff;border:none;border-radius:6px;cursor:pointer;">${qt('kirimWa')}</button>` : ''}
-            ${hasToken ? `<button type="button" onclick="salinLinkQuote('${qEsc(s.quote_token)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;">${qt('salinLink')}</button>` : ''}
-          </div>
-        </div>`;
-    }).join('');
-  };
-
-  window.bukaModalQuote = function (servisId) {
-    const s = (db.servis || []).find(x => x.id === servisId);
-    if (!s) return;
-    document.getElementById('mqServisId').value = s.id;
-    document.getElementById('mqTitle').textContent = qt('modalTitle');
-    document.getElementById('mqInfo').innerHTML = `<b>${qEsc(s.id)}</b> — ${qEsc(s.customer)} (${qEsc(s.telp || '-')})<br>${qEsc(s.produk)} • ${qEsc(s.keluhan || '-')}`;
-    document.getElementById('mqLblRincian').textContent = qt('rincianLbl');
-    document.getElementById('mqBtnAddRow').textContent = qt('tambahBaris');
-    document.getElementById('mqLblCatatan').textContent = qt('catatanLbl');
-    document.getElementById('mqCatatan').placeholder = qt('catatanPh');
-    document.getElementById('mqCatatan').value = s.quote_catatan || '';
-    document.getElementById('mqLblBerlaku').textContent = qt('berlakuLbl');
-    document.getElementById('mqLblTotal').textContent = qt('totalLbl');
-    document.getElementById('mqBtnBatal').textContent = qt('batal');
-    document.getElementById('mqBtnSimpan').textContent = qt('simpan');
-
-    const rowsEl = document.getElementById('mqRows');
-    rowsEl.innerHTML = '';
-    const existing = Array.isArray(s.quote_rincian) && s.quote_rincian.length
-      ? s.quote_rincian
-      : [{ nama: s.keluhan || 'Jasa Servis', qty: 1, harga: Number(s.biaya_pelanggan || 0) }];
-    existing.forEach(r => window.tambahBarisQuote(r.nama, r.qty, r.harga));
-    hitungTotalModalQuote();
-    document.getElementById('modalQuoteServis').style.display = 'flex';
-  };
-
-  window.tutupModalQuote = function () {
-    const m = document.getElementById('modalQuoteServis');
-    if (m) m.style.display = 'none';
-  };
-
-  window.tambahBarisQuote = function (nama = '', qty = 1, harga = 0) {
-    const wrap = document.getElementById('mqRows');
-    const row = document.createElement('div');
-    row.className = 'mq-row';
-    row.style.cssText = 'display:grid;grid-template-columns:1fr 62px 115px 28px;gap:6px;align-items:center;';
-    row.innerHTML = `
-      <input type="text" class="mq-nama" value="${qEsc(nama)}" placeholder="${qEsc(qt('phNama'))}" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
-      <input type="number" class="mq-qty" value="${Number(qty || 1)}" min="1" oninput="hitungTotalModalQuote()" style="padding:7px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:center;">
-      <input type="number" class="mq-harga" value="${Number(harga || 0)}" min="0" oninput="hitungTotalModalQuote()" placeholder="${qEsc(qt('phHarga'))}" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:right;">
-      <button type="button" onclick="this.parentElement.remove();hitungTotalModalQuote();" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;height:30px;cursor:pointer;font-weight:700;">×</button>`;
-    wrap.appendChild(row);
-  };
-
-  window.hitungTotalModalQuote = function () {
-    let tot = 0;
-    document.querySelectorAll('#mqRows .mq-row').forEach(r => {
-      const q = Math.max(1, Number(r.querySelector('.mq-qty')?.value || 1));
-      const h = Math.max(0, Number(r.querySelector('.mq-harga')?.value || 0));
-      tot += q * h;
-    });
-    const el = document.getElementById('mqTotal');
-    if (el) el.textContent = qRp(tot);
-  };
-
-  window.simpanQuoteServis = async function () {
-    const servisId = document.getElementById('mqServisId').value;
-    const rincian = [];
-    document.querySelectorAll('#mqRows .mq-row').forEach(r => {
-      const nama = (r.querySelector('.mq-nama')?.value || '').trim();
-      const qty = Math.max(1, Number(r.querySelector('.mq-qty')?.value || 1));
-      const harga = Math.max(0, Number(r.querySelector('.mq-harga')?.value || 0));
-      if (nama) rincian.push({ nama, qty, harga });
-    });
-    if (!rincian.length) return flash('Rincian estimasi wajib diisi minimal 1 item', 'err');
-
-    const btn = document.getElementById('mqBtnSimpan');
-    if (btn) btn.disabled = true;
+    // Kompresi di browser; jika format HEIC gagal di canvas, fallback file asli (maks 9.5MB)
     try {
-      const { error } = await supabaseClient.rpc('buat_quote_servis', {
-        p_servis_id: servisId,
-        p_rincian: rincian,
-        p_catatan: (document.getElementById('mqCatatan')?.value || '').trim() || null,
-        p_berlaku_hari: Number(document.getElementById('mqBerlaku')?.value || 7)
-      });
-      if (error) throw error;
-      tutupModalQuote();
-      flash(qt('tersimpan'));
-      await window.refreshQuotePanel(true);
-    } catch (e) {
-      flash('Gagal simpan estimasi: ' + e.message, 'err');
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  };
-
-  window.salinLinkQuote = async function (token) {
-    try {
-      await navigator.clipboard.writeText(qLink(token));
-      flash(qt('tersalin'));
+      payload = await kompresFotoAman(file, maxDim, quality);
+      fileName = `${prefix}_${Date.now()}.jpg`;
     } catch (_) {
-      prompt('Salin link ini:', qLink(token));
+      if (file.size > 9.5 * 1024 * 1024) {
+        throw new Error('Ukuran foto terlalu besar (>9,5 MB). Perkecil resolusi kamera.');
+      }
+    }
+
+    let lastErr = null;
+    const totalTry = maxRetry + 1;
+    for (let attempt = 1; attempt <= totalTry; attempt++) {
+      try {
+        if (typeof onProgress === 'function') onProgress(attempt, totalTry);
+        const fd = new FormData();
+        fd.append('file', payload, fileName);
+        fd.append('upload_preset', UPLOAD_PRESET);
+
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+            method: 'POST',
+            body: fd,
+            signal: ctrl.signal
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+          return data.secure_url;
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch (err) {
+        lastErr = err.name === 'AbortError' ? new Error('Koneksi timeout (>20 detik)') : err;
+        if (attempt < totalTry) {
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      }
+    }
+    throw lastErr || new Error('Upload Cloudinary gagal');
+  }
+
+  // Override uploadFotoKondisiSlot (3 Foto Kondisi Servis) pakai jalur stabil + retry
+  window.uploadFotoKondisiSlot = async function (idx, file) {
+    if (!file) return;
+    const slotEl = document.getElementById(`slotFotoKondisi_${idx}`);
+    try {
+      const secureUrl = await uploadCloudinaryStabil(file, {
+        prefix: `servis_${idx}`,
+        maxDim: 1000,
+        quality: 0.8,
+        maxRetry: 2,
+        onProgress: (a, tot) => {
+          if (slotEl) slotEl.innerHTML = `<span style="font-size:11px;color:#64748b;">Upload ${a}/${tot}...</span>`;
+        }
+      });
+      if (Array.isArray(window.tempFotoKondisiServis)) {
+        window.tempFotoKondisiServis[idx] = secureUrl.replace('/upload/', '/upload/q_auto,f_auto/');
+      }
+      if (typeof renderSlotFotoKondisi === 'function') renderSlotFotoKondisi();
+      if (typeof flash === 'function') flash(`Foto kondisi ${idx + 1} tersimpan`);
+    } catch (err) {
+      if (typeof renderSlotFotoKondisi === 'function') renderSlotFotoKondisi();
+      if (typeof flash === 'function') flash('Gagal upload foto: ' + err.message, 'err');
     }
   };
 
-  window.kirimWaQuote = function (servisId) {
-    const s = (db.servis || []).find(x => x.id === servisId);
-    if (!s || !s.quote_token) return;
-    const noWa = String(s.telp || '').replace(/\D/g, '').replace(/^0/, '62');
-    const msg = qt('waMsg')
-      .replace('{nama}', s.customer || 'Pelanggan')
-      .replace('{produk}', s.produk || '-')
-      .replace('{id}', s.id)
-      .replace('{total}', qRp(s.quote_total))
-      .replace('{link}', qLink(s.quote_token));
-    window.open(`https://wa.me/${noWa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-  };
+  // Perbaiki listener #pFoto (Foto Produk Katalog) agar ikut terkompresi + retry + tidak double upload
+  function pasangUploadProdukStabil() {
+    const oldEl = document.getElementById('pFoto');
+    if (!oldEl || oldEl.dataset.cloudStabil === '1') return;
+    const freshEl = oldEl.cloneNode(true);
+    freshEl.dataset.cloudStabil = '1';
+    oldEl.parentNode.replaceChild(freshEl, oldEl);
 
-  // Sinkronisasi otomatis saat ganti bahasa
+    freshEl.addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) { window.tempFotoBase64 = ''; return; }
+      try {
+        const secureUrl = await uploadCloudinaryStabil(f, {
+          prefix: 'produk',
+          maxDim: 1000,
+          quality: 0.82,
+          maxRetry: 2,
+          onProgress: (a, tot) => {
+            if (typeof flash === 'function') flash(taq('uploading')(a, tot));
+          }
+        });
+        window.tempFotoBase64 = secureUrl.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
+        if (typeof flash === 'function') flash(taq('fotoSiap'));
+      } catch (err) {
+        window.tempFotoBase64 = '';
+        if (typeof flash === 'function') flash('Gagal upload foto produk: ' + err.message, 'err');
+      }
+    });
+  }
+
+  // ----------------------------------------------------------
+  // 2. AUTO-QUOTE APPROVAL + KIRIM WA OTOMATIS (FONNTE / WA.ME)
+  // ----------------------------------------------------------
+  function pasangCheckboxAutoQuote() {
+    const boxFoto = document.getElementById('boxFotoKondisiServis') || document.getElementById('sKondisiLain')?.parentElement;
+    if (!boxFoto) return;
+    let wrap = document.getElementById('wrapChkAutoQuote');
+    if (!wrap) {
+      wrap = document.createElement('label');
+      wrap.id = 'wrapChkAutoQuote';
+      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:#92400e;';
+      wrap.innerHTML = `<input type="checkbox" id="chkAutoQuoteServis" style="width:16px;height:16px;accent-color:#d97706;"> <span id="lblChkAutoQuote"></span>`;
+      boxFoto.insertAdjacentElement('afterend', wrap);
+    }
+    const lbl = document.getElementById('lblChkAutoQuote');
+    if (lbl) lbl.textContent = taq('chkLabel');
+  }
+
+  async function kirimWaQuoteOtomatis(noHp, pesan) {
+    const cleanHp = String(noHp || '').replace(/\D/g, '').replace(/^0/, '62');
+    if (!cleanHp || cleanHp.length < 9) return false;
+
+    const apiAktif = localStorage.getItem('ta_wa_api_aktif') === '1';
+    const apiUrl = localStorage.getItem('ta_wa_api_url') || 'https://api.fonnte.com/send';
+    const apiToken = localStorage.getItem('ta_wa_api_token') || '';
+
+    if (apiAktif && apiToken) {
+      try {
+        const fd = new FormData();
+        fd.append('target', cleanHp);
+        fd.append('message', pesan);
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { Authorization: apiToken },
+          body: fd
+        });
+        if (res.ok) return 'api';
+      } catch (_) {}
+    }
+
+    window.open(`https://wa.me/${cleanHp}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+    return 'manual';
+  }
+
+  function bangunRincianDariItem(it) {
+    const list = [];
+    if (Number(it.jasa || 0) > 0) {
+      list.push({ nama: it.keluhan ? `Jasa Servis (${it.keluhan})` : 'Jasa Servis', qty: 1, harga: Number(it.jasa) });
+    }
+    (it.parts || []).forEach(p => list.push({ nama: p.nama, qty: Number(p.qty || 1), harga: Number(p.harga || 0) }));
+    (it.baterai || []).forEach(b => list.push({ nama: `Baterai ${b.nama}`, qty: Number(b.qty || 1), harga: Number(b.harga || 0) }));
+    if (!list.length) {
+      list.push({ nama: it.keluhan || 'Estimasi Servis', qty: 1, harga: Number(it.biayaPelanggan || 0) });
+    }
+    return list;
+  }
+
+  // Hook ke simpanFotoKondisiPascaRpc: simpan foto dulu -> lalu buat & kirim Auto-Quote
+  function hookSimpanPascaRpc() {
+    if (typeof window.simpanFotoKondisiPascaRpc !== 'function' || window._pascaRpcAutoQuoteHooked) return;
+    window._pascaRpcAutoQuoteHooked = true;
+    const _origSimpanFoto = window.simpanFotoKondisiPascaRpc;
+
+    window.simpanFotoKondisiPascaRpc = async function (rpcData, cartItems) {
+      // 1. Simpan 3 foto kondisi ke Supabase dulu agar langsung tampil di quote.html
+      await _origSimpanFoto.apply(this, arguments);
+
+      // 2. Cek apakah Auto-Quote dicentang
+      const chk = document.getElementById('chkAutoQuoteServis');
+      if (!chk || !chk.checked || !Array.isArray(cartItems) || !cartItems.length) return;
+
+      let ids = [];
+      if (Array.isArray(rpcData)) {
+        ids = rpcData.map(x => (typeof x === 'object' ? x.id : x)).filter(Boolean);
+      } else if (rpcData && typeof rpcData === 'object') {
+        const arr = rpcData.ids || rpcData.servis_ids || rpcData.items || [];
+        ids = Array.isArray(arr) ? arr.map(x => (typeof x === 'object' ? x.id : x)).filter(Boolean) : (rpcData.id ? [rpcData.id] : []);
+      }
+
+      let dibuat = 0;
+      let waApiOk = false;
+      const lang = getLangAktif();
+
+      for (let i = 0; i < cartItems.length; i++) {
+        const srvId = ids[i];
+        const it = cartItems[i];
+        if (!srvId || !it) continue;
+
+        const rincian = bangunRincianDariItem(it);
+        const totalEst = rincian.reduce((s, r) => s + (r.qty * r.harga), 0);
+        if (totalEst <= 0) continue; // Lewati auto-quote jika biaya masih Rp 0
+
+        try {
+          const { data: qRes, error: qErr } = await supabaseClient.rpc('buat_quote_servis', {
+            p_servis_id: srvId,
+            p_rincian: rincian,
+            p_catatan: it.catatan || null,
+            p_berlaku_hari: 7
+          });
+          if (qErr || !qRes?.token) continue;
+          dibuat++;
+
+          if (it.telp) {
+            const link = `${location.origin}/quote.html?t=${encodeURIComponent(qRes.token)}&lang=${lang}`;
+            const msg = taq('waMsg')
+              .replace('{nama}', it.customer || 'Pelanggan')
+              .replace('{produk}', it.produk || '-')
+              .replace('{id}', srvId)
+              .replace('{total}', 'Rp ' + Number(qRes.total || totalEst).toLocaleString('id-ID'))
+              .replace('{link}', link);
+            const via = await kirimWaQuoteOtomatis(it.telp, msg);
+            if (via === 'api') waApiOk = true;
+          }
+        } catch (e) {
+          console.error('Auto-quote gagal untuk', srvId, e);
+        }
+      }
+
+      if (dibuat > 0 && typeof flash === 'function') {
+        flash(waApiOk ? `${taq('autoQuoteOk')(dibuat)} ${taq('waSent')}` : taq('autoQuoteOk')(dibuat));
+      }
+      if (typeof window.refreshQuotePanel === 'function') {
+        setTimeout(() => window.refreshQuotePanel(true), 500);
+      }
+    };
+  }
+
+  // Jalankan pemasangan bertahap & sinkron bahasa
+  function initSemua() {
+    pasangUploadProdukStabil();
+    pasangCheckboxAutoQuote();
+    hookSimpanPascaRpc();
+  }
+
+  setTimeout(initSemua, 800);
+  setTimeout(initSemua, 2000);
   document.addEventListener('click', e => {
     if (e.target && e.target.closest('[id^="btnLang_"]')) {
-      setTimeout(() => window.refreshQuotePanel(false), 120);
+      setTimeout(pasangCheckboxAutoQuote, 100);
     }
   });
-
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      buatPanelQuote();
-      window.refreshQuotePanel(false);
-    }, 1400);
-  });
 })();
+
+  const T_AQ = {
+    id: {
+      chkLabel: '⚡ Otomatis buat & kirim link Quote Approval ke WA setelah simpan servis',
+      uploading: (n, t) => `Mengunggah foto ke Cloudinary... (percobaan ${n}/${t})`,
+      slotUp: (n, t) => `Upload ${n}/${t}...`,
+      fotoSiap: 'Foto terkompresi & siap disimpan',
+      fotoServisOk: n => `Foto kondisi ${n} tersimpan`,
+      errUpload: 'Gagal upload foto: ',
+      errUploadProd: 'Gagal upload foto produk: ',
+      errSize: 'Ukuran foto terlalu besar (>9,5 MB). Perkecil resolusi kamera.',
+      errTimeout: 'Koneksi timeout (>20 detik)',
+      autoQuoteOk: n => `✅ ${n} Quote Approval otomatis dibuat!`,
+      waSent: '📩 Link Quote otomatis terkirim ke WA pelanggan',
+      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan cek foto kondisi & klik *Setujui* atau *Tolak* di link resmi berikut:\n{link}\n\nTerima kasih.'
+    },
+    en: {
+      chkLabel: '⚡ Auto-generate & send Quote Approval link via WA after saving service',
+      uploading: (n, t) => `Uploading photo to Cloudinary... (attempt ${n}/${t})`,
+      slotUp: (n, t) => `Uploading ${n}/${t}...`,
+      fotoSiap: 'Photo compressed & ready to save',
+      fotoServisOk: n => `Condition photo ${n} saved`,
+      errUpload: 'Failed to upload photo: ',
+      errUploadProd: 'Failed to upload product photo: ',
+      errSize: 'Photo too large (>9.5 MB). Please lower camera resolution.',
+      errTimeout: 'Connection timed out (>20s)',
+      autoQuoteOk: n => `✅ ${n} Quote Approval(s) auto-created!`,
+      waSent: '📩 Quote link automatically sent to customer WA',
+      waMsg: 'Hello {nama},\n\nHere is the service estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the condition photos and tap *Approve* or *Decline* here:\n{link}\n\nThank you.'
+    },
+    zh: {
+      chkLabel: '⚡ 保存维修单后自动生成报价确认链接并发送至 WhatsApp',
+      uploading: (n, t) => `正在上传照片到 Cloudinary...（第 ${n}/${t} 次）`,
+      slotUp: (n, t) => `上传中 ${n}/${t}...`,
+      fotoSiap: '照片已压缩并准备保存',
+      fotoServisOk: n => `外观照片 ${n} 已保存`,
+      errUpload: '照片上传失败：',
+      errUploadProd: '商品照片上传失败：',
+      errSize: '照片过大（>9.5 MB），请降低相机分辨率。',
+      errTimeout: '连接超时（>20秒）',
+      autoQuoteOk: n => `✅ 已自动生成 ${n} 份报价确认单！`,
+      waSent: '📩 报价链接已自动发送至客户 WhatsApp',
+      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
+    }
+  };
 
 
 
