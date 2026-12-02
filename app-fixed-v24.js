@@ -9953,17 +9953,17 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
 
-  function sembunyikanScanFotoAi() {
+    function sembunyikanScanFotoAi() {
     const pFoto = $('pFoto');
     if (pFoto) {
+      pFoto.style.display = '';
       const wrap = pFoto.closest('div');
       if (wrap) {
+        const lbl = wrap.querySelector('label');
+        if (lbl) lbl.style.display = '';
         wrap.querySelectorAll('button').forEach(btn => {
           if (/scan/i.test(btn.textContent || '')) btn.style.display = 'none';
         });
-        pFoto.style.display = 'none';
-        const lbl = wrap.querySelector('label');
-        if (lbl) lbl.style.display = 'none';
       }
     }
     const loading = $('loadingAI');
