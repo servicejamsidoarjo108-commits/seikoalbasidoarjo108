@@ -11163,6 +11163,63 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   });
 })();
 
+// === BLIND CASH COUNT UNTUK TUTUP KASIR (KHUSUS ROLE KASIR, ID / EN / ZH) ===
+(function initBlindCloseShift() {
+  if (window._blindCloseShiftInit) return;
+  window._blindCloseShiftInit = true;
+
+  function getBlindMsg() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return '🔒 盲盘模式（收银员）：系统预期金额已隐藏。请直接清点抽屉内的实际现金并输入，系统将自动核对差异并发送报告给店主。';
+    }
+    if (lang.startsWith('en')) {
+      return '🔒 Blind Count Mode (Cashier): System expected figures are hidden. Please count and enter the actual physical cash in the drawer; the variance will be calculated and sent to the Owner automatically.';
+    }
+    return '🔒 Mode Hitung Buta (Kasir): Angka sistem disembunyikan. Silakan hitung dan masukkan uang tunai fisik di laci secara jujur; selisih otomatis dihitung dan dikirim ke Pemilik.';
+  }
+
+  function terapkanBlindCloseShift() {
+    if (typeof isKasir !== 'function' || !isKasir()) return;
+
+    // Cari elemen yang memuat teks angka sistem di modal Tutup Kasir / Close Shift
+    const polaSistem = /(Expected in Drawer|Seharusnya di Laci|Uang di Laci \(Sistem\)|应有现金|系统金额)/i;
+    const kandidat = Array.from(document.querySelectorAll('div, table, section')).filter(el => {
+      if (el.offsetParent === null) return false;
+      const t = el.textContent || '';
+      return polaSistem.test(t) && t.length < 600;
+    });
+
+    if (!kandidat.length) return;
+
+    // Ambil wadah paling spesifik yang membungkus blok ringkasan angka sistem
+    const boxRingkasan = kandidat[kandidat.length - 1];
+    const targetWrap = boxRingkasan.closest('table') || boxRingkasan.parentElement || boxRingkasan;
+
+    if (targetWrap.dataset.blindApplied === '1') {
+      const info = document.getElementById('infoBlindCloseShift');
+      if (info) info.textContent = getBlindMsg();
+      return;
+    }
+
+    targetWrap.dataset.blindApplied = '1';
+    targetWrap.style.display = 'none';
+
+    const info = document.createElement('div');
+    info.id = 'infoBlindCloseShift';
+    info.style.cssText = 'background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin:10px 0;font-weight:600;';
+    info.textContent = getBlindMsg();
+    targetWrap.insertAdjacentElement('afterend', info);
+  }
+
+  // Pantau pembukaan modal secara instan agar kasir tidak sempat melihat angka sistem
+  const obs = new MutationObserver(() => terapkanBlindCloseShift());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+
+
 
       
 
