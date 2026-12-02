@@ -6567,6 +6567,11 @@ function terapkanBahasa() {
       [/Ubah status\s+([^\s]+)\s+menjadi\s+diambil/gi, '将工单 $1 状态更改为已取件'],
       [/Servis\s+([^\s]+)\s+diambil oleh\s+(.+?)\s*\(diserahkan\s+(.+?)\)/gi, '维修单 $1 已由 $2 取件（经手人：$3）'],
       [/Menghapus servis\s+(.+?),\s*(\d+)\s+baris kas\/MDR dibatalkan/gi, '删除了维修单 $1，已撤销 $2 条现金/手续费记录'],
+      [/Buat estimasi servis\s+(\S+)\s+\((.+?)\)\s+sebesar\s+(Rp\s*[\d.,]+)/gi, '创建维修报价 $1（$2），金额 $3'],
+      [/Pelanggan menyetujui estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '客户已同意报价 $1（$2）$3'],
+      [/Pelanggan menolak estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '客户已拒绝报价 $1（$2）$3'],
+      [/\|\s*Catatan:\s*/gi, '| 备注：'],
+
 
       // Penjualan & Baterai
       [/Penjualan\s+(.+?)\s+via\s+tunai/gi, '现金销售 $1'],
@@ -6627,7 +6632,7 @@ function terapkanBahasa() {
       [/Tambah master\s+([^\s:]+):\s*/gi, '新增主档 $1：'],
       [/\(Modal\s+/gi, '（成本 '],
       [/,\s*Jual\s+/gi, '，售价 '],
-
+      
     ] : [
       // Role & Auth
       [/\(pemilik\)/gi, '(owner)'],
@@ -6652,6 +6657,11 @@ function terapkanBahasa() {
       [/Ubah status\s+([^\s]+)\s+menjadi\s+diambil/gi, 'Changed status of $1 to picked up'],
       [/Servis\s+([^\s]+)\s+diambil oleh\s+(.+?)\s*\(diserahkan\s+(.+?)\)/gi, 'Service $1 picked up by $2 (handed over by $3)'],
       [/Menghapus servis\s+(.+?),\s*(\d+)\s+baris kas\/MDR dibatalkan/gi, 'Deleted service $1, $2 cash/MDR row(s) reversed'],
+      [/Buat estimasi servis\s+(\S+)\s+\((.+?)\)\s+sebesar\s+(Rp\s*[\d.,]+)/gi, 'Created service quote $1 ($2) for $3'],
+      [/Pelanggan menyetujui estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Customer approved quote $1 ($2) $3'],
+      [/Pelanggan menolak estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Customer declined quote $1 ($2) $3'],
+      [/\|\s*Catatan:\s*/gi, '| Note: '],
+
 
       // Penjualan & Baterai
       [/Penjualan\s+(.+?)\s+via\s+tunai/gi, 'Sale $1 via cash'],
@@ -11217,6 +11227,340 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   if (document.body) {
     obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   }
+})();
+
+// ============================================================
+// MODUL QUOTE APPROVAL SERVIS (AMAN VIA RPC + MULTI-BAHASA)
+// ============================================================
+(function initQuoteApprovalModule() {
+  if (window._quoteApprovalInit) return;
+  window._quoteApprovalInit = true;
+
+  const Q_DICT = {
+    id: {
+      panelTitle: '📋 Quote Approval (Persetujuan Estimasi Servis)',
+      refresh: 'Refresh', tutup: 'Tutup', buka: 'Buka',
+      kosong: 'Belum ada servis aktif (antri/proses) untuk dibuatkan estimasi.',
+      buatQuote: 'Buat Estimasi', editQuote: 'Edit Estimasi',
+      kirimWa: 'Kirim WA', salinLink: 'Salin Link',
+      stNone: 'Belum Ada Estimasi', stWait: '⏳ Menunggu ACC', stOk: '✅ Disetujui', stNo: '❌ Ditolak',
+      modalTitle: 'Buat / Ubah Estimasi Servis',
+      rincianLbl: 'Rincian Pekerjaan / Sparepart',
+      phNama: 'Misal: Overhaul mesin / Ganti kaca', phQty: 'Qty', phHarga: 'Harga satuan',
+      tambahBaris: '+ Tambah Item',
+      catatanLbl: 'Diagnosa Teknisi / Catatan Estimasi',
+      catatanPh: 'Jelaskan hasil pengecekan mesin & estimasi waktu pengerjaan...',
+      berlakuLbl: 'Masa Berlaku (Hari)',
+      totalLbl: 'Total Estimasi',
+      simpan: 'Simpan & Buat Link', batal: 'Batal',
+      tersalin: 'Link persetujuan disalin!',
+      tersimpan: 'Estimasi tersimpan! Silakan kirim link ke pelanggan.',
+      catPel: 'Catatan Pelanggan',
+      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan tinjau rincian, foto kondisi, serta klik *Setujui* atau *Tolak* melalui link resmi berikut:\n{link}\n\nTerima kasih.'
+    },
+    en: {
+      panelTitle: '📋 Quote Approval (Service Estimates)',
+      refresh: 'Refresh', tutup: 'Hide', buka: 'Show',
+      kosong: 'No active services (queued/in progress) available for quoting.',
+      buatQuote: 'Create Quote', editQuote: 'Edit Quote',
+      kirimWa: 'Send WA', salinLink: 'Copy Link',
+      stNone: 'No Quote Yet', stWait: '⏳ Awaiting Approval', stOk: '✅ Approved', stNo: '❌ Declined',
+      modalTitle: 'Create / Edit Service Quote',
+      rincianLbl: 'Work / Spare Part Breakdown',
+      phNama: 'e.g. Movement overhaul / Crystal replacement', phQty: 'Qty', phHarga: 'Unit price',
+      tambahBaris: '+ Add Item',
+      catatanLbl: 'Technician Diagnosis / Notes',
+      catatanPh: 'Explain inspection findings & estimated turnaround time...',
+      berlakuLbl: 'Valid For (Days)',
+      totalLbl: 'Estimated Total',
+      simpan: 'Save & Generate Link', batal: 'Cancel',
+      tersalin: 'Approval link copied!',
+      tersimpan: 'Quote saved! You can now send the link to the customer.',
+      catPel: 'Customer Note',
+      waMsg: 'Hello {nama},\n\nHere is the service cost estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the breakdown and condition photos, then tap *Approve* or *Decline* via this link:\n{link}\n\nThank you.'
+    },
+    zh: {
+      panelTitle: '📋 维修报价确认 (Quote Approval)',
+      refresh: '刷新', tutup: '收起', buka: '展开',
+      kosong: '暂无可报价的进行中/排队中维修单。',
+      buatQuote: '创建报价', editQuote: '修改报价',
+      kirimWa: '发 WhatsApp', salinLink: '复制链接',
+      stNone: '未报价', stWait: '⏳ 等待确认', stOk: '✅ 已同意', stNo: '❌ 已拒绝',
+      modalTitle: '创建 / 修改维修报价',
+      rincianLbl: '维修项目 / 配件明细',
+      phNama: '例如：机芯洗油保养 / 更换蓝宝石表镜', phQty: '数量', phHarga: '单价',
+      tambahBaris: '+ 添加项目',
+      catatanLbl: '技师检测说明 / 备注',
+      catatanPh: '请填写检测结果及预计工期...',
+      berlakuLbl: '有效期（天）',
+      totalLbl: '报价总额',
+      simpan: '保存并生成链接', batal: '取消',
+      tersalin: '确认链接已复制！',
+      tersimpan: '报价已保存！现在可将链接发送给客户。',
+      catPel: '客户备注',
+      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方官方链接查看明细与收件照片，并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
+    }
+  };
+
+  function qLang() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    return raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
+  }
+  function qt(k) { return (Q_DICT[qLang()] || Q_DICT.id)[k] || Q_DICT.id[k]; }
+  function qEsc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function qRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function qLink(token) { return `${location.origin}/quote.html?t=${encodeURIComponent(token)}&lang=${qLang()}`; }
+
+  function buatPanelQuote() {
+    if (document.getElementById('panelQuoteApproval')) return;
+    const sNama = document.getElementById('sNama');
+    if (!sNama) return;
+    const target = sNama.closest('.card, form, section') || sNama.parentElement;
+
+    const panel = document.createElement('div');
+    panel.id = 'panelQuoteApproval';
+    panel.style.cssText = 'background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:14px 16px;margin-bottom:16px;';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="togglePanelQuote()">
+          <strong id="titlePanelQuote" style="font-size:14.5px;color:#92400e;">${qt('panelTitle')}</strong>
+          <span id="badgeQuoteWait" style="background:#d97706;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;">0</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btnRefreshQuote" onclick="refreshQuotePanel(true)" style="padding:5px 10px;font-size:12px;border:1px solid #fcd34d;background:#fff;border-radius:6px;cursor:pointer;color:#78350f;">${qt('refresh')}</button>
+          <button type="button" id="btnToggleQuote" onclick="togglePanelQuote()" style="padding:5px 10px;font-size:12px;border:1px solid #fcd34d;background:#fff;border-radius:6px;cursor:pointer;color:#78350f;">${qt('buka')}</button>
+        </div>
+      </div>
+      <div id="daftarQuoteServis" style="margin-top:12px;display:none;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
+    `;
+    target.insertAdjacentElement('beforebegin', panel);
+
+    if (!document.getElementById('modalQuoteServis')) {
+      const m = document.createElement('div');
+      m.id = 'modalQuoteServis';
+      m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:14px;';
+      m.innerHTML = `
+        <div style="background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong id="mqTitle" style="font-size:16px;color:#0f2942;"></strong>
+            <button type="button" onclick="tutupModalQuote()" style="border:none;background:#f1f5f9;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">×</button>
+          </div>
+          <div id="mqInfo" style="font-size:13px;background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:12px;color:#334155;"></div>
+          <input type="hidden" id="mqServisId">
+          <div id="mqLblRincian" style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:#334155;"></div>
+          <div id="mqRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+          <button type="button" id="mqBtnAddRow" onclick="tambahBarisQuote()" style="padding:6px 10px;font-size:12px;font-weight:600;border:1px dashed #94a3b8;background:#f8fafc;border-radius:6px;cursor:pointer;margin-bottom:12px;"></button>
+          <div style="margin-bottom:10px;">
+            <label id="mqLblCatatan" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;color:#334155;"></label>
+            <textarea id="mqCatatan" rows="2" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:13px;"></textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:14px;">
+            <div>
+              <label id="mqLblBerlaku" style="font-size:12px;color:#64748b;display:block;"></label>
+              <input type="number" id="mqBerlaku" value="7" min="1" max="30" style="width:70px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;">
+            </div>
+            <div style="text-align:right;">
+              <div id="mqLblTotal" style="font-size:12px;color:#64748b;"></div>
+              <div id="mqTotal" style="font-size:18px;font-weight:800;color:#0f2942;">Rp 0</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" id="mqBtnBatal" onclick="tutupModalQuote()" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;cursor:pointer;font-weight:600;"></button>
+            <button type="button" id="mqBtnSimpan" onclick="simpanQuoteServis()" style="padding:8px 16px;border:none;background:#0f2942;color:#fff;border-radius:8px;cursor:pointer;font-weight:700;"></button>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+    }
+  }
+
+  window.togglePanelQuote = function () {
+    const el = document.getElementById('daftarQuoteServis');
+    const btn = document.getElementById('btnToggleQuote');
+    if (!el) return;
+    const hide = el.style.display === 'none';
+    el.style.display = hide ? 'flex' : 'none';
+    if (btn) btn.textContent = hide ? qt('tutup') : qt('buka');
+    if (hide) window.refreshQuotePanel(false);
+  };
+
+  window.refreshQuotePanel = async function (reloadDb) {
+    if (reloadDb && typeof window.tarikSemuaData === 'function') {
+      await window.tarikSemuaData();
+    }
+    const titleEl = document.getElementById('titlePanelQuote');
+    const btnRef = document.getElementById('btnRefreshQuote');
+    const btnTog = document.getElementById('btnToggleQuote');
+    const listEl = document.getElementById('daftarQuoteServis');
+    const badgeEl = document.getElementById('badgeQuoteWait');
+    if (!listEl) return;
+
+    if (titleEl) titleEl.textContent = qt('panelTitle');
+    if (btnRef) btnRef.textContent = qt('refresh');
+    if (btnTog) btnTog.textContent = listEl.style.display === 'none' ? qt('buka') : qt('tutup');
+
+    const aktif = ((typeof db !== 'undefined' && Array.isArray(db.servis)) ? db.servis : [])
+      .filter(s => s.status !== 'diambil' && (s.status === 'antri' || s.status === 'proses' || (s.quote_status && s.quote_status !== 'none')))
+      .slice(0, 25);
+
+    const waitCount = aktif.filter(s => s.quote_status === 'menunggu').length;
+    if (badgeEl) {
+      badgeEl.textContent = waitCount;
+      badgeEl.style.background = waitCount > 0 ? '#d97706' : '#94a3b8';
+    }
+
+    if (!aktif.length) {
+      listEl.innerHTML = `<div style="font-size:13px;color:#78350f;">${qt('kosong')}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = aktif.map(s => {
+      const qs = s.quote_status || 'none';
+      const stBadge = qs === 'disetujui'
+        ? `<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stOk')}</span>`
+        : qs === 'ditolak'
+        ? `<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stNo')}</span>`
+        : qs === 'menunggu'
+        ? `<span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stWait')}</span>`
+        : `<span style="background:#e2e8f0;color:#475569;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">${qt('stNone')}</span>`;
+
+      const hasToken = !!s.quote_token && qs !== 'none';
+      return `
+        <div style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <div><strong>${qEsc(s.id)}</strong> • ${qEsc(s.customer)} — <b>${qEsc(s.produk)}</b></div>
+            ${stBadge}
+          </div>
+          ${hasToken ? `<div style="font-size:12.5px;color:#334155;margin-bottom:6px;">${qt('totalLbl')}: <b>${qRp(s.quote_total)}</b>${s.quote_respon_catatan ? ` • <i>${qt('catPel')}: ${qEsc(s.quote_respon_catatan)}</i>` : ''}</div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${qs !== 'disetujui' ? `<button type="button" onclick="bukaModalQuote('${qEsc(s.id)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#0f2942;color:#fff;border:none;border-radius:6px;cursor:pointer;">${hasToken ? qt('editQuote') : qt('buatQuote')}</button>` : ''}
+            ${hasToken ? `<button type="button" onclick="kirimWaQuote('${qEsc(s.id)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#16a34a;color:#fff;border:none;border-radius:6px;cursor:pointer;">${qt('kirimWa')}</button>` : ''}
+            ${hasToken ? `<button type="button" onclick="salinLinkQuote('${qEsc(s.quote_token)}')" style="padding:5px 10px;font-size:12px;font-weight:600;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;">${qt('salinLink')}</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  window.bukaModalQuote = function (servisId) {
+    const s = (db.servis || []).find(x => x.id === servisId);
+    if (!s) return;
+    document.getElementById('mqServisId').value = s.id;
+    document.getElementById('mqTitle').textContent = qt('modalTitle');
+    document.getElementById('mqInfo').innerHTML = `<b>${qEsc(s.id)}</b> — ${qEsc(s.customer)} (${qEsc(s.telp || '-')})<br>${qEsc(s.produk)} • ${qEsc(s.keluhan || '-')}`;
+    document.getElementById('mqLblRincian').textContent = qt('rincianLbl');
+    document.getElementById('mqBtnAddRow').textContent = qt('tambahBaris');
+    document.getElementById('mqLblCatatan').textContent = qt('catatanLbl');
+    document.getElementById('mqCatatan').placeholder = qt('catatanPh');
+    document.getElementById('mqCatatan').value = s.quote_catatan || '';
+    document.getElementById('mqLblBerlaku').textContent = qt('berlakuLbl');
+    document.getElementById('mqLblTotal').textContent = qt('totalLbl');
+    document.getElementById('mqBtnBatal').textContent = qt('batal');
+    document.getElementById('mqBtnSimpan').textContent = qt('simpan');
+
+    const rowsEl = document.getElementById('mqRows');
+    rowsEl.innerHTML = '';
+    const existing = Array.isArray(s.quote_rincian) && s.quote_rincian.length
+      ? s.quote_rincian
+      : [{ nama: s.keluhan || 'Jasa Servis', qty: 1, harga: Number(s.biaya_pelanggan || 0) }];
+    existing.forEach(r => window.tambahBarisQuote(r.nama, r.qty, r.harga));
+    hitungTotalModalQuote();
+    document.getElementById('modalQuoteServis').style.display = 'flex';
+  };
+
+  window.tutupModalQuote = function () {
+    const m = document.getElementById('modalQuoteServis');
+    if (m) m.style.display = 'none';
+  };
+
+  window.tambahBarisQuote = function (nama = '', qty = 1, harga = 0) {
+    const wrap = document.getElementById('mqRows');
+    const row = document.createElement('div');
+    row.className = 'mq-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1fr 62px 115px 28px;gap:6px;align-items:center;';
+    row.innerHTML = `
+      <input type="text" class="mq-nama" value="${qEsc(nama)}" placeholder="${qEsc(qt('phNama'))}" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+      <input type="number" class="mq-qty" value="${Number(qty || 1)}" min="1" oninput="hitungTotalModalQuote()" style="padding:7px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:center;">
+      <input type="number" class="mq-harga" value="${Number(harga || 0)}" min="0" oninput="hitungTotalModalQuote()" placeholder="${qEsc(qt('phHarga'))}" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;text-align:right;">
+      <button type="button" onclick="this.parentElement.remove();hitungTotalModalQuote();" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;height:30px;cursor:pointer;font-weight:700;">×</button>`;
+    wrap.appendChild(row);
+  };
+
+  window.hitungTotalModalQuote = function () {
+    let tot = 0;
+    document.querySelectorAll('#mqRows .mq-row').forEach(r => {
+      const q = Math.max(1, Number(r.querySelector('.mq-qty')?.value || 1));
+      const h = Math.max(0, Number(r.querySelector('.mq-harga')?.value || 0));
+      tot += q * h;
+    });
+    const el = document.getElementById('mqTotal');
+    if (el) el.textContent = qRp(tot);
+  };
+
+  window.simpanQuoteServis = async function () {
+    const servisId = document.getElementById('mqServisId').value;
+    const rincian = [];
+    document.querySelectorAll('#mqRows .mq-row').forEach(r => {
+      const nama = (r.querySelector('.mq-nama')?.value || '').trim();
+      const qty = Math.max(1, Number(r.querySelector('.mq-qty')?.value || 1));
+      const harga = Math.max(0, Number(r.querySelector('.mq-harga')?.value || 0));
+      if (nama) rincian.push({ nama, qty, harga });
+    });
+    if (!rincian.length) return flash('Rincian estimasi wajib diisi minimal 1 item', 'err');
+
+    const btn = document.getElementById('mqBtnSimpan');
+    if (btn) btn.disabled = true;
+    try {
+      const { error } = await supabaseClient.rpc('buat_quote_servis', {
+        p_servis_id: servisId,
+        p_rincian: rincian,
+        p_catatan: (document.getElementById('mqCatatan')?.value || '').trim() || null,
+        p_berlaku_hari: Number(document.getElementById('mqBerlaku')?.value || 7)
+      });
+      if (error) throw error;
+      tutupModalQuote();
+      flash(qt('tersimpan'));
+      await window.refreshQuotePanel(true);
+    } catch (e) {
+      flash('Gagal simpan estimasi: ' + e.message, 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.salinLinkQuote = async function (token) {
+    try {
+      await navigator.clipboard.writeText(qLink(token));
+      flash(qt('tersalin'));
+    } catch (_) {
+      prompt('Salin link ini:', qLink(token));
+    }
+  };
+
+  window.kirimWaQuote = function (servisId) {
+    const s = (db.servis || []).find(x => x.id === servisId);
+    if (!s || !s.quote_token) return;
+    const noWa = String(s.telp || '').replace(/\D/g, '').replace(/^0/, '62');
+    const msg = qt('waMsg')
+      .replace('{nama}', s.customer || 'Pelanggan')
+      .replace('{produk}', s.produk || '-')
+      .replace('{id}', s.id)
+      .replace('{total}', qRp(s.quote_total))
+      .replace('{link}', qLink(s.quote_token));
+    window.open(`https://wa.me/${noWa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  };
+
+  // Sinkronisasi otomatis saat ganti bahasa
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('[id^="btnLang_"]')) {
+      setTimeout(() => window.refreshQuotePanel(false), 120);
+    }
+  });
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      buatPanelQuote();
+      window.refreshQuotePanel(false);
+    }, 1400);
+  });
 })();
 
 
