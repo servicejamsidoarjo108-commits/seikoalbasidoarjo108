@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Persetujuan Estimasi Servis</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; padding: 16px; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; box-shadow: 0 4px 16px rgba(15,23,42,.06); }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; }
+    .toko { font-size: 18px; font-weight: 800; color: #0f2942; }
+    .sub { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+    .lang-btns { display: flex; gap: 4px; }
+    .lang-btns button { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 4px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .lang-btns button.act { background: #0f2942; color: #fff; border-color: #0f2942; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .b-wait { background: #fef3c7; color: #b45309; }
+    .b-ok { background: #dcfce7; color: #15803d; }
+    .b-no { background: #fee2e2; color: #b91c1c; }
+    .b-exp { background: #e2e8f0; color: #475569; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; border-radius: 10px; padding: 12px; margin: 14px 0; font-size: 13px; }
+    .lbl { font-size: 11.5px; color: #64748b; }
+    .val { font-weight: 700; color: #0f172a; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { font-size: 12px; color: #64748b; font-weight: 700; }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .tot-box { background: #f8fafc; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 13.5px; }
+    .tot-row { display: flex; justify-content: space-between; margin: 4px 0; }
+    .tot-main { font-size: 16px; font-weight: 800; color: #0f2942; border-top: 1px dashed #cbd5e1; padding-top: 8px; margin-top: 8px; }
+    .note-box { background: #eff6ff; border-left: 3px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 13px; margin: 12px 0; color: #1e3a8a; }
+    .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .photos img { width: 100%; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; }
+    textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 13px; resize: vertical; min-height: 68px; margin-top: 6px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .btn { padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-ok { background: #16a34a; color: #fff; }
+    .btn-no { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .done-box { padding: 14px; border-radius: 10px; text-align: center; font-size: 13.5px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="app">Memuat estimasi...</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'ISI_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'ISI_SUPABASE_ANON_KEY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const params = new URLSearchParams(location.search);
+    const token = (params.get('t') || '').trim();
+    let lang = (params.get('lang') || 'id').toLowerCase();
+    if (!['id', 'en', 'zh'].includes(lang)) lang = 'id';
+    let quoteData = null;
+
+    const T = {
+      id: {
+        title: 'Persetujuan Estimasi Servis', loading: 'Memuat estimasi...',
+        ticket: 'No. Servis', customer: 'Pelanggan', watch: 'Jam Tangan', issue: 'Keluhan Awal',
+        diag: 'Catatan Teknisi / Diagnosa', photos: 'Foto Kondisi Awal',
+        item: 'Rincian Pekerjaan / Part', qty: 'Qty', subtotal: 'Subtotal',
+        total: 'Total Estimasi', dp: 'DP Sudah Dibayar', rem: 'Sisa Pembayaran',
+        validUntil: 'Berlaku hingga', custNote: 'Catatan Tambahan Anda (Opsional)',
+        custPh: 'Misal: Tolong sekalian poles ringan, atau alasan jika menolak...',
+        approve: '✅ Setujui & Proses', reject: '❌ Tolak Estimasi',
+        cApprove: 'Setujui estimasi ini agar teknisi dapat segera memulai pengerjaan?',
+        cReject: 'Tolak estimasi ini? Unit akan menunggu konfirmasi pengambilan Anda.',
+        sWait: '⏳ Menunggu Persetujuan', sOk: '✅ Estimasi Disetujui', sNo: '❌ Estimasi Ditolak', sExp: '⌛ Masa Berlaku Habis',
+        doneOk: 'Terima kasih! Persetujuan Anda tercatat. Teknisi kami akan segera memproses jam tangan Anda.',
+        doneNo: 'Penolakan estimasi Anda telah tercatat. Silakan hubungi toko untuk pengambilan unit.',
+        doneExp: 'Masa berlaku estimasi telah habis. Silakan hubungi toko untuk pembaruan estimasi.'
+      },
+      en: {
+        title: 'Service Quote Approval', loading: 'Loading quote...',
+        ticket: 'Service ID', customer: 'Customer', watch: 'Watch', issue: 'Initial Issue',
+        diag: 'Technician Diagnosis / Notes', photos: 'Intake Condition Photos',
+        item: 'Work / Part Description', qty: 'Qty', subtotal: 'Subtotal',
+        total: 'Estimated Total', dp: 'Deposit Paid', rem: 'Remaining Balance',
+        validUntil: 'Valid until', custNote: 'Your Notes (Optional)',
+        custPh: 'e.g. Please proceed, or reason if declining...',
+        approve: '✅ Approve & Proceed', reject: '❌ Decline Quote',
+        cApprove: 'Approve this quote so our watchmaker can begin servicing?',
+        cReject: 'Decline this quote? Your watch will be held for pickup.',
+        sWait: '⏳ Awaiting Approval', sOk: '✅ Quote Approved', sNo: '❌ Quote Declined', sExp: '⌛ Quote Expired',
+        doneOk: 'Thank you! Your approval is recorded. Our technician will begin servicing your watch.',
+        doneNo: 'Your decline has been recorded. Please contact the store to arrange pickup.',
+        doneExp: 'This quote has expired. Please contact the store for an updated quote.'
+      },
+      zh: {
+        title: '维修报价确认', loading: '正在加载报价单...',
+        ticket: '维修单号', customer: '客户姓名', watch: '手表型号', issue: '初始故障',
+        diag: '技师检测说明', photos: '收件外观照片',
+        item: '维修项目 / 配件', qty: '数量', subtotal: '小计',
+        total: '报价总额', dp: '已付定金', rem: '应付余款',
+        validUntil: '有效期至', custNote: '客户备注（可选）',
+        custPh: '例如：请开始维修，或填写拒绝原因...',
+        approve: '✅ 同意并开始维修', reject: '❌ 拒绝报价',
+        cApprove: '确认同意此报价并授权技师开始维修？',
+        cReject: '确认拒绝此报价？我们将为您保留手表等待取回。',
+        sWait: '⏳ 等待确认', sOk: '✅ 已同意报价', sNo: '❌ 已拒绝报价', sExp: '⌛ 报价已过期',
+        doneOk: '感谢您的确认！我们已收到授权，技师将尽快为您开始维修。',
+        doneNo: '已记录您的拒绝意见，请联系门店安排取回手表。',
+        doneExp: '该报价已过有效期，请联系门店获取最新报价。'
+      }
+    };
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const fmtDate = iso => iso ? new Date(iso).toLocaleString(lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en-US' : 'id-ID'), { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+
+    window.setLang = l => { lang = l; render(); };
+
+    async function muat() {
+      const app = document.getElementById('app');
+      if (!token) { app.innerHTML = '<b>Link estimasi tidak valid.</b>'; return; }
+      const { data, error } = await sb.rpc('get_quote_publik', { p_token: token });
+      if (error || !data || !data.ok) {
+        app.innerHTML = `<b>${esc(error?.message || data?.error || 'Estimasi tidak ditemukan')}</b>`;
+        return;
+      }
+      quoteData = data;
+      render();
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const t = T[lang] || T.id;
+      document.title = t.title;
+      if (!quoteData) { app.textContent = t.loading; return; }
+      const d = quoteData;
+
+      const badgeMap = {
+        menunggu: ['b-wait', t.sWait],
+        disetujui: ['b-ok', t.sOk],
+        ditolak: ['b-no', t.sNo],
+        kadaluarsa: ['b-exp', t.sExp]
+      };
+      const [bCls, bTxt] = badgeMap[d.quote_status] || ['b-exp', d.quote_status];
+
+      const photosHtml = (Array.isArray(d.foto_kondisi) && d.foto_kondisi.length)
+        ? `<div class="lbl" style="margin-top:10px;">${t.photos}</div>
+           <div class="photos">${d.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')">`).join('')}</div>`
+        : '';
+
+      const rowsHtml = (d.rincian || []).map(r => `
+        <tr>
+          <td>${esc(r.nama)}</td>
+          <td class="num">${Number(r.qty || 1)}</td>
+          <td class="num">${rp(r.subtotal ?? (Number(r.qty || 1) * Number(r.harga || 0)))}</td>
+        </tr>`).join('');
+
+      let footerHtml = '';
+      if (d.quote_status === 'menunggu') {
+        footerHtml = `
+          <div style="margin-top:14px;">
+            <label class="lbl" for="qNote">${t.custNote}</label>
+            <textarea id="qNote" placeholder="${esc(t.custPh)}"></textarea>
+            <div class="actions">
+              <button class="btn btn-no" id="btnReject" onclick="kirimRespon('ditolak')">${t.reject}</button>
+              <button class="btn btn-ok" id="btnApprove" onclick="kirimRespon('disetujui')">${t.approve}</button>
+            </div>
+          </div>`;
+      } else if (d.quote_status === 'disetujui') {
+        footerHtml = `<div class="done-box" style="background:#dcfce7;color:#166534;"><b>${t.sOk}</b><br>${t.doneOk}<br><small>${fmtDate(d.responded_at)}</small></div>`;
+      } else if (d.quote_status === 'ditolak') {
+        footerHtml = `<div class="done-box" style="background:#fee2e2;color:#991b1b;"><b>${t.sNo}</b><br>${t.doneNo}<br><small>${fmtDate(d.responded_at)}</small></div>`;
+      } else {
+        footerHtml = `<div class="done-box" style="background:#e2e8f0;color:#334155;"><b>${t.sExp}</b><br>${t.doneExp}</div>`;
+      }
+
+      app.innerHTML = `
+        <div class="hdr">
+          <div>
+            <div class="toko">${esc(d.toko?.nama || 'Watch Care Service')}</div>
+            <div class="sub">${esc(d.toko?.alamat || '')} ${d.toko?.telp ? '• ' + esc(d.toko.telp) : ''}</div>
+          </div>
+          <div class="lang-btns">
+            <button class="${lang==='id'?'act':''}" onclick="setLang('id')">ID</button>
+            <button class="${lang==='en'?'act':''}" onclick="setLang('en')">EN</button>
+            <button class="${lang==='zh'?'act':''}" onclick="setLang('zh')">中文</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:15px;">${t.title}</strong>
+          <span class="badge ${bCls}">${bTxt}</span>
+        </div>
+
+        <div class="grid">
+          <div><div class="lbl">${t.ticket}</div><div class="val">${esc(d.servis_id)}</div></div>
+          <div><div class="lbl">${t.customer}</div><div class="val">${esc(d.customer)}</div></div>
+          <div><div class="lbl">${t.watch}</div><div class="val">${esc(d.produk)}</div></div>
+          <div><div class="lbl">${t.issue}</div><div class="val">${esc(d.keluhan || '-')}</div></div>
+        </div>
+
+        ${d.catatan_teknisi ? `<div class="note-box"><b>${t.diag}:</b><br>${esc(d.catatan_teknisi)}</div>` : ''}
+        ${photosHtml}
+
+        <table>
+          <thead><tr><th>${t.item}</th><th class="num">${t.qty}</th><th class="num">${t.subtotal}</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div class="tot-box">
+          <div class="tot-row"><span>${t.total}</span><strong>${rp(d.total)}</strong></div>
+          <div class="tot-row"><span>${t.dp}</span><span>${rp(d.dp)}</span></div>
+          <div class="tot-row tot-main"><span>${t.rem}</span><span>${rp(d.sisa_estimasi)}</span></div>
+          <div class="lbl" style="margin-top:6px;">${t.validUntil}: ${fmtDate(d.expires_at)}</div>
+        </div>
+
+        ${footerHtml}
+      `;
+    }
+
+    window.kirimRespon = async function (keputusan) {
+      const t = T[lang] || T.id;
+      if (!confirm(keputusan === 'disetujui' ? t.cApprove : t.cReject)) return;
+      const b1 = document.getElementById('btnApprove'), b2 = document.getElementById('btnReject');
+      if (b1) b1.disabled = true;
+      if (b2) b2.disabled = true;
+
+      const catatan = (document.getElementById('qNote')?.value || '').trim();
+      const { error } = await sb.rpc('respon_quote_publik', {
+        p_token: token,
+        p_keputusan: keputusan,
+        p_catatan_pelanggan: catatan || null
+      });
+      if (error) {
+        alert(error.message);
+        if (b1) b1.disabled = false;
+        if (b2) b2.disabled = false;
+        return;
+      }
+      await muat();
+    };
+
+    muat();
+  </script>
+</body>
+</html>
