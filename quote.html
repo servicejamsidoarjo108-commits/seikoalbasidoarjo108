@@ -148,9 +148,23 @@
            <div class="photos">${d.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')">`).join('')}</div>`
         : '';
 
+            const fmtNamaItem = (nama) => {
+        let s = String(nama || '');
+        if (lang === 'en') {
+          s = s.replace(/^Jasa Servis\b/i, 'Service Fee')
+               .replace(/^Baterai\b/i, 'Battery')
+               .replace(/^Sparepart\b/i, 'Spare Part');
+        } else if (lang === 'zh') {
+          s = s.replace(/^Jasa Servis\b/i, '维修人工费')
+               .replace(/^Baterai\b/i, '电池')
+               .replace(/^Sparepart\b/i, '配件');
+        }
+        return s;
+      };
+
       const rowsHtml = (d.rincian || []).map(r => `
         <tr>
-          <td>${esc(r.nama)}</td>
+          <td>${esc(fmtNamaItem(r.nama))}</td>
           <td class="num">${Number(r.qty || 1)}</td>
           <td class="num">${rp(r.subtotal ?? (Number(r.qty || 1) * Number(r.harga || 0)))}</td>
         </tr>`).join('');
