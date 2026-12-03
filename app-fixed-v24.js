@@ -11765,6 +11765,127 @@ function pasangUploadProdukStabil() {
 
   setInterval(terjemahkanPosDinamis, 500);
 })();
+// === FILTER KATEGORI ITEM DI MODAL PHYSICAL STOCK COUNT ===
+(function () {
+  if (!document.getElementById('cssFilterStokFisik')) {
+    const st = document.createElement('style');
+    st.id = 'cssFilterStokFisik';
+    st.textContent = `
+      .psc-cat-hidden { display: none !important; }
+      .psc-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+      .psc-filter-btn {
+        padding: 6px 12px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+        background: #f8fafc; color: #0f1f3d; font-size: 12px; font-weight: 700;
+        cursor: pointer; transition: 0.15s; min-height: auto; width: auto;
+      }
+      .psc-filter-btn.active {
+        background: #0f1f3d; color: #fbbf24; border-color: #0f1f3d;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  let kategoriAktif = 'all';
+
+  function getLabelKategori() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return { all: '全部', watch: '手表', part: '配件', battery: '电池' };
+    }
+    if (lang.startsWith('en')) {
+      return { all: 'All', watch: 'Watch', part: 'Spare Part', battery: 'Battery' };
+    }
+    return { all: 'Semua', watch: 'Jam', part: 'Spare Part', battery: 'Baterai' };
+  }
+
+  function deteksiKategoriBaris(row) {
+    const badges = row.querySelectorAll('span, div, b, small');
+    for (const el of badges) {
+      if (el.children.length > 0) continue;
+      const t = (el.textContent || '').trim().toLowerCase();
+      if (/^(watch|jam|produk|手表)$/.test(t)) return 'watch';
+      if (/^(part|spare\s*part|sparepart|配件)$/.test(t)) return 'part';
+      if (/^(bat|baterai|battery|电池)$/.test(t)) return 'battery';
+    }
+    return 'other';
+  }
+
+  function terapkanFilterStokFisik(modal) {
+    if (!modal) return;
+    const inputs = modal.querySelectorAll('input[type="number"], input[placeholder="-"]');
+    inputs.forEach(inp => {
+      // Cari elemen pembungkus 1 baris item
+      let row = inp.parentElement;
+      while (row && row !== modal && !row.querySelector('span, b')) {
+        row = row.parentElement;
+      }
+      if (!row || row === modal) return;
+
+      if (kategoriAktif === 'all') {
+        row.classList.remove('psc-cat-hidden');
+      } else {
+        const kat = deteksiKategoriBaris(row);
+        row.classList.toggle('psc-cat-hidden', kat !== kategoriAktif);
+      }
+    });
+  }
+
+  function pasangFilterStokFisik() {
+    // Cari kotak pencarian di dalam modal Physical Stock Count
+    const searchInput = Array.from(document.querySelectorAll('input')).find(el => {
+      const ph = (el.placeholder || '').toLowerCase();
+      return /search item name|cari nama barang|搜索商品名称/.test(ph) && el.offsetParent !== null;
+    });
+    if (!searchInput) return;
+
+    const modal = searchInput.closest('.modal-content, .card, [id*="modal" i], [id*="opname" i], [id*="stok" i]')
+      || searchInput.parentElement?.parentElement;
+    if (!modal) return;
+
+    let bar = modal.querySelector('#filterBarStokFisik');
+    const lbl = getLabelKategori();
+
+    if (!bar) {
+      kategoriAktif = 'all';
+      bar = document.createElement('div');
+      bar.id = 'filterBarStokFisik';
+      bar.className = 'psc-filter-bar';
+
+      ['all', 'watch', 'part', 'battery'].forEach(key => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'psc-filter-btn' + (key === 'all' ? ' active' : '');
+        btn.dataset.kat = key;
+        btn.textContent = lbl[key];
+        btn.addEventListener('click', () => {
+          kategoriAktif = key;
+          bar.querySelectorAll('.psc-filter-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.kat === key);
+          });
+          terapkanFilterStokFisik(modal);
+        });
+        bar.appendChild(btn);
+      });
+
+      searchInput.insertAdjacentElement('afterend', bar);
+
+      // Pastikan filter tetap aktif jika daftar dirender ulang saat mengetik pencarian
+      if (!modal.dataset.pscObsBound) {
+        modal.dataset.pscObsBound = '1';
+        const obs = new MutationObserver(() => terapkanFilterStokFisik(modal));
+        obs.observe(modal, { childList: true, subtree: true });
+      }
+    } else {
+      // Sinkronkan bahasa label tombol jika ta_lang berubah
+      bar.querySelectorAll('.psc-filter-btn').forEach(b => {
+        const k = b.dataset.kat;
+        if (lbl[k] && b.textContent !== lbl[k]) b.textContent = lbl[k];
+      });
+    }
+  }
+
+  setInterval(pasangFilterStokFisik, 350);
+})();
 
 
 
