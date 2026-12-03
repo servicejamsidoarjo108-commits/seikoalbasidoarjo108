@@ -333,29 +333,35 @@
     window._addBatKhususV2Hooked = true;
     const _origAdd = window.addBateraiCart;
 
-    window.addBateraiCart = function () {
-      const raw = (document.getElementById('bProduk')?.value || '').trim();
+        window.addBateraiCart = function () {
+      const inp = document.getElementById('bProduk');
+      const raw = (inp?.value || '').trim();
       const sb = cariSbTerpilih();
       const hk = getHargaKhusus(sb);
 
-      if (raw.startsWith('#') && sb && hk > 0) {
-        const origHargaJual = sb.harga_jual;
-        const punyaCamel = 'hargaJual' in sb;
-        const origCamel = sb.hargaJual;
+      if (raw.startsWith('#')) {
+        // Bersihkan '#' (dan '(...)' jika ada) sebelum masuk keranjang & nota
+        const bersih = raw.replace(/^\s*#\s*(\([^)]*\)\s*)?/, '').trim() || '-';
+        if (inp) inp.value = bersih;
 
-        sb.harga_jual = hk;
-        if (punyaCamel) sb.hargaJual = hk;
-        try {
-          return _origAdd.apply(this, arguments);
-        } finally {
-          sb.harga_jual = origHargaJual;
-          if (punyaCamel) sb.hargaJual = origCamel;
-          setTimeout(updateInfoTriggerKhusus, 50);
+        if (sb && hk > 0) {
+          const origHargaJual = sb.harga_jual;
+          const punyaCamel = 'hargaJual' in sb;
+          const origCamel = sb.hargaJual;
+
+          sb.harga_jual = hk;
+          if (punyaCamel) sb.hargaJual = hk;
+          try {
+            return _origAdd.apply(this, arguments);
+          } finally {
+            sb.harga_jual = origHargaJual;
+            if (punyaCamel) sb.hargaJual = origCamel;
+            setTimeout(updateInfoTriggerKhusus, 50);
+          }
         }
       }
       return _origAdd.apply(this, arguments);
     };
-  }
 
   pasangHookAddBaterai();
   setInterval(() => {
