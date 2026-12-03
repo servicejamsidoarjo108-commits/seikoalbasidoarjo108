@@ -11387,35 +11387,63 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
 
-  // Perbaiki listener #pFoto (Foto Produk Katalog) agar ikut terkompresi + retry + tidak double upload
-  function pasangUploadProdukStabil() {
-    const oldEl = document.getElementById('pFoto');
-    if (!oldEl || oldEl.dataset.cloudStabil === '1') return;
-    const freshEl = oldEl.cloneNode(true);
-    freshEl.dataset.cloudStabil = '1';
-    oldEl.parentNode.replaceChild(freshEl, oldEl);
+  // Perbaiki listener #pFoto (Foto Produk Katalog) agar ikut terkompresi + pratinjau muncul
+function pasangUploadProdukStabil() {
+  const oldEl = document.getElementById('pFoto');
+  if (!oldEl) return;
+  const freshEl = oldEl.cloneNode(true);
+  oldEl.parentNode.replaceChild(freshEl, oldEl);
 
-    freshEl.addEventListener('change', async e => {
-      const f = e.target.files?.[0];
-      if (!f) { window.tempFotoBase64 = ''; return; }
-      try {
-        const secureUrl = await uploadCloudinaryStabil(f, {
-          prefix: 'produk',
-          maxDim: 1000,
-          quality: 0.82,
-          maxRetry: 2,
-          onProgress: (a, tot) => {
-            if (typeof flash === 'function') flash(taq('uploading')(a, tot));
-          }
-        });
-        window.tempFotoBase64 = secureUrl.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
-        if (typeof flash === 'function') flash(taq('fotoSiap'));
-      } catch (err) {
-        window.tempFotoBase64 = '';
-        if (typeof flash === 'function') flash('Gagal upload foto produk: ' + err.message, 'err');
-      }
-    });
+  let prevEl = document.getElementById('previewFotoProdukBaru');
+  if (!prevEl) {
+    prevEl = document.createElement('img');
+    prevEl.id = 'previewFotoProdukBaru';
+    prevEl.style.cssText = 'display:none;width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;margin-top:8px;';
+    freshEl.parentNode.appendChild(prevEl);
   }
+
+  freshEl.addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) {
+      tempFotoBase64 = '';
+      window.tempFotoBase64 = '';
+      prevEl.style.display = 'none';
+      prevEl.removeAttribute('src');
+      return;
+    }
+    try {
+      if (typeof flash === 'function') flash(taq('uploading')(1, 1));
+      const fileSiap = typeof kompresGambarServis === 'function'
+        ? await kompresGambarServis(f, 1000, 0.8)
+        : f;
+
+      const fd = new FormData();
+      fd.append('file', fileSiap, `produk_${Date.now()}.jpg`);
+      fd.append('upload_preset', 'horopos_produk');
+
+      const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', {
+        method: 'POST',
+        body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
+
+      const urlOpt = data.secure_url.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
+      tempFotoBase64 = urlOpt;
+      window.tempFotoBase64 = urlOpt;
+      prevEl.src = urlOpt;
+      prevEl.style.display = 'block';
+
+      if (typeof flash === 'function') flash(taq('fotoSiap'));
+    } catch (err) {
+      tempFotoBase64 = '';
+      window.tempFotoBase64 = '';
+      prevEl.style.display = 'none';
+      if (typeof flash === 'function') flash(taq('errUploadProd') + err.message, 'err');
+    }
+  });
+}
+
 
   // ----------------------------------------------------------
   // 2. AUTO-QUOTE APPROVAL + KIRIM WA OTOMATIS (FONNTE / WA.ME)
