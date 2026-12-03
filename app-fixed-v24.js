@@ -11598,6 +11598,44 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
     }
   };
+// ============================================================
+// PENGAMAN NEXT STATUS: CEK QUOTE APPROVAL (ID / EN / ZH)
+// ============================================================
+(function pasangPengamanNextStatus() {
+  const _origUbahStatus = window.ubahStatusServis;
+  if (typeof _origUbahStatus !== 'function') return;
+
+  window.ubahStatusServis = async function (...args) {
+    const id = args[0];
+    const s = (typeof db !== 'undefined' && Array.isArray(db.servis))
+      ? db.servis.find(x => x.id === id)
+      : null;
+
+    // Hanya cek saat mau memajukan status dari 'antri' (Received) ke 'proses' (In Progress)
+    if (s && s.status === 'antri' && (s.quote_status === 'menunggu' || s.quote_status === 'ditolak')) {
+      const lang = (localStorage.getItem('horopos_lang') || localStorage.getItem('lang') || 'id').toLowerCase();
+      const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
+
+      const pesan = {
+        menunggu: {
+          id: `⚠️ Pelanggan (${s.customer}) BELUM menyetujui estimasi (Quote Approval) untuk ${s.produk}.\n\nTetap lanjutkan ke status Dikerjakan?`,
+          en: `⚠️ Customer (${s.customer}) has NOT approved the service quote for ${s.produk} yet.\n\nProceed to "In Progress" anyway?`,
+          zh: `⚠️ 客户 (${s.customer}) 尚未确认 ${s.produk} 的维修报价。\n\n确定仍要将其状态更改为“维修中”吗？`
+        },
+        ditolak: {
+          id: `❌ PERHATIAN: Pelanggan (${s.customer}) MENOLAK estimasi untuk ${s.produk}!\n\nYakin tetap ingin melanjutkan pengerjaan?`,
+          en: `❌ WARNING: Customer (${s.customer}) DECLINED the quote for ${s.produk}!\n\nAre you sure you want to proceed?`,
+          zh: `❌ 警告：客户 (${s.customer}) 已拒绝 ${s.produk} 的维修报价！\n\n确定仍要继续维修吗？`
+        }
+      };
+
+      const teks = pesan[s.quote_status][l] || pesan[s.quote_status].id;
+      if (!confirm(teks)) return;
+    }
+
+    return _origUbahStatus.apply(this, args);
+  };
+})();
 
 
 
