@@ -65,8 +65,13 @@
 
     .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
     .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .search-input {
-      width: 100%;
+      flex: 1 1 220px;
       padding: 12px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -75,6 +80,19 @@
       outline: none;
     }
     .search-input:focus { border-color: var(--navy); }
+    .sort-select {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+    .sort-select:focus { border-color: var(--navy); }
+
     .pills {
       display: flex;
       gap: 8px;
@@ -219,7 +237,15 @@
 
   <main class="container">
     <div class="controls">
-      <input id="cariInput" class="search-input" type="search" placeholder="🔍 Cari merek atau tipe jam tangan..." />
+      <div class="search-row">
+        <input id="cariInput" class="search-input" type="search" placeholder="🔍 Cari merek atau tipe jam tangan..." />
+        <select id="sortHarga" class="sort-select" aria-label="Urutkan harga">
+          <option value="default">Urutkan: Default</option>
+          <option value="harga_asc">Harga: Termurah</option>
+          <option value="harga_desc">Harga: Termahal</option>
+          <option value="nama_asc">Nama: A - Z</option>
+        </select>
+      </div>
       <div id="merekPills" class="pills"></div>
     </div>
 
@@ -232,10 +258,9 @@
   </div>
 
   <script>
-    // === GANTI 2 BARIS INI DENGAN KUNCI SUPABASE HOROPOS KAMU ===
     const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
-    
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let semuaItem = [];
@@ -279,6 +304,15 @@
         const okCari = !q || (x.nama || '').toLowerCase().includes(q) || (x.merek || '').toLowerCase().includes(q);
         return okMerek && okCari;
       });
+
+      const sortMode = document.getElementById('sortHarga')?.value || 'default';
+      if (sortMode === 'harga_asc') {
+        filtered.sort((a, b) => Number(a.harga_jual || 0) - Number(b.harga_jual || 0));
+      } else if (sortMode === 'harga_desc') {
+        filtered.sort((a, b) => Number(b.harga_jual || 0) - Number(a.harga_jual || 0));
+      } else if (sortMode === 'nama_asc') {
+        filtered.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+      }
 
       const grid = document.getElementById('gridKatalog');
       const state = document.getElementById('stateBox');
@@ -350,8 +384,8 @@
     }
 
     document.getElementById('cariInput').addEventListener('input', renderGrid);
+    document.getElementById('sortHarga').addEventListener('change', renderGrid);
     muatKatalog();
   </script>
 </body>
 </html>
-
