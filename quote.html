@@ -251,6 +251,9 @@
         if (b2) b2.disabled = false;
         return;
       }
+      if (keputusan === 'disetujui') {
+      sb.functions.invoke('wa-quote-approved', { body: { token, lang } }).catch(() => {});
+      }
       await muat();
     };
 
