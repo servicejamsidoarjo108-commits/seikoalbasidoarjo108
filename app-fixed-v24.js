@@ -11448,6 +11448,34 @@ function pasangUploadProdukStabil() {
       if (typeof flash === 'function') flash(taq('errUploadProd') + err.message, 'err');
     }
   });
+    // Otomatis hilangkan pratinjau foto setelah Save / Cancel (tanpa perlu refresh)
+  const card = freshEl.closest('.card') || freshEl.parentElement?.parentElement;
+  if (card) {
+    card.querySelectorAll('button').forEach(btn => {
+      if (/^(batal|cancel|取消)$/i.test((btn.textContent || '').trim()) && !btn.dataset.resetPrevBound) {
+        btn.dataset.resetPrevBound = '1';
+        btn.addEventListener('click', () => {
+          tempFotoBase64 = '';
+          window.tempFotoBase64 = '';
+          prevEl.style.display = 'none';
+          prevEl.removeAttribute('src');
+        });
+      }
+    });
+  }
+
+  if (!window._watchPreviewFotoProduk) {
+    window._watchPreviewFotoProduk = setInterval(() => {
+      const p = document.getElementById('previewFotoProdukBaru');
+      if (!p) return;
+      const curFoto = (typeof tempFotoBase64 !== 'undefined' ? tempFotoBase64 : '') || '';
+      if (!curFoto && p.style.display !== 'none') {
+        p.style.display = 'none';
+        p.removeAttribute('src');
+        window.tempFotoBase64 = '';
+      }
+    }, 400);
+  }
 }
 
 
