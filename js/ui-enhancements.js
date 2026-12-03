@@ -1,0 +1,164 @@
+// === HOROPOS UI ENHANCEMENTS (TERJEMAHAN POS DINAMIS + FILTER PHYSICAL STOCK COUNT) ===
+(function () {
+  if (window._horoposUiEnhancementsLoaded) return;
+  window._horoposUiEnhancementsLoaded = true;
+
+  if (!document.getElementById('cssFilterStokFisik')) {
+    const st = document.createElement('style');
+    st.id = 'cssFilterStokFisik';
+    st.textContent = `
+      .psc-cat-hidden { display: none !important; }
+      .psc-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+      .psc-filter-btn {
+        padding: 6px 12px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+        background: #f8fafc; color: #0f1f3d; font-size: 12px; font-weight: 700;
+        cursor: pointer; transition: 0.15s; min-height: auto; width: auto;
+      }
+      .psc-filter-btn.active {
+        background: #0f1f3d; color: #fbbf24; border-color: #0f1f3d;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  let kategoriAktif = 'all';
+
+  function getLangAktif() {
+    return (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  }
+
+  function getLabelKategori() {
+    const lang = getLangAktif();
+    if (lang.startsWith('zh')) return { all: '全部', watch: '手表', part: '配件', battery: '电池' };
+    if (lang.startsWith('en')) return { all: 'All', watch: 'Watch', part: 'Spare Part', battery: 'Battery' };
+    return { all: 'Semua', watch: 'Jam', part: 'Spare Part', battery: 'Baterai' };
+  }
+
+  function cariContainerModal(searchInput) {
+    let el = searchInput.parentElement;
+    while (el && el !== document.body) {
+      if (
+        el.dataset.pscModalRoot === '1' ||
+        el.querySelector('input[type="number"], input[placeholder="-"]')
+      ) {
+        el.dataset.pscModalRoot = '1';
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return searchInput.parentElement;
+  }
+
+  function deteksiKategoriBaris(row) {
+    const badges = row.querySelectorAll('span, div, b, small');
+    for (const el of badges) {
+      if (el.children.length > 0) continue;
+      const t = (el.textContent || '').trim().toLowerCase();
+      if (/^(watch|jam|produk|手表)$/.test(t)) return 'watch';
+      if (/^(part|spare\s*part|sparepart|配件)$/.test(t)) return 'part';
+      if (/^(bat|baterai|battery|电池)$/.test(t)) return 'battery';
+    }
+    return 'other';
+  }
+
+  function terapkanFilterStokFisik(modal) {
+    if (!modal) return;
+    const inputs = modal.querySelectorAll('input[type="number"], input[placeholder="-"]');
+    inputs.forEach(inp => {
+      let row = inp.parentElement;
+      while (row && row !== modal && !row.querySelector('span, b')) {
+        row = row.parentElement;
+      }
+      if (!row || row === modal) return;
+
+      if (kategoriAktif === 'all') {
+        row.classList.remove('psc-cat-hidden');
+      } else {
+        row.classList.toggle('psc-cat-hidden', deteksiKategoriBaris(row) !== kategoriAktif);
+      }
+    });
+  }
+
+  function pasangFilterStokFisik() {
+    const searchInput = Array.from(document.querySelectorAll('input')).find(el => {
+      const ph = (el.placeholder || '').toLowerCase();
+      return /search item name|cari nama barang|搜索商品名称/.test(ph) && el.offsetParent !== null;
+    });
+    if (!searchInput) return;
+
+    const modal = cariContainerModal(searchInput);
+    if (!modal) return;
+
+    const lbl = getLabelKategori();
+    let bar = document.getElementById('filterBarStokFisik');
+
+    if (!bar) {
+      kategoriAktif = 'all';
+      bar = document.createElement('div');
+      bar.id = 'filterBarStokFisik';
+      bar.className = 'psc-filter-bar';
+
+      ['all', 'watch', 'part', 'battery'].forEach(key => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'psc-filter-btn' + (key === 'all' ? ' active' : '');
+        btn.dataset.kat = key;
+        btn.textContent = lbl[key];
+        btn.addEventListener('click', () => {
+          kategoriAktif = key;
+          bar.querySelectorAll('.psc-filter-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.kat === key);
+          });
+          terapkanFilterStokFisik(modal);
+        });
+        bar.appendChild(btn);
+      });
+
+      searchInput.insertAdjacentElement('afterend', bar);
+
+      if (!modal.dataset.pscObsBound) {
+        modal.dataset.pscObsBound = '1';
+        const obs = new MutationObserver(() => terapkanFilterStokFisik(modal));
+        obs.observe(modal, { childList: true, subtree: true });
+      }
+    } else {
+      bar.querySelectorAll('.psc-filter-btn').forEach(b => {
+        const k = b.dataset.kat;
+        if (lbl[k] && b.textContent !== lbl[k]) b.textContent = lbl[k];
+      });
+    }
+  }
+
+  function terjemahkanPosDinamis() {
+    const lang = getLangAktif();
+    if (lang === 'id') return;
+
+    const btnCartTxt = lang.startsWith('zh') ? '+ 加入购物车' : '+ Add to Cart';
+    const stokTxt = lang.startsWith('zh') ? '库存' : 'Stock';
+
+    document.querySelectorAll('button').forEach(btn => {
+      const t = (btn.textContent || '').trim();
+      if (/^\+\s*Tambah ke Keranjang$/i.test(t)) {
+        btn.textContent = btnCartTxt;
+      } else if (/^(\d+)rb$/i.test(t)) {
+        btn.textContent = lang.startsWith('zh')
+          ? t.replace(/^(\d+)rb$/i, (_, n) => (Number(n) / 10) + '万')
+          : t.replace(/rb$/i, 'k');
+      }
+    });
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && ['SCRIPT', 'STYLE'].includes(node.parentElement.tagName)) continue;
+      if (/\bStok\s+\d+/i.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/\bStok(\s+\d+)/gi, stokTxt + '$1');
+      }
+    }
+  }
+
+  setInterval(() => {
+    pasangFilterStokFisik();
+    terjemahkanPosDinamis();
+  }, 500);
+})();
