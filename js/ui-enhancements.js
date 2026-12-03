@@ -233,3 +233,136 @@
     sembunyikanModalNonPemilik();
   }, 500);
 })();
+
+// === TRIGGER HARGA KHUSUS BATERAI VIA AWALAN '#' DI bProduk ===
+(function () {
+  if (window._batHargaKhususV2) return;
+  window._batHargaKhususV2 = true;
+
+  if (typeof window.normText !== 'function') {
+    window.normText = function (s) {
+      return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+    };
+  }
+
+  const mapHargaKhusus = {};
+  let sedangTarik = false;
+  let sudahTarik = false;
+
+  async function tarikHargaKhusus(paksa = false) {
+    if (sedangTarik || (sudahTarik && !paksa)) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    sedangTarik = true;
+    try {
+      const { data, error } = await supabaseClient
+        .from('stok_baterai')
+        .select('id, harga_khusus')
+        .not('harga_khusus', 'is', null);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        data.forEach(r => {
+          const nil = Number(r.harga_khusus || 0);
+          if (nil > 0) mapHargaKhusus[r.id] = nil;
+        });
+        sudahTarik = true;
+        updateInfoTriggerKhusus();
+      }
+    } catch (_) {
+    } finally {
+      sedangTarik = false;
+    }
+  }
+
+  function cariSbTerpilih() {
+    const id = document.getElementById('bTipeSel')?.value;
+    const list = (typeof db !== 'undefined' && Array.isArray(db.stokBaterai)) ? db.stokBaterai : [];
+    return list.find(x => x.id === id) || null;
+  }
+
+  function getHargaKhusus(sb) {
+    if (!sb) return 0;
+    return Number(mapHargaKhusus[sb.id] || sb.harga_khusus || 0);
+  }
+
+  function updateInfoTriggerKhusus() {
+    const inp = document.getElementById('bProduk');
+    if (!inp) return;
+
+    let badge = document.getElementById('infoTriggerHargaKhusus');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'infoTriggerHargaKhusus';
+      badge.style.cssText = 'font-size:11.5px;font-weight:700;color:#b45309;margin-top:4px;display:none;';
+      inp.insertAdjacentElement('afterend', badge);
+    }
+
+    const raw = (inp.value || '').trim();
+    const sb = cariSbTerpilih();
+    const hk = getHargaKhusus(sb);
+
+    if (raw.startsWith('#') && !sudahTarik) tarikHargaKhusus();
+
+    if (raw.startsWith('#') && hk > 0) {
+      const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+      const nominal = 'Rp ' + hk.toLocaleString('id-ID');
+      if (lang.startsWith('zh')) {
+        badge.textContent = `⚡ 特价已启用：${nominal}（小票自动隐藏 #）`;
+      } else if (lang.startsWith('en')) {
+        badge.textContent = `⚡ Special Price active: ${nominal} (# auto-removed on receipt)`;
+      } else {
+        badge.textContent = `⚡ Harga Khusus aktif: ${nominal} (di nota tetap bersih tanpa #)`;
+      }
+      badge.style.display = 'block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'bProduk') updateInfoTriggerKhusus();
+  });
+  document.addEventListener('change', e => {
+    if (e.target && (e.target.id === 'bTipeSel' || e.target.id === 'bProduk')) {
+      if (!sudahTarik) tarikHargaKhusus();
+      updateInfoTriggerKhusus();
+    }
+  });
+
+  // Hook addBateraiCart agar harga di keranjang langsung pakai harga_khusus saat ada '#'
+  function pasangHookAddBaterai() {
+    if (typeof window.addBateraiCart !== 'function' || window._addBatKhususV2Hooked) return;
+    window._addBatKhususV2Hooked = true;
+    const _origAdd = window.addBateraiCart;
+
+    window.addBateraiCart = function () {
+      const raw = (document.getElementById('bProduk')?.value || '').trim();
+      const sb = cariSbTerpilih();
+      const hk = getHargaKhusus(sb);
+
+      if (raw.startsWith('#') && sb && hk > 0) {
+        const origHargaJual = sb.harga_jual;
+        const punyaCamel = 'hargaJual' in sb;
+        const origCamel = sb.hargaJual;
+
+        sb.harga_jual = hk;
+        if (punyaCamel) sb.hargaJual = hk;
+        try {
+          return _origAdd.apply(this, arguments);
+        } finally {
+          sb.harga_jual = origHargaJual;
+          if (punyaCamel) sb.hargaJual = origCamel;
+          setTimeout(updateInfoTriggerKhusus, 50);
+        }
+      }
+      return _origAdd.apply(this, arguments);
+    };
+  }
+
+  pasangHookAddBaterai();
+  setInterval(() => {
+    pasangHookAddBaterai();
+    if (!sudahTarik && typeof db !== 'undefined' && Array.isArray(db.stokBaterai) && db.stokBaterai.length > 0) {
+      tarikHargaKhusus();
+    }
+  }, 1500);
+})();
+
