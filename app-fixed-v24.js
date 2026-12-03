@@ -6599,6 +6599,9 @@ function terapkanBahasa() {
       [/Audit stok:\s*(\d+)\s+barang disesuaikan\./gi, '库存盘点：已调整 $1 件商品。'],
       [/Menghapus riwayat audit\s+/gi, '删除盘点记录 '],
       [/,\s*selisih\s+/gi, '，差异 '],
+      [/Foto Produk \(Opsional\)/g, '产品照片（可选）'], 
+      [/Scan Teks AI/g, 'AI 文字识别'], 
+      [/Memproses gambar\.\.\./g, '正在处理图片...'],
 
       // Kas, Bank, Beban Tetap & Tutup Kasir
       [/Input kas\s+/gi, '录入现金 '],
@@ -6689,6 +6692,9 @@ function terapkanBahasa() {
       [/Audit stok:\s*(\d+)\s+barang disesuaikan\./gi, 'Stock audit: $1 item(s) adjusted.'],
       [/Menghapus riwayat audit\s+/gi, 'Deleted audit history '],
       [/,\s*selisih\s+/gi, ', diff '],
+      [/Foto Produk \(Opsional\)/g, 'Product Photo (Optional)'], 
+      [/Scan Teks AI/g, 'AI Text Scan'], 
+      [/Memproses gambar\.\.\./g, 'Processing image...'],     
 
       // Kas, Bank, Beban Tetap & Tutup Kasir
       [/Input kas\s+/gi, 'Cash entry '],
