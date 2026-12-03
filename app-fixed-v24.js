@@ -11619,7 +11619,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
     // Hanya cek saat mau memajukan status dari 'antri' (Received) ke 'proses' (In Progress)
     if (s && s.status === 'antri' && (s.quote_status === 'menunggu' || s.quote_status === 'ditolak')) {
-      const lang = (localStorage.getItem('horopos_lang') || localStorage.getItem('lang') || 'id').toLowerCase();
+      const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
       const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
 
       const pesan = {
@@ -11667,6 +11667,41 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       e.target.dataset.manualPilih = '1';
     }
   });
+})();
+
+// === TRANSLATE OTOMATIS KARTU PRODUK POS & QUICK DISCOUNT ===
+(function () {
+  function terjemahkanPosDinamis() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang === 'id') return;
+
+    const btnCartTxt = lang.startsWith('zh') ? '+ 加入购物车' : '+ Add to Cart';
+    const stokTxt = lang.startsWith('zh') ? '库存' : 'Stock';
+
+    // 1. Tombol "+ Tambah ke Keranjang" & Quick Discount "10rb / 20rb"
+    document.querySelectorAll('button').forEach(btn => {
+      const t = (btn.textContent || '').trim();
+      if (/^\+\s*Tambah ke Keranjang$/i.test(t)) {
+        btn.textContent = btnCartTxt;
+      } else if (/^(\d+)rb$/i.test(t)) {
+        btn.textContent = lang.startsWith('zh')
+          ? t.replace(/^(\d+)rb$/i, (_, n) => (Number(n) / 10) + '万')
+          : t.replace(/rb$/i, 'k');
+      }
+    });
+
+    // 2. Teks "... · Stok X" di kartu produk POS
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && ['SCRIPT', 'STYLE'].includes(node.parentElement.tagName)) continue;
+      if (/\bStok\s+\d+/i.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/\bStok(\s+\d+)/gi, stokTxt + '$1');
+      }
+    }
+  }
+
+  setInterval(terjemahkanPosDinamis, 500);
 })();
 
 
