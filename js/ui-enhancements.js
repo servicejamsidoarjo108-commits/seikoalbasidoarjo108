@@ -156,9 +156,80 @@
       }
     }
   }
+  function sembunyikanModalNonPemilik() {
+    if (typeof isPemilik !== 'function') return;
+    const owner = isPemilik();
 
-  setInterval(() => {
+    // Jika Pemilik login, pastikan elemen yang pernah disembunyikan tampil kembali
+    if (owner) {
+      document.querySelectorAll('[data-hidden-non-owner="1"]').forEach(el => {
+        el.style.display = '';
+        delete el.dataset.hiddenNonOwner;
+      });
+      return;
+    }
+
+    // Jika Admin / Kasir, sembunyikan semua input Cost Price / Harga Beli
+    document.querySelectorAll('label').forEach(lbl => {
+      const txt = (lbl.textContent || '').trim();
+      if (!/^(cost\s*price|harga\s*beli|harga\s*modal|进货价|成本价)\b/i.test(txt)) return;
+
+      const parent = lbl.parentElement;
+      const inputsDiParent = parent ? parent.querySelectorAll('input, select, textarea') : [];
+
+      if (parent && inputsDiParent.length === 1) {
+        parent.style.display = 'none';
+        parent.dataset.hiddenNonOwner = '1';
+      } else {
+        lbl.style.display = 'none';
+        lbl.dataset.hiddenNonOwner = '1';
+        const next = lbl.nextElementSibling;
+        if (next && next.tagName === 'INPUT') {
+          next.style.display = 'none';
+          next.dataset.hiddenNonOwner = '1';
+        }
+      }
+    });
+  }
+  function sembunyikanModalNonPemilik() {
+    if (typeof isPemilik !== 'function') return;
+    const owner = isPemilik();
+
+    // Jika Pemilik login, pastikan elemen yang pernah disembunyikan tampil kembali
+    if (owner) {
+      document.querySelectorAll('[data-hidden-non-owner="1"]').forEach(el => {
+        el.style.display = '';
+        delete el.dataset.hiddenNonOwner;
+      });
+      return;
+    }
+
+    // Jika Admin / Kasir, sembunyikan semua input Cost Price / Harga Beli
+    document.querySelectorAll('label').forEach(lbl => {
+      const txt = (lbl.textContent || '').trim();
+      if (!/^(cost\s*price|harga\s*beli|harga\s*modal|进货价|成本价)\b/i.test(txt)) return;
+
+      const parent = lbl.parentElement;
+      const inputsDiParent = parent ? parent.querySelectorAll('input, select, textarea') : [];
+
+      if (parent && inputsDiParent.length === 1) {
+        parent.style.display = 'none';
+        parent.dataset.hiddenNonOwner = '1';
+      } else {
+        lbl.style.display = 'none';
+        lbl.dataset.hiddenNonOwner = '1';
+        const next = lbl.nextElementSibling;
+        if (next && next.tagName === 'INPUT') {
+          next.style.display = 'none';
+          next.dataset.hiddenNonOwner = '1';
+        }
+      }
+    });
+  }
+
+    setInterval(() => {
     pasangFilterStokFisik();
     terjemahkanPosDinamis();
+    sembunyikanModalNonPemilik();
   }, 500);
 })();
