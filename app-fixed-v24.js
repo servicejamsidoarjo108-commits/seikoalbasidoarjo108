@@ -9944,10 +9944,16 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         const totalAset = kasTunai + saldoBank + piutang + persediaanFifo;
         const ekuitas = totalAset - hutang;
 
+        set('nr_kas_tunai', kasTunai);
+        set('nr_saldo_bank', saldoBank);
+        set('nr_piutang', piutang);
         set('nr_persediaan', persediaanFifo);
         set('nr_total_aset', totalAset);
+        set('nr_hutang', hutang);
+        set('nr_total_kewajiban', hutang);
         set('nr_ekuitas', ekuitas);
         set('nr_total_pasiva', hutang + ekuitas);
+
       }
     }).catch(err => console.warn('FIFO Keuangan fallback:', err.message));
   };
@@ -11635,6 +11641,32 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
     return _origUbahStatus.apply(this, args);
   };
+})();
+
+// === AUTO-REFRESH LAPORAN KEUANGAN SAAT DIBUKA ===
+(function () {
+  let _lastKeuVisible = false;
+
+  setInterval(() => {
+    const el = document.getElementById('nr_persediaan') || document.getElementById('lr_total_pendapatan');
+    const visible = !!(el && el.offsetParent !== null);
+
+    if (visible && !_lastKeuVisible) {
+      const blnEl = document.getElementById('keuFilterBulan');
+      const thnEl = document.getElementById('keuFilterTahun');
+      const now = new Date();
+      if (blnEl && !blnEl.dataset.manualPilih) blnEl.value = String(now.getMonth());
+      if (thnEl && !thnEl.dataset.manualPilih) thnEl.value = String(now.getFullYear());
+      if (typeof window.hitungLaporanKeuangan === 'function') window.hitungLaporanKeuangan();
+    }
+    _lastKeuVisible = visible;
+  }, 400);
+
+  document.addEventListener('change', (e) => {
+    if (e.target && (e.target.id === 'keuFilterBulan' || e.target.id === 'keuFilterTahun')) {
+      e.target.dataset.manualPilih = '1';
+    }
+  });
 })();
 
 
