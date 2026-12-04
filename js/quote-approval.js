@@ -436,27 +436,30 @@ function pasangUploadProdukStabil() {
       ? db.servis.find(x => x.id === id)
       : null;
 
-    // Hanya cek saat mau memajukan status dari 'antri' (Received) ke 'proses' (In Progress)
-    if (s && s.status === 'antri' && (s.quote_status === 'menunggu' || s.quote_status === 'ditolak')) {
-      const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
-      const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
+    // Blokir keras jika quote DITOLAK (tidak bisa lanjut status di tahap mana pun)
+if (s && s.quote_status === 'ditolak') {
+  const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
+  const blokirMsg = {
+    id: `❌ TIDAK BISA LANJUT: Pelanggan (${s.customer}) telah MENOLAK estimasi untuk ${s.produk}.\n\nBuat estimasi baru jika ada negosiasi ulang, atau siapkan unit untuk diambil.`,
+    en: `❌ CANNOT PROCEED: Customer (${s.customer}) has DECLINED the quote for ${s.produk}.\n\nCreate a new quote if renegotiated, or prepare the watch for pickup.`,
+    zh: `❌ 无法继续：客户 (${s.customer}) 已拒绝 ${s.produk} 的维修报价。\n\n如需重新协商请修改报价，否则请准备退还手表。`
+  };
+  alert(blokirMsg[l] || blokirMsg.id);
+  return;
+}
 
-      const pesan = {
-        menunggu: {
-          id: `⚠️ Pelanggan (${s.customer}) BELUM menyetujui estimasi (Quote Approval) untuk ${s.produk}.\n\nTetap lanjutkan ke status Dikerjakan?`,
-          en: `⚠️ Customer (${s.customer}) has NOT approved the service quote for ${s.produk} yet.\n\nProceed to "In Progress" anyway?`,
-          zh: `⚠️ 客户 (${s.customer}) 尚未确认 ${s.produk} 的维修报价。\n\n确定仍要将其状态更改为“维修中”吗？`
-        },
-        ditolak: {
-          id: `❌ PERHATIAN: Pelanggan (${s.customer}) MENOLAK estimasi untuk ${s.produk}!\n\nYakin tetap ingin melanjutkan pengerjaan?`,
-          en: `❌ WARNING: Customer (${s.customer}) DECLINED the quote for ${s.produk}!\n\nAre you sure you want to proceed?`,
-          zh: `❌ 警告：客户 (${s.customer}) 已拒绝 ${s.produk} 的维修报价！\n\n确定仍要继续维修吗？`
-        }
-      };
-
-      const teks = pesan[s.quote_status][l] || pesan[s.quote_status].id;
-      if (!confirm(teks)) return;
-    }
+// Peringatan jika quote masih MENUNGGU saat mau masuk 'proses'
+if (s && s.status === 'antri' && s.quote_status === 'menunggu') {
+  const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
+  const pesan = {
+    id: `⚠️ Pelanggan (${s.customer}) BELUM menyetujui estimasi (Quote Approval) untuk ${s.produk}.\n\nTetap lanjutkan ke status "Diproses"?`,
+    en: `⚠️ Customer (${s.customer}) has NOT approved the service quote for ${s.produk} yet.\n\nProceed to "In Progress" anyway?`,
+    zh: `⚠️ 客户 (${s.customer}) 尚未确认 ${s.produk} 的维修报价！\n\n确定仍要将其状态更改为“维修中”吗？`
+  };
+  if (!confirm(pesan[l] || pesan.id)) return;
+}
 
     return _origUbahStatus.apply(this, args);
   };
