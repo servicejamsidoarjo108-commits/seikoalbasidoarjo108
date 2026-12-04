@@ -1165,7 +1165,15 @@
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via cash (remaining: $3)'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via $3 (remaining: $4)'],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, 'Deleted service $1 ($2)'],
+    
+    // Quote Approval & Role Pelanggan
+    [/\(pelanggan\)/gi, '(customer)'],
+    [/Buat estimasi servis\s+(\S+)\s+\((.+?)\)\s+sebesar\s+(Rp\s*[\d.,]+)/gi, 'Created service quote $1 ($2) for $3'],
+    [/Pelanggan menyetujui estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Customer approved quote $1 ($2) $3'],
+    [/Pelanggan menolak estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Customer declined quote $1 ($2) $3'],
     [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Approved quote in-store for $1 ($2) $3'],
+    [/\|\s*Catatan:\s*/gi, '| Note: '],
+    [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, 'Deleted service $1 ($2)'],
   ];
 
   const REGEX_ZH = [
@@ -1188,7 +1196,15 @@
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，现金支付（剩余：$3）'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，支付方式：$3（剩余：$4）'],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, '删除了维修单 $1（$2）'],
+    
+    // Quote Approval & Role Pelanggan
+    [/\(pelanggan\)/gi, '(客户)'],
+    [/Buat estimasi servis\s+(\S+)\s+\((.+?)\)\s+sebesar\s+(Rp\s*[\d.,]+)/gi, '创建维修报价 $1（$2）金额 $3'],
+    [/Pelanggan menyetujui estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '客户同意报价 $1（$2）$3'],
+    [/Pelanggan menolak estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '客户拒绝报价 $1（$2）$3'],
     [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '到店直接确认报价 $1（$2）$3'],
+    [/\|\s*Catatan:\s*/gi, '| 备注：'],
+    [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, '删除了维修单 $1（$2）'],
   ];
 
   function terapkanPatchBahasa() {
