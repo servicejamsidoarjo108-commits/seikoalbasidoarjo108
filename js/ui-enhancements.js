@@ -482,3 +482,15 @@ window.auditSistem = async function () {
   );
 };
 
+  const modulCek = [
+    ['kamus-bahasa.js', typeof I18N_DICT !== 'undefined' && typeof terjemahkanTeks === 'function'],
+    ['ui-enhancements.js', !!window._horoposUiEnhancementsLoaded],
+    ['booking-online.js', !!window._horoposBookingOnlineLoaded],
+    ['foto-servis.js', !!window._horoposFotoServisLoaded],
+    ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded],
+    ['quote-approval.js', !!window._horoposQuoteApprovalLoaded],
+    ['laporan-emkm.js', !!window._horoposLaporanEmkmLoaded],
+    ['auto-translate.js', !!window._horoposAutoTranslateLoaded]
+  ];
+
+
