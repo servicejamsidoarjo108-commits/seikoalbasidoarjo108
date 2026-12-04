@@ -1118,3 +1118,129 @@
     window.flash = wrappedFlash;
   }
 })();
+
+// === PATCH KAMUS TAMBAHAN UI & AUDIT LOG (ID / EN / ZH) ===
+(function () {
+  if (window._i18nExtraPatchInit) return;
+  window._i18nExtraPatchInit = true;
+
+  const EXACT_MAP = [
+    ['No. Faktur / Nota Supplier', 'Supplier Invoice / Receipt No.', '供应商发票/单据号'],
+    ['Lunas (bayar sekarang)', 'Paid (pay now)', '已付清（立即付款）'],
+    ['Hutang (bayar nanti)', 'Credit / Debt (pay later)', '赊账（稍后付款）'],
+    ['Metode bayar', 'Payment Method', '支付方式'],
+    ['+ Tambah Barang', '+ Add Item', '+ 添加商品'],
+    ['Simpan Pembelian', 'Save Purchase', '保存采购单'],
+    ['Biaya Bank (MDR)', 'Bank Fees (MDR)', '银行手续费 (MDR)'],
+    ['Total Biaya Servis', 'Total Service Cost', '维修总费用'],
+    ['TOTAL BAYAR', 'TOTAL DUE', '应付总额'],
+    ['PRODUK', 'PRODUCT', '商品'],
+    ['👤 Kasir', '👤 Cashier', '👤 收银员'],
+    ['Harga Modal', 'Cost Price', '成本价'],
+    ['Harga Jual', 'Selling Price', '售价'],
+    ['Simpan', 'Save', '保存'],
+    ['Barang yang dibeli', 'Purchased Items', '采购商品'],
+    [
+      'Barang yang belum terdaftar harus dibuat dulu di menu Produk / Sparepart / Baterai (stock 0). Stok & harga modal rata-rata diperbarui otomatis.',
+      'Unregistered items must first be created in the Products / Spare Parts / Batteries menu (stock 0). Stock & average cost price are updated automatically.',
+      '未登记的商品需先在商品 / 配件 / 电池菜单中创建（库存为 0）。库存与平均成本价将自动更新。'
+    ]
+  ];
+
+  const REGEX_EN = [
+    [/(Harga)\s*:/gi, 'Price:'],
+    [/—\s*sisa\b/gi, '— remaining'],
+    [/\(pemilik\/admin\/kasir\)\./gi, '(owner/admin/cashier).'],
+    [/Update stok_baterai/gi, 'Updated battery stock'],
+    [/\bModal\s+Rp/gi, 'Cost Rp'],
+    [/Deleted master produk:/gi, 'Deleted master product:'],
+    [/Entry keluar\s*-/gi, 'Cash out -'],
+    [/Entry masuk\s*-/gi, 'Cash in -'],
+    [/\(masuk\s+Rp/gi, '(in Rp'],
+    [/\(keluar\s+Rp/gi, '(out Rp'],
+    [/Ganti Baterai\s*\((\d+)\s*item\)/gi, 'Battery Replacement ($1 item)'],
+    [/DP Servis\s*\((\d+)\s*Jam\)/gi, 'Service Deposit ($1 watch)'],
+    [/Mengubah aturan garansi servis & baterai/gi, 'Updated service & battery warranty rules'],
+    [/Mengubah pengaturan MDR/gi, 'Updated MDR settings'],
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via cash (remaining: $3)'],
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via $3 (remaining: $4)']
+  ];
+
+  const REGEX_ZH = [
+    [/(Harga)\s*:/gi, '单价:'],
+    [/(Subtotal)\s*:/gi, '小计:'],
+    [/—\s*sisa\b/gi, '— 剩余'],
+    [/\(pemilik\/admin\/kasir\)\./gi, '（店主/管理员/收银员）。'],
+    [/Update stok_baterai/gi, '更新电池库存'],
+    [/\bModal\s+Rp/gi, '成本 Rp'],
+    [/Sell\s+Rp/gi, '售价 Rp'],
+    [/Deleted master produk:/gi, '删除主商品：'],
+    [/Entry keluar\s*-/gi, '支出录入 -'],
+    [/Entry masuk\s*-/gi, '收入录入 -'],
+    [/\(masuk\s+Rp/gi, '（收入 Rp'],
+    [/\(keluar\s+Rp/gi, '（支出 Rp'],
+    [/Ganti Baterai\s*\((\d+)\s*item\)/gi, '更换电池（$1 件）'],
+    [/DP Servis\s*\((\d+)\s*Jam\)/gi, '维修定金（$1 块表）'],
+    [/Mengubah aturan garansi servis & baterai/gi, '修改了维修与电池保修规则'],
+    [/Mengubah pengaturan MDR/gi, '修改了手续费 (MDR) 设置'],
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，现金支付（剩余：$3）'],
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，支付方式：$3（剩余：$4）']
+  ];
+
+  function terapkanPatchBahasa() {
+    const rawLang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    const lang = rawLang.startsWith('zh') ? 'zh' : (rawLang.startsWith('en') ? 'en' : 'id');
+    const idx = lang === 'zh' ? 2 : (lang === 'en' ? 1 : 0);
+    const rules = lang === 'zh' ? REGEX_ZH : (lang === 'en' ? REGEX_EN : []);
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      const p = node.parentElement;
+      if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(p.tagName)) continue;
+
+      if (node._i18nBase === undefined) {
+        node._i18nBase = node.nodeValue;
+      }
+
+      if (lang === 'id') {
+        if (node.nodeValue !== node._i18nBase) node.nodeValue = node._i18nBase;
+        continue;
+      }
+
+      const base = node._i18nBase;
+      const trimmed = base.trim();
+      if (!trimmed) continue;
+
+      let out = base;
+      const exact = EXACT_MAP.find(row => row[0] === trimmed);
+      if (exact) {
+        out = base.replace(trimmed, exact[idx]);
+      } else {
+        for (const [rgx, rep] of rules) {
+          if (rgx.test(out)) out = out.replace(rgx, rep);
+        }
+      }
+
+      if (out !== node.nodeValue) node.nodeValue = out;
+    }
+  }
+
+  // Sambungkan ke terapkanBahasa bawaan jika ada
+  if (typeof window.terapkanBahasa === 'function' && !window._terapkanBahasaPatched) {
+    window._terapkanBahasaPatched = true;
+    const _origTB = window.terapkanBahasa;
+    window.terapkanBahasa = function () {
+      const r = _origTB.apply(this, arguments);
+      setTimeout(terapkanPatchBahasa, 50);
+      return r;
+    };
+  }
+
+  setTimeout(terapkanPatchBahasa, 700);
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('button, .nav-item, [id^="btnLang_"]')) {
+      setTimeout(terapkanPatchBahasa, 120);
+    }
+  });
+})();
