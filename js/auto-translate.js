@@ -1244,3 +1244,5 @@
     }
   });
 })();
+
+window._horoposAutoTranslateLoaded = true;
