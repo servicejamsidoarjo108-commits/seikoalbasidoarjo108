@@ -1,1 +1,438 @@
+// === MODUL LAPORAN KEUANGAN SAK EMKM (KHUSUS PEMILIK) ===
+(function () {
+  if (typeof window.hitungLaporanKeuangan !== 'function' || window._emkmHooked) return;
+  window._emkmHooked = true;
 
+  const _prevHitungKeu = window.hitungLaporanKeuangan;
+
+  function langEMKM() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (raw.startsWith('zh')) return 'zh';
+    if (raw.startsWith('en')) return 'en';
+    return 'id';
+  }
+
+  function tEMKM(k) {
+    const L = langEMKM();
+    const D = {
+      id: {
+        btnAset: '🏢 Aset Tetap', btnEkuitas: '💼 Modal & Prive', pphLbl: 'PPh Final UMKM (0,5%)',
+        bebanKomisi: 'Beban Komisi Karyawan', bebanSusut: 'Beban Penyusutan Aset Tetap',
+        bebanPph: 'Beban PPh Final (0,5%)', asetTetap: 'Aset Tetap (Nilai Buku)',
+        dpServis: 'Pendapatan Diterima di Muka (DP Servis)', utangKomisi: 'Utang Komisi Karyawan',
+        rincianEkuitas: 'Modal Disetor: {m} | Prive: -{p} | Saldo Laba: {l}',
+        calkJudul: 'Catatan atas Laporan Keuangan (CaLK — SAK EMKM)',
+        calkEntitas: 'Entitas:',
+        calkIsi: 'Laporan disusun berdasarkan standar <b>SAK EMKM</b>. Persediaan dinilai dengan metode <b>FIFO</b>, dan Aset Tetap disusutkan menggunakan metode <b>Garis Lurus</b>.',
+        calkFooter: 'Aset Tetap Aktif: <b>{n} unit</b> • Metode Persediaan: <b>FIFO</b> • Status Akrual: <b>DP Servis & Utang Komisi Aktif</b>',
+        loadAset: '⏳ Memuat aset tetap...', phAsetNama: 'Nama (mis. Timegrapher)', phAsetHarga: 'Harga Beli (Rp)', phAsetUmur: 'Umur (bln)',
+        btnSimpanAset: '+ Simpan Aset Tetap', kosongAset: 'Belum ada aset tetap.', bln: 'bln', perolehan: 'Perolehan:', susutBln: 'Susut/bln:',
+        loadEk: '⏳ Memuat data ekuitas...', optModalAwal: 'Modal Awal', optSetorModal: 'Setor Modal', optPrive: 'Prive (Tarik Pemilik)',
+        phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.',
+        bebanAudit: 'Beban / (Laba) Selisih Audit Stok',
+      },
+      en: {
+        btnAset: '🏢 Fixed Assets', btnEkuitas: '💼 Capital & Drawings', pphLbl: 'SME Final Tax (0.5%)',
+        bebanKomisi: 'Employee Commission Expense', bebanSusut: 'Fixed Asset Depreciation',
+        bebanPph: 'Final Income Tax (0.5%)', asetTetap: 'Fixed Assets (Book Value)',
+        dpServis: 'Unearned Revenue (Service DP)', utangKomisi: 'Commission Payable',
+        rincianEkuitas: 'Paid-in Capital: {m} | Drawings: -{p} | Retained Earnings: {l}',
+        calkJudul: 'Notes to Financial Statements (SAK EMKM)',
+        calkEntitas: 'Entity:',
+        calkIsi: 'Prepared in accordance with <b>SAK EMKM</b>. Inventory is valued using <b>FIFO</b>, and Fixed Assets are depreciated using the <b>Straight-Line</b> method.',
+        calkFooter: 'Active Fixed Assets: <b>{n} unit(s)</b> • Inventory Method: <b>FIFO</b> • Accrual Status: <b>Service DP & Commission Payable Active</b>',
+        loadAset: '⏳ Loading fixed assets...', phAsetNama: 'Name (e.g. Timegrapher)', phAsetHarga: 'Purchase Price (Rp)', phAsetUmur: 'Useful Life (mos)',
+        btnSimpanAset: '+ Save Fixed Asset', kosongAset: 'No fixed assets yet.', bln: 'mos', perolehan: 'Cost:', susutBln: 'Depr./mo:',
+        loadEk: '⏳ Loading equity data...', optModalAwal: 'Initial Capital', optSetorModal: 'Additional Capital', optPrive: 'Drawings (Owner Withdrawal)',
+        phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.',
+        bebanAudit: 'Stock Audit Variance Expense / (Gain)',
+      },
+      zh: {
+        btnAset: '🏢 固定资产', btnEkuitas: '💼 资本与提款', pphLbl: '小微最终税 (0.5%)',
+        bebanKomisi: '员工提成费用', bebanSusut: '固定资产折旧费',
+        bebanPph: '最终所得税 (0.5%)', asetTetap: '固定资产（账面净值）',
+        dpServis: '预收服务定金', utangKomisi: '应付员工提成',
+        rincianEkuitas: '实收资本: {m} | 业主提款: -{p} | 留存收益: {l}',
+        calkJudul: '财务报表附注 (SAK EMKM)',
+        calkEntitas: '主体：',
+        calkIsi: '本报表依据 <b>SAK EMKM</b> 编制。存货采用 <b>FIFO（先进先出法）</b> 计价，固定资产采用 <b>直线法</b> 计提折旧。',
+        calkFooter: '有效固定资产：<b>{n} 台</b> • 存货计价法：<b>FIFO</b> • 权责发生制：<b>预收定金与应付提成已启用</b>',
+        loadAset: '⏳ 正在加载固定资产...', phAsetNama: '名称（如校表仪）', phAsetHarga: '购置价格 (Rp)', phAsetUmur: '使用年限（月）',
+        btnSimpanAset: '+ 保存固定资产', kosongAset: '暂无固定资产。', bln: '个月', perolehan: '原值：', susutBln: '月折旧：',
+        loadEk: '⏳ 正在加载权益数据...', optModalAwal: '初始资本', optSetorModal: '追加投资', optPrive: '业主提款',
+        phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。',
+        bebanAudit: '库存盘点盈亏差异',
+      }
+    };
+    return (D[L] && D[L][k]) || D.id[k] || k;
+  }
+
+
+  // Helper sisip baris baru tepat di bawah elemen acuan (kompatibel <tr> maupun <div>)
+  function sisipBaris(afterValId, newValId, labelText, color = '') {
+    let valEl = $(newValId);
+    if (valEl) {
+      const lblEl = $(newValId + '_lbl');
+      if (lblEl) lblEl.textContent = labelText;
+      return valEl;
+    }
+    const refVal = $(afterValId);
+    if (!refVal) return null;
+    const refRow = refVal.closest('tr') || refVal.parentElement;
+    if (!refRow || !refRow.parentElement) return null;
+
+    const clone = refRow.cloneNode(true);
+    clone.id = 'row_' + newValId;
+    const cells = clone.children;
+    if (cells.length >= 2) {
+      cells[0].id = newValId + '_lbl';
+      cells[0].textContent = labelText;
+      cells[cells.length - 1].id = newValId;
+      cells[cells.length - 1].textContent = rp(0);
+      if (color) cells[cells.length - 1].style.color = color;
+    }
+    refRow.parentElement.insertBefore(clone, refRow.nextSibling);
+    return $(newValId);
+  }
+
+  function pasangToolbarEMKM() {
+    if (!isPemilik()) return;
+    const info = $('keuPeriodeInfo');
+    if (!info || $('barEMKM')) return;
+
+    const pphOn = localStorage.getItem('horopos_pph_emkm') === '1';
+    const wrap = document.createElement('div');
+    wrap.id = 'barEMKM';
+    wrap.style.cssText = 'margin:8px 0 12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+    wrap.innerHTML = `
+      <button type="button" class="btn-sm" style="background:#0f1f3d;color:#fbbf24;" onclick="togglePanelAsetEMKM()">${tEMKM('btnAset')}</button>
+      <button type="button" class="btn-sm" style="background:#1e3a8a;color:#fff;" onclick="togglePanelEkuitasEMKM()">${tEMKM('btnEkuitas')}</button>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:8px;cursor:pointer;margin:0;">
+        <input type="checkbox" id="chkPphEMKM" ${pphOn ? 'checked' : ''} onchange="localStorage.setItem('horopos_pph_emkm', this.checked?'1':'0'); hitungLaporanKeuangan();">
+        <span>${tEMKM('pphLbl')}</span>
+      </label>
+      <div id="panelEMKM" style="display:none;width:100%;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:4px;"></div>
+    `;
+    info.parentElement.insertBefore(wrap, info.nextSibling);
+  }
+
+  // Hitung penyusutan garis lurus
+  function hitungPenyusutanAset(asetList, refDate) {
+    let susutBulanIni = 0;
+    let totalNilaiBuku = 0;
+    const yRef = refDate.getFullYear(), mRef = refDate.getMonth();
+
+    asetList.filter(a => a.aktif !== false).forEach(a => {
+      const harga = Number(a.harga_perolehan || 0);
+      const sisa = Number(a.nilai_sisa || 0);
+      const umur = Math.max(1, Number(a.umur_bulan || 48));
+      const perBulan = Math.max(0, (harga - sisa) / umur);
+      const tgl = new Date(a.tgl_beli || new Date());
+      const bulanBerjalan = (yRef - tgl.getFullYear()) * 12 + (mRef - tgl.getMonth()) + 1;
+
+      if (bulanBerjalan >= 1 && bulanBerjalan <= umur) {
+        susutBulanIni += perBulan;
+      }
+      const akmBulan = Math.min(umur, Math.max(0, bulanBerjalan));
+      const nilaiBuku = Math.max(sisa, harga - (akmBulan * perBulan));
+      totalNilaiBuku += nilaiBuku;
+    });
+
+    return {
+      susutBulanIni: Math.round(susutBulanIni),
+      totalNilaiBuku: Math.round(totalNilaiBuku)
+    };
+  }
+
+  // Panel CRUD Aset Tetap
+    window.togglePanelAsetEMKM = async function () {
+    const box = $('panelEMKM');
+    if (!box) return;
+    if (box.style.display === 'block' && box.dataset.mode === 'aset') {
+      box.style.display = 'none'; return;
+    }
+    box.dataset.mode = 'aset';
+    box.style.display = 'block';
+    box.innerHTML = `<div style="font-size:12px;color:#64748b;">${tEMKM('loadAset')}</div>`;
+
+    const { data, error } = await supabaseClient.from('aset_tetap').select('*').order('tgl_beli', { ascending: false });
+    if (error) { box.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${esc(error.message)}</div>`; return; }
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:13px;">${tEMKM('btnAset')} (SAK EMKM)</strong>
+        <button type="button" class="btn-sm ghost" onclick="$('panelEMKM').style.display='none'">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px;">
+        <input id="asetNama" placeholder="${tEMKM('phAsetNama')}" style="padding:7px;font-size:12px;">
+        <input id="asetTgl" type="date" value="${new Date().toISOString().slice(0,10)}" style="padding:7px;font-size:12px;">
+        <input id="asetHarga" type="number" placeholder="${tEMKM('phAsetHarga')}" style="padding:7px;font-size:12px;">
+        <input id="asetUmur" type="number" value="48" placeholder="${tEMKM('phAsetUmur')}" style="padding:7px;font-size:12px;">
+      </div>
+      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanAsetEMKM()">${tEMKM('btnSimpanAset')}</button>
+      <div style="max-height:220px;overflow-y:auto;">
+        ${(data || []).length ? data.map(a => `
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
+            <div>
+              <strong>${esc(a.nama)}</strong> <span style="color:#64748b;">(${a.tgl_beli}, ${a.umur_bulan} ${tEMKM('bln')})</span><br>
+              <span>${tEMKM('perolehan')} <b>${rp(a.harga_perolehan)}</b> • ${tEMKM('susutBln')} <b>${rp(Math.round((a.harga_perolehan - (a.nilai_sisa||0)) / Math.max(1,a.umur_bulan)))}</b></span>
+            </div>
+            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusAsetEMKM(${a.id})">✕</button>
+          </div>
+        `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongAset')}</div>`}
+      </div>
+    `;
+  };
+
+  window.simpanAsetEMKM = async function () {
+    const nama = ($('asetNama')?.value || '').trim();
+    const tgl_beli = $('asetTgl')?.value || new Date().toISOString().slice(0,10);
+    const harga_perolehan = Number($('asetHarga')?.value || 0);
+    const umur_bulan = Math.max(1, Number($('asetUmur')?.value || 48));
+    if (!nama || harga_perolehan <= 0) return flash('Isi nama aset dan harga beli.', 'err');
+
+    const { error } = await supabaseClient.from('aset_tetap').insert({ nama, tgl_beli, harga_perolehan, umur_bulan });
+    if (error) return flash(error.message, 'err');
+    flash('Aset tetap disimpan.', 'ok');
+    $('panelEMKM').dataset.mode = '';
+    await togglePanelAsetEMKM();
+    hitungLaporanKeuangan();
+  };
+
+  window.hapusAsetEMKM = async function (id) {
+    if (!confirm('Hapus aset tetap ini?')) return;
+    await supabaseClient.from('aset_tetap').delete().eq('id', id);
+    $('panelEMKM').dataset.mode = '';
+    await togglePanelAsetEMKM();
+    hitungLaporanKeuangan();
+  };
+
+  // Panel CRUD Modal & Prive
+    window.togglePanelEkuitasEMKM = async function () {
+    const box = $('panelEMKM');
+    if (!box) return;
+    if (box.style.display === 'block' && box.dataset.mode === 'ekuitas') {
+      box.style.display = 'none'; return;
+    }
+    box.dataset.mode = 'ekuitas';
+    box.style.display = 'block';
+    box.innerHTML = `<div style="font-size:12px;color:#64748b;">${tEMKM('loadEk')}</div>`;
+
+    const { data, error } = await supabaseClient.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false });
+    if (error) { box.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${esc(error.message)}</div>`; return; }
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:13px;">${tEMKM('btnEkuitas')} (SAK EMKM)</strong>
+        <button type="button" class="btn-sm ghost" onclick="$('panelEMKM').style.display='none'">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px;">
+        <select id="ekJenis" style="padding:7px;font-size:12px;">
+          <option value="modal_awal">${tEMKM('optModalAwal')}</option>
+          <option value="setor_modal">${tEMKM('optSetorModal')}</option>
+          <option value="prive">${tEMKM('optPrive')}</option>
+        </select>
+        <input id="ekTgl" type="date" value="${new Date().toISOString().slice(0,10)}" style="padding:7px;font-size:12px;">
+        <input id="ekNominal" type="number" placeholder="${tEMKM('phNominal')}" style="padding:7px;font-size:12px;">
+        <input id="ekKet" placeholder="${tEMKM('phKet')}" style="padding:7px;font-size:12px;">
+      </div>
+      <button type="button" class="btn-sm ok" style="width:100%;margin-bottom:10px;" onclick="simpanEkuitasEMKM()">${tEMKM('btnSimpanEk')}</button>
+      <div style="max-height:220px;overflow-y:auto;">
+        ${(data || []).length ? data.map(e => `
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
+            <div>
+              <strong>${e.jenis === 'modal_awal' ? tEMKM('optModalAwal') : (e.jenis === 'setor_modal' ? tEMKM('optSetorModal') : tEMKM('optPrive'))}</strong> <span style="color:#64748b;">(${e.tanggal})</span> — <b>${rp(e.nominal)}</b><br>
+              <span style="color:#64748b;">${esc(e.keterangan || '-')}</span>
+            </div>
+            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusEkuitasEMKM(${e.id})">✕</button>
+          </div>
+        `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongEk')}</div>`}
+      </div>
+    `;
+  };
+
+  window.simpanEkuitasEMKM = async function () {
+    const jenis = $('ekJenis')?.value || 'modal_awal';
+    const tanggal = $('ekTgl')?.value || new Date().toISOString().slice(0,10);
+    const nominal = Number($('ekNominal')?.value || 0);
+    const keterangan = ($('ekKet')?.value || '').trim();
+    if (nominal <= 0) return flash('Isi nominal lebih dari 0.', 'err');
+
+    const { error } = await supabaseClient.from('ekuitas_transaksi').insert({ jenis, tanggal, nominal, keterangan });
+    if (error) return flash(error.message, 'err');
+    flash('Transaksi ekuitas disimpan.', 'ok');
+    $('panelEMKM').dataset.mode = '';
+    await togglePanelEkuitasEMKM();
+    hitungLaporanKeuangan();
+  };
+
+  window.hapusEkuitasEMKM = async function (id) {
+    if (!confirm('Hapus catatan ekuitas ini?')) return;
+    await supabaseClient.from('ekuitas_transaksi').delete().eq('id', id);
+    $('panelEMKM').dataset.mode = '';
+    await togglePanelEkuitasEMKM();
+    hitungLaporanKeuangan();
+  };
+
+    function renderCaLK(asetList) {
+    const nrPasiva = $('nr_total_pasiva');
+    if (!nrPasiva) return;
+    const cardRef = nrPasiva.closest('.card') || nrPasiva.parentElement;
+    if (!cardRef || !cardRef.parentElement) return;
+
+    let calk = $('cardCaLK_EMKM');
+    if (!calk) {
+      calk = document.createElement('div');
+      calk.id = 'cardCaLK_EMKM';
+      calk.className = 'card';
+      calk.style.cssText = 'margin-top:12px;background:#f8fafc;border:1px solid #cbd5e1;';
+      cardRef.parentElement.insertBefore(calk, cardRef.nextSibling);
+    }
+
+    const tokoNama = (db.settings && db.settings.nama_toko) || 'HoroPOS Store';
+    const jmlAset = (asetList || []).filter(a => a.aktif !== false).length;
+    calk.innerHTML = `
+      <div style="font-weight:700;font-size:13px;color:#0f1f3d;margin-bottom:6px;">📑 ${tEMKM('calkJudul')}</div>
+      <div style="font-size:12px;color:#334155;line-height:1.5;">
+        <div><b>${tEMKM('calkEntitas')}</b> ${esc(tokoNama)}</div>
+        <div>${tEMKM('calkIsi')}</div>
+        <div style="margin-top:4px;color:#475569;">${tEMKM('calkFooter').replace('{n}', jmlAset)}</div>
+      </div>
+    `;
+  }
+
+  // Hook utama ke hitungLaporanKeuangan
+  window.hitungLaporanKeuangan = function () {
+    _prevHitungKeu();
+    if (!isPemilik() || !supabaseClient) return;
+    pasangToolbarEMKM();
+
+    const bln = $('keuFilterBulan') ? Number($('keuFilterBulan').value) : new Date().getMonth();
+    const thn = $('keuFilterTahun') ? Number($('keuFilterTahun').value) : new Date().getFullYear();
+    const awalBln = new Date(thn, bln, 1).toISOString();
+    const akhirBln = new Date(thn, bln + 1, 1).toISOString();
+    const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
+
+        Promise.all([
+      supabaseClient.from('aset_tetap').select('*').eq('aktif', true),
+      supabaseClient.from('ekuitas_transaksi').select('*'),
+      supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar'),
+      supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0),
+      supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln),
+      supabaseClient.from('audit_barang').select('nilai_selisih').gte('waktu', awalBln).lt('waktu', akhirBln)
+    ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud]) => {
+      const asetList = (!rAset.error && rAset.data) ? rAset.data : [];
+      const ekList = (!rEk.error && rEk.data) ? rEk.data : [];
+      const komList = (!rKom.error && rKom.data) ? rKom.data : [];
+
+      // 1. LABA RUGI SAK EMKM
+      const L = hitungLaporan(bln, thn);
+      let totalHpp = L.totalHpp;
+      if (!rMut.error && Array.isArray(rMut.data) && rMut.data.length > 0) {
+        totalHpp = rMut.data.reduce((s, m) => s + (Number(m.qty || 0) * Number(m.harga_beli || 0)), 0);
+      }
+      const labaKotor = L.totalPendapatan - totalHpp;
+
+      const bebanKomisi = komList
+        .filter(k => k.waktu >= awalBln && k.waktu < akhirBln)
+        .reduce((s, k) => s + Number(k.nominal_komisi || 0), 0);
+
+      const susutPeriode = hitungPenyusutanAset(asetList, new Date(thn, bln, 15)).susutBulanIni;
+      const pphAktif = localStorage.getItem('horopos_pph_emkm') === '1';
+      const bebanPph = pphAktif ? Math.round(L.totalPendapatan * 0.005) : 0;
+
+      const auditList = (!rAud.error && rAud.data) ? rAud.data : [];
+      // nilai_selisih minus (kurang) = beban positif; nilai_selisih plus (lebih) = pengurang beban (laba)
+      const bebanAudit = -auditList.reduce((s, a) => s + Number(a.nilai_selisih || 0), 0);
+
+      sisipBaris('lr_beban_lain', 'lr_beban_komisi', tEMKM('bebanKomisi'));
+      sisipBaris('lr_beban_komisi', 'lr_beban_penyusutan', tEMKM('bebanSusut'));
+      sisipBaris('lr_beban_penyusutan', 'lr_beban_audit', tEMKM('bebanAudit'));
+      sisipBaris('lr_beban_audit', 'lr_beban_pph', tEMKM('bebanPph'));
+
+      set('lr_beban_komisi', bebanKomisi);
+      set('lr_beban_penyusutan', susutPeriode);
+      set('lr_beban_audit', bebanAudit);
+      set('lr_beban_pph', bebanPph);
+      if ($('row_lr_beban_pph')) $('row_lr_beban_pph').style.display = pphAktif ? '' : 'none';
+
+      const totalBebanEMKM = L.totalBeban + bebanKomisi + susutPeriode + bebanAudit + bebanPph;
+      const labaBersihEMKM = labaKotor - totalBebanEMKM;
+      set('lr_total_beban', totalBebanEMKM);
+      set('lr_laba_bersih', labaBersihEMKM);
+
+      // 2. NERACA SAK EMKM (Posisi Saat Ini)
+      const net = f => db.kas.filter(f).reduce((s, k) => s + (k.jenis === 'masuk' ? k.nominal : -k.nominal), 0);
+      const kasTunai = net(k => k.metode === 'tunai');
+      const saldoBank = db.bank.reduce((s, b) => s + saldoBankSistem(b), 0) + net(k => k.metode !== 'tunai' && !k.bank_id);
+      const piutang = db.servis.filter(s => !s.paid && s.sisa > 0).reduce((s, t) => s + t.sisa, 0);
+
+      let persediaan = 0;
+      if (!rBatch.error && Array.isArray(rBatch.data) && rBatch.data.length > 0) {
+        persediaan = rBatch.data.reduce((s, b) => s + (Number(b.qty_sisa || 0) * Number(b.harga_beli || 0)), 0);
+      } else {
+        db.produk.forEach(p => persediaan += p.stok * (p.harga_beli || 0));
+        db.sparePart.forEach(sp => persediaan += sp.stok * (sp.harga_beli || 0));
+        db.stokBaterai.forEach(sb => persediaan += sb.stok * (sb.harga_beli || 0));
+      }
+
+      const nilaiBukuAset = hitungPenyusutanAset(asetList, new Date()).totalNilaiBuku;
+      sisipBaris('nr_persediaan', 'nr_aset_tetap', tEMKM('asetTetap'));
+      set('nr_aset_tetap', nilaiBukuAset);
+
+      const totalAset = kasTunai + saldoBank + piutang + persediaan + nilaiBukuAset;
+
+      // Kewajiban: Hutang Supplier + DP Servis Belum Selesai + Utang Komisi Belum Dibayar
+      const hutangSup = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
+      const dpServisAktif = (db.servis || [])
+        .filter(s => !['selesai', 'diambil'].includes(String(s.status || '').toLowerCase()) && Number(s.dp || 0) > 0)
+        .reduce((s, t) => s + Number(t.dp || 0), 0);
+      const utangKomisi = komList
+        .filter(k => !k.sudah_dibayar)
+        .reduce((s, k) => s + Number(k.nominal_komisi || 0), 0);
+
+      sisipBaris('nr_hutang', 'nr_dp_servis', tEMKM('dpServis'));
+      sisipBaris('nr_dp_servis', 'nr_utang_komisi', tEMKM('utangKomisi'));
+      set('nr_dp_servis', dpServisAktif);
+      set('nr_utang_komisi', utangKomisi);
+
+      const totalKewajiban = hutangSup + dpServisAktif + utangKomisi;
+      const totalEkuitas = totalAset - totalKewajiban;
+
+      set('nr_persediaan', persediaan);
+      set('nr_total_aset', totalAset);
+      set('nr_total_kewajiban', totalKewajiban);
+      set('nr_ekuitas', totalEkuitas);
+      set('nr_total_pasiva', totalKewajiban + totalEkuitas);
+
+      // Rincian Ekuitas (Modal Disetor, Prive, Saldo Laba)
+      const modalDisetor = ekList.filter(e => e.jenis !== 'prive').reduce((s, e) => s + Number(e.nominal || 0), 0);
+      const totalPrive = ekList.filter(e => e.jenis === 'prive').reduce((s, e) => s + Number(e.nominal || 0), 0);
+      const saldoLaba = totalEkuitas - modalDisetor + totalPrive;
+
+      let noteEk = $('nr_ekuitas_detail');
+      if (!noteEk && $('nr_ekuitas')) {
+        noteEk = document.createElement('div');
+        noteEk.id = 'nr_ekuitas_detail';
+        noteEk.style.cssText = 'font-size:11px;color:#475569;margin-top:4px;padding:4px 8px;background:#f1f5f9;border-radius:6px;';
+        const rowEk = $('nr_ekuitas').closest('tr') || $('nr_ekuitas').parentElement;
+        if (rowEk && rowEk.parentElement) {
+          const wrapRow = rowEk.tagName === 'TR' ? document.createElement('tr') : noteEk;
+          if (rowEk.tagName === 'TR') {
+            wrapRow.innerHTML = `<td colspan="2" style="padding:2px 0;"></td>`;
+            wrapRow.firstChild.appendChild(noteEk);
+          }
+          rowEk.parentElement.insertBefore(wrapRow, rowEk.nextSibling);
+        }
+      }
+      if (noteEk) {
+        noteEk.textContent = tEMKM('rincianEkuitas')
+          .replace('{m}', rp(modalDisetor))
+          .replace('{p}', rp(totalPrive))
+          .replace('{l}', rp(saldoLaba));
+      }
+
+      renderCaLK(asetList);
+    }).catch(err => console.warn('SAK EMKM fallback:', err.message));
+  };
+})();
