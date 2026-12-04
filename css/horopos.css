@@ -1031,3 +1031,8 @@ body.font-xl .pos-prod-btn { font-size: 14.5px; padding: 10px 8px; }
   body.font-xl .sticky-bottom-bar { flex-direction: column; align-items: stretch; text-align: center; }
   body.font-xl .sticky-bottom-bar .btn-simpan { width: 100%; }
 }
+/* Sembunyikan tombol Main Menu otomatis saat sedang di halaman Home */
+#home.active + #msg + div,
+#home.active ~ div:has(button[onclick*="bukaMenu('home')"]) {
+  display: none !important;
+}
