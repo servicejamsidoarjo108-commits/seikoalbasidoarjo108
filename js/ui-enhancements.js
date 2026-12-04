@@ -362,6 +362,7 @@
       }
       return _origAdd.apply(this, arguments);
     };
+  }
 
   pasangHookAddBaterai();
   setInterval(() => {
