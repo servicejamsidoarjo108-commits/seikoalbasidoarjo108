@@ -1174,6 +1174,19 @@
     [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Approved quote in-store for $1 ($2) $3'],
     [/\|\s*Catatan:\s*/gi, '| Note: '],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, 'Deleted service $1 ($2)'],
+     // Setting & Aturan Toko (Tambahan)
+    [/Mengubah aturan diskon/gi, 'Updated discount rules'],
+    [/Mengubah pengaturan MDR/gi, 'Updated MDR settings'],
+    [/Mengubah aturan garansi/gi, 'Updated warranty rules'],
+    [/Mengubah syarat\s*(&|dan)\s*ketentuan/gi, 'Updated terms & conditions'],
+    [/Mengubah pengaturan WhatsApp/gi, 'Updated WhatsApp settings'],
+    [/Mengubah pengaturan Telegram/gi, 'Updated Telegram settings'],
+    [/Mengubah pengaturan nota/gi, 'Updated receipt settings'],
+    [/Mengubah pengaturan poin/gi, 'Updated loyalty point rules'],
+    [/Menghapus log audit/gi, 'Cleared audit trail logs'],
+    [/\bSetor Tunai:/gi, 'Cash Deposit:'],
+    [/\bTarik Tunai:/gi, 'Cash Withdrawal:'],
+    [/\bRekonsiliasi:/gi, 'Reconciliation:'],
   ];
 
   const REGEX_ZH = [
@@ -1205,6 +1218,19 @@
     [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '到店直接确认报价 $1（$2）$3'],
     [/\|\s*Catatan:\s*/gi, '| 备注：'],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, '删除了维修单 $1（$2）'],
+      // Setting & Aturan Toko (Tambahan)
+    [/Mengubah aturan diskon/gi, '修改了折扣规则'],
+    [/Mengubah pengaturan MDR/gi, '修改了刷卡手续费 (MDR) 设置'],
+    [/Mengubah aturan garansi/gi, '修改了保修规则'],
+    [/Mengubah syarat\s*(&|dan)\s*ketentuan/gi, '修改了条款与条件'],
+    [/Mengubah pengaturan WhatsApp/gi, '修改了 WhatsApp 设置'],
+    [/Mengubah pengaturan Telegram/gi, '修改了 Telegram 设置'],
+    [/Mengubah pengaturan nota/gi, '修改了小票/收据设置'],
+    [/Mengubah pengaturan poin/gi, '修改了积分规则'],
+    [/Menghapus log audit/gi, '清空了审计日志'],
+    [/\bSetor Tunai:/gi, '现金存入：'],
+    [/\bTarik Tunai:/gi, '现金提取：'],  
+    [/\bRekonsiliasi:/gi, '银行对账：'],
   ];
 
   function terapkanPatchBahasa() {
