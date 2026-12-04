@@ -491,25 +491,55 @@ function applyRoleUI() {
 // butuh hak admin/pemilik lewat sesi login admin yang sesungguhnya (bukan sekadar
 // menandai boolean di browser). Ini penting karena RPC di server memeriksa role dari
 // JWT pemanggil -- menyetujui secara lokal tidak akan mengubah apa pun di server.
+function _otoLang() {
+  const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  return raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
+}
+
+function _otoTerjemahAlasan(alasan) {
+  const l = _otoLang();
+  let t = String(alasan || '');
+  if (l === 'id') return t;
+  const map = l === 'zh' ? [
+    [/Diskon\s+Rp\s*([\d.,]+)\s+melebihi batas kasir\s*\(maks\s+Rp\s*([\d.,]+)\)/i, '折扣 Rp $1 超出收银员权限（最高 Rp $2）'],
+    [/Diskon\s+([\d.,]+)\s*%\s+melebihi batas kasir\s*\(maks\s+([\d.,]+)\s*%\)/i, '折扣 $1% 超出收银员权限（最高 $2%）'],
+    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan Admin\/Pemilik/i, '单据 $1 的商品保修已过期，需要管理员/店主授权'],
+    [/Klaim\/diskon harga baterai harus diproses oleh Admin atau Pemilik/i, '电池保修/折扣需由管理员或店主授权处理']
+  ] : [
+    [/Diskon\s+Rp\s*([\d.,]+)\s+melebihi batas kasir\s*\(maks\s+Rp\s*([\d.,]+)\)/i, 'Discount Rp $1 exceeds cashier limit (max Rp $2)'],
+    [/Diskon\s+([\d.,]+)\s*%\s+melebihi batas kasir\s*\(maks\s+([\d.,]+)\s*%\)/i, 'Discount $1% exceeds cashier limit (max $2%)'],
+    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan Admin\/Pemilik/i, 'Product warranty on receipt $1 has expired, Admin/Owner approval required'],
+    [/Klaim\/diskon harga baterai harus diproses oleh Admin atau Pemilik/i, 'Battery warranty/discount must be approved by Admin or Owner']
+  ];
+  map.forEach(([rgx, rep]) => { t = t.replace(rgx, rep); });
+  return t;
+}
+
 function mintaOtorisasiModal(alasan) {
   return new Promise(resolve => {
     let ov = $('modalOtorisasi');
     if (ov) ov.remove();
+    const l = _otoLang();
+    const txt = {
+      id: { title: '🔒 OTORISASI ADMIN / PEMILIK', user: 'Username', userPh: 'admin / pemilik', pass: 'Password (tersembunyi)', batal: 'Batal', ok: 'Verifikasi' },
+      en: { title: '🔒 ADMIN / OWNER AUTHORIZATION', user: 'Username', userPh: 'admin / owner', pass: 'Password (hidden)', batal: 'Cancel', ok: 'Verify' },
+      zh: { title: '🔒 管理员 / 店主授权', user: '用户名', userPh: '管理员 / 店主', pass: '密码（已隐藏）', batal: '取消', ok: '验证' }
+    }[l];
     ov = document.createElement('div');
     ov.id = 'modalOtorisasi';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:9800;display:flex;align-items:center;justify-content:center;padding:16px;';
     const gaya = 'width:100%;box-sizing:border-box;padding:10px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc;font-size:14px;margin-bottom:10px;';
     ov.innerHTML = `
       <div style="background:#1e293b;color:#f8fafc;border:1px solid #fbbf24;border-radius:12px;max-width:380px;width:100%;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.6);">
-        <h3 style="margin:0 0 6px;color:#fbbf24;font-size:14px;">🔒 OTORISASI ADMIN / PEMILIK</h3>
-        <div style="font-size:12px;color:#cbd5e1;margin-bottom:12px;line-height:1.4;">${esc(alasan)}</div>
-        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">Username</label>
-        <input id="otoUser" placeholder="admin / pemilik" autocomplete="off" autocapitalize="none" style="${gaya}">
-        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">Password (tersembunyi)</label>
+        <h3 style="margin:0 0 6px;color:#fbbf24;font-size:14px;">${txt.title}</h3>
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:12px;line-height:1.4;">${esc(_otoTerjemahAlasan(alasan))}</div>
+        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">${txt.user}</label>
+        <input id="otoUser" placeholder="${txt.userPh}" autocomplete="off" autocapitalize="none" style="${gaya}">
+        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">${txt.pass}</label>
         <input id="otoPass" type="password" placeholder="••••••••" autocomplete="new-password" style="${gaya}">
         <div style="display:flex;gap:8px;margin-top:6px;">
-          <button id="otoBatal" style="flex:1;padding:10px;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-weight:700;cursor:pointer;">Batal</button>
-          <button id="otoOk" style="flex:1;padding:10px;border:none;border-radius:8px;background:#fbbf24;color:#0f172a;font-weight:700;cursor:pointer;">Verifikasi</button>
+          <button id="otoBatal" style="flex:1;padding:10px;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-weight:700;cursor:pointer;">${txt.batal}</button>
+          <button id="otoOk" style="flex:1;padding:10px;border:none;border-radius:8px;background:#fbbf24;color:#0f172a;font-weight:700;cursor:pointer;">${txt.ok}</button>
         </div>
       </div>`;
     document.body.appendChild(ov);
@@ -528,20 +558,27 @@ function mintaOtorisasiModal(alasan) {
 }
 
 async function panggilRpcDenganOtorisasi(alasan, rpcName, args) {
+  const l = _otoLang();
+  const msg = {
+    id: { batal: 'Dibatalkan', noLib: 'Library Supabase tidak ditemukan', failLogin: 'Login otorisasi gagal: ', wrongStore: 'Akun otorisasi bukan dari toko ini', notAdmin: ' bukan Admin/Pemilik' },
+    en: { batal: 'Cancelled', noLib: 'Supabase library not found', failLogin: 'Authorization login failed: ', wrongStore: 'Authorization account does not belong to this store', notAdmin: ' is not an Admin/Owner' },
+    zh: { batal: '已取消', noLib: '未找到 Supabase 库', failLogin: '授权登录失败：', wrongStore: '该授权账号不属于本店', notAdmin: ' 不是管理员/店主' }
+  }[l];
+
   const kred = await mintaOtorisasiModal(alasan);
-  if (!kred) return { data: null, error: { message: 'Dibatalkan' } };
+  if (!kred) return { data: null, error: { message: msg.batal } };
   const { u, p } = kred;
 
   const lib = window.supabase;
-  if (!lib || !lib.createClient) return { data: null, error: { message: 'Library Supabase tidak ditemukan' } };
+  if (!lib || !lib.createClient) return { data: null, error: { message: msg.noLib } };
   const tmp = lib.createClient(supabaseClient.supabaseUrl, supabaseClient.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   try {
     const { data: sesi, error: loginErr } = await tmp.auth.signInWithPassword({ email: emailDariInput(u), password: p });
-    if (loginErr) return { data: null, error: { message: 'Login otorisasi gagal: ' + loginErr.message } };
+    if (loginErr) return { data: null, error: { message: msg.failLogin + loginErr.message } };
     const { data: profOto } = await tmp.from('profil_user').select('role, toko_id').eq('user_id', sesi.user.id).maybeSingle();
     const role = profOto?.role || tentukanRole(sesi.user, u);
-    if (profOto && currentTenant.toko_id && profOto.toko_id !== currentTenant.toko_id) return { data: null, error: { message: 'Akun otorisasi bukan dari toko ini' } };
-    if (role !== 'admin' && role !== 'pemilik') return { data: null, error: { message: u + ' bukan Admin/Pemilik' } };
+    if (profOto && currentTenant.toko_id && profOto.toko_id !== currentTenant.toko_id) return { data: null, error: { message: msg.wrongStore } };
+    if (role !== 'admin' && role !== 'pemilik') return { data: null, error: { message: u + msg.notAdmin } };
 
     const hasil = await tmp.rpc(rpcName, args);
     await catatLog('OTORISASI', `${alasan} - diproses oleh ${u}`);
@@ -550,9 +587,6 @@ async function panggilRpcDenganOtorisasi(alasan, rpcName, args) {
     try { await tmp.auth.signOut({ scope: 'local' }); } catch (_) { }
   }
 }
-
-
-
 
 // Mengisi field harga_beli pada db.produk/db.sparePart/db.stokBaterai dari tabel
 // modal_barang, HANYA untuk admin/pemilik (get_modal_batch menolak role lain).
