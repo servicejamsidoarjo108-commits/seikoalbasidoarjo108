@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seiko-alba-v2';
+const CACHE_NAME = 'horopos-v3';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
