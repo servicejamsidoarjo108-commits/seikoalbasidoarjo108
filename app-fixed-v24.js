@@ -6734,15 +6734,28 @@ async function simpanAksesMenu() {
         if (q && !t.includes(q)) return false;
         if (activeBrand !== 'ALL' && !t.includes(activeBrand.toLowerCase())) return false;
         return true;
-      });
+      });  
       gridEl.innerHTML = filtered.length
         ? filtered.map(o => {
-            const parts = o.text.split(/[-—|]/);
-            const name = (parts[0] || o.text).trim();
+            // Hanya potong pemisah antar-kolom (yang diapit spasi), bukan tanda "-" di kode seri jam
+            const parts = o.text.split(/\s+[—|]\s+|\s+-\s+/);
+            let rawName = (parts[0] || o.text).trim();
             const sub = parts.slice(1).join(' • ').trim();
+
+            // Pisahkan label (stock 1) / (stok 1) jadi badge rapi
+            let stockBadge = '';
+            const mStock = rawName.match(/\(([^)]*(?:stok|stock|库存)[^)]*)\)/i);
+            if (mStock) {
+              stockBadge = mStock[1].trim();
+              rawName = rawName.replace(mStock[0], '').trim();
+            }
+
             return `<button type="button" class="hp-pcard" data-val="${o.value.replace(/"/g, '&quot;')}">
-              <div class="hp-pcard-name">${name}</div>
-              ${sub ? `<div class="hp-pcard-sub">${sub}</div>` : ''}
+              <div class="hp-pcard-name">${rawName}</div>
+              <div class="hp-pcard-foot">
+                ${sub ? `<span class="hp-pcard-sub">${sub}</span>` : '<span></span>'}
+                ${stockBadge ? `<span class="hp-pcard-stock">${stockBadge}</span>` : ''}
+              </div>
             </button>`;
           }).join('')
         : '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#64748b;">Tidak ada item cocok</div>';
