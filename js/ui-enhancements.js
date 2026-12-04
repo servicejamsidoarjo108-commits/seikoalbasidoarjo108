@@ -372,3 +372,112 @@
   }, 1500);
 })();
 
+// === AUDIT SISTEM V2 (3 BAHASA + CEK MODUL JS & TABEL FIFO/EMKM) ===
+window.auditSistem = async function () {
+  const rawLang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  const lang = rawLang.startsWith('zh') ? 'zh' : (rawLang.startsWith('en') ? 'en' : 'id');
+
+  const T = {
+    id: {
+      judul: '=== AUDIT SISTEM HOROPOS ===',
+      modul: 'Modul JS hilang',
+      fungsi: 'Fungsi inti hilang',
+      html: 'Elemen HTML hilang',
+      tabel: 'Tabel Supabase error',
+      ok: '✅ Semua sistem berjalan normal!',
+      detail: 'Buka Console (F12) untuk detail.',
+      gagal: 'Gagal akses'
+    },
+    en: {
+      judul: '=== HOROPOS SYSTEM AUDIT ===',
+      modul: 'Missing JS modules',
+      fungsi: 'Missing core functions',
+      html: 'Missing HTML elements',
+      tabel: 'Supabase table errors',
+      ok: '✅ All systems are healthy!',
+      detail: 'Open Console (F12) for details.',
+      gagal: 'Access failed'
+    },
+    zh: {
+      judul: '=== HOROPOS 系统自检 ===',
+      modul: '缺失的 JS 模块',
+      fungsi: '缺失的核心函数',
+      html: '缺失的 HTML 元素',
+      tabel: 'Supabase 数据表错误',
+      ok: '✅ 所有系统运行正常！',
+      detail: '请打开控制台 (F12) 查看详情。',
+      gagal: '访问失败'
+    }
+  }[lang];
+
+  const laporan = { modulHilang: [], fungsiHilang: [], htmlHilang: [], tabelError: [] };
+
+  // 1. Cek Modul JS Eksternal
+  const modulCek = [
+    ['kamus-bahasa.js', typeof I18N_DICT !== 'undefined' && typeof terjemahkanTeks === 'function'],
+    ['ui-enhancements.js', !!window._horoposUiEnhancementsLoaded],
+    ['booking-online.js', !!window._horoposBookingOnlineLoaded],
+    ['foto-servis.js', !!window._horoposFotoServisLoaded],
+    ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded]
+  ];
+  modulCek.forEach(([nama, aktif]) => { if (!aktif) laporan.modulHilang.push(nama); });
+
+  // 2. Cek Fungsi Inti
+  const fungsiWajib = [
+    'login', 'logout', 'bukaMenu', 'render', 'prosesBayar',
+    'simpanSemuaServis', 'simpanBaterai', 'simpanProduk',
+    'hitungLaporanKeuangan', 'terapkanBahasa', 'simpanAuditGlobal'
+  ];
+  fungsiWajib.forEach(fn => { if (typeof window[fn] !== 'function') laporan.fungsiHilang.push(fn); });
+
+  // 3. Cek Elemen HTML Inti
+  const htmlWajib = [
+    'msg', 'selProduk', 'cartList', 'sNama', 'bTipeSel', 'listStokBaterai',
+    'listBaterai', 'bCari', 'sbTipe', 'sbStok', 'pNama', 'pMerek', 'pHBeli',
+    'pHJual', 'pStok', 'listProduk', 'spNama', 'listSparePart', 'supNama',
+    'listSupplier', 'listHutang', 'kasTunai', 'kasNonTunai', 'kasTotal',
+    'listKas', 'listBank', 'kasNominal', 'kasKet', 'listPelanggan',
+    'cariPelanggan', 'lapOmzet', 'lapServis', 'lapBat', 'lapLabaKotor',
+    'lr_laba_bersih', 'lr_total_pendapatan', 'nr_total_aset', 'ak_arus_bersih',
+    'tkNama', 'tkTelp', 'setMdrCcBca', 'setMdrDcBca', 'listAuditLog',
+    'listAuditGlobal', 'listLaporanAuditRingkas', 'auditCatatanMassal'
+  ];
+  htmlWajib.forEach(id => { if (!document.getElementById(id)) laporan.htmlHilang.push(id); });
+
+  // 4. Cek Tabel Supabase (Umum + Khusus Pemilik)
+  const tabelWajib = [
+    'settings', 'produk', 'sparepart', 'stok_baterai', 'jual', 'jual_items',
+    'servis', 'servis_parts', 'servis_baterai', 'baterai', 'kas', 'pelanggan',
+    'bank', 'supplier', 'pembelian', 'audit_barang', 'audit_log', 'booking_online'
+  ];
+  if (typeof isPemilik === 'function' && isPemilik()) {
+    tabelWajib.push('modal_barang', 'stok_batch', 'stok_batch_mutasi', 'aset_tetap', 'ekuitas_transaksi');
+  }
+
+  for (const tabel of tabelWajib) {
+    try {
+      const { error } = await supabaseClient.from(tabel).select('*', { head: true, count: 'exact' }).limit(1);
+      if (error) laporan.tabelError.push(`${tabel}: ${error.message}`);
+    } catch (_) {
+      laporan.tabelError.push(`${tabel}: ${T.gagal}`);
+    }
+  }
+
+  console.log(T.judul, laporan);
+
+  const totalMasalah =
+    laporan.modulHilang.length +
+    laporan.fungsiHilang.length +
+    laporan.htmlHilang.length +
+    laporan.tabelError.length;
+
+  alert(
+    `${T.judul}\n\n` +
+    `${T.modul}: ${laporan.modulHilang.length}\n` +
+    `${T.fungsi}: ${laporan.fungsiHilang.length}\n` +
+    `${T.html}: ${laporan.htmlHilang.length}\n` +
+    `${T.tabel}: ${laporan.tabelError.length}\n\n` +
+    (totalMasalah === 0 ? T.ok : T.detail)
+  );
+};
+
