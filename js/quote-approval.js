@@ -464,12 +464,19 @@ function pasangUploadProdukStabil() {
 window._horoposQuoteApprovalLoaded = true;
 
 // =========================================================
-// NOTIFIKASI REAL-TIME: SERVICE QUOTE APPROVAL (FIX)
+// NOTIFIKASI QUOTE APPROVAL (REALTIME + AUTO-CEK SAAT BALIK TAB)
 // =========================================================
 (function initQuoteApprovalRealtime() {
   if (window._quoteRealtimeInit) return;
   window._quoteRealtimeInit = true;
-  const sudahNotif = new Set();
+
+  const LS_KEY = 'horopos_quote_seen_v1';
+  const getSeen = () => {
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (_) { return {}; }
+  };
+  const setSeen = (obj) => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(obj)); } catch (_) {}
+  };
 
   function tampilkanPopupQuote(data) {
     const st = String(data.quote_status || '').toLowerCase();
@@ -513,34 +520,46 @@ window._horoposQuoteApprovalLoaded = true;
     container.appendChild(toast);
   }
 
-  let coba = 0;
-  const timer = setInterval(() => {
-    coba++;
-    if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.channel === 'function') {
-      clearInterval(timer);
-      supabaseClient
-        .channel('horopos-quote-notif')
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'servis' },
-          (payload) => {
-            const baru = payload.new || {};
-            const stBaru = String(baru.quote_status || '').toLowerCase();
-            if (!['disetujui', 'ditolak', 'approved', 'declined'].includes(stBaru)) return;
+  async function cekPerubahanQuote() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    const { data, error } = await supabaseClient
+      .from('servis')
+      .select('id, customer, produk, quote_status, quote_respon_catatan, quote_responded_at')
+      .in('quote_status', ['disetujui', 'ditolak'])
+      .order('quote_responded_at', { ascending: false })
+      .limit(10);
 
-            const kunci = `${baru.id}_${stBaru}_${baru.quote_responded_at || ''}`;
-            if (sudahNotif.has(kunci)) return;
-            sudahNotif.add(kunci);
+    if (error || !Array.isArray(data)) return;
 
-            tampilkanPopupQuote(baru);
-            if (typeof window.refreshQuotePanel === 'function') {
-              window.refreshQuotePanel(true);
-            }
-          }
-        )
-        .subscribe();
-    } else if (coba > 30) {
-      clearInterval(timer);
+    const seen = getSeen();
+    let adaBaru = false;
+    const sekarang = Date.now();
+
+    data.forEach((row) => {
+      const kunci = `${row.quote_status}_${row.quote_responded_at || ''}`;
+      if (seen[row.id] !== kunci) {
+        seen[row.id] = kunci;
+        // Tampilkan popup hanya jika keputusan terjadi dalam 30 menit terakhir
+        const waktuRespon = new Date(row.quote_responded_at || 0).getTime();
+        if (!waktuRespon || (sekarang - waktuRespon) < 30 * 60 * 1000) {
+          tampilkanPopupQuote(row);
+          adaBaru = true;
+        }
+      }
+    });
+
+    setSeen(seen);
+    if (adaBaru && typeof window.refreshQuotePanel === 'function') {
+      window.refreshQuotePanel(true);
     }
-  }, 500);
+  }
+
+  // Jalankan saat balik ke tab HoroPOS + cek berkala tiap 15 detik
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') cekPerubahanQuote();
+  });
+  setTimeout(cekPerubahanQuote, 2500);
+  setInterval(() => {
+    if (document.visibilityState === 'visible') cekPerubahanQuote();
+  }, 15000);
 })();
