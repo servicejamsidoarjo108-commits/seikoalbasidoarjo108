@@ -1429,7 +1429,6 @@ async function simpanSemuaServis() {
     if (error) throw error;
     await simpanFotoKondisiPascaRpc(data, cartServisGabungan);
 
-    await catatLog('SERVIS_GABUNGAN', `Menyimpan ${items.length} servis untuk ${items[0].customer}`);
     flash('Semua servis berhasil disimpan!');
     const hasilCetak = data.items.map((h, i) => ({ ...items[i], srvId: h.id, dpAlokasi: h.dp, sisaAlokasi: h.sisa, biayaPelanggan: h.biaya_pelanggan }));
     try { cetakNotaGabunganServisByData(hasilCetak, data.group_id, dpGroup); } catch (e) { console.error(e); flash('Servis tersimpan, tetapi nota gagal dicetak: ' + e.message, 'err'); }
