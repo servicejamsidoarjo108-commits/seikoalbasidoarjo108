@@ -392,7 +392,10 @@ function pasangUploadProdukStabil() {
       errTimeout: 'Koneksi timeout (>20 detik)',
       autoQuoteOk: n => `✅ ${n} Quote Approval otomatis dibuat!`,
       waSent: '📩 Link Quote otomatis terkirim ke WA pelanggan',
-      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan cek foto kondisi & klik *Setujui* atau *Tolak* di link resmi berikut:\n{link}\n\nTerima kasih.'
+      waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan cek foto kondisi & klik *Setujui* atau *Tolak* di link resmi berikut:\n{link}\n\nTerima kasih.',
+      accToko: '✅ ACC di Toko',
+      konfirmAccToko: 'Setujui estimasi ini secara langsung di toko?\n\nStatus servis akan masuk "Diproses" dan WA link lacak otomatis dikirim ke pelanggan.',
+      accTokoOk: 'Estimasi di-ACC di toko! Servis diproses & WA lacak dikirim.',
     },
     en: {
       chkLabel: '⚡ Auto-generate & send Quote Approval link via WA after saving service',
@@ -406,7 +409,10 @@ function pasangUploadProdukStabil() {
       errTimeout: 'Connection timed out (>20s)',
       autoQuoteOk: n => `✅ ${n} Quote Approval(s) auto-created!`,
       waSent: '📩 Quote link automatically sent to customer WA',
-      waMsg: 'Hello {nama},\n\nHere is the service estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the condition photos and tap *Approve* or *Decline* here:\n{link}\n\nThank you.'
+      waMsg: 'Hello {nama},\n\nHere is the service estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the condition photos and tap *Approve* or *Decline* here:\n{link}\n\nThank you.',
+      accToko: '✅ Approve In-Store',
+      konfirmAccToko: 'Approve this quote directly in-store?\n\nService will move to "In Progress" and tracking WA will be sent to the customer.',
+      accTokoOk: 'Quote approved in-store! Service in progress & tracking WA sent.',
     },
     zh: {
       chkLabel: '⚡ 保存维修单后自动生成报价确认链接并发送至 WhatsApp',
@@ -420,7 +426,10 @@ function pasangUploadProdukStabil() {
       errTimeout: '连接超时（>20秒）',
       autoQuoteOk: n => `✅ 已自动生成 ${n} 份报价确认单！`,
       waSent: '📩 报价链接已自动发送至客户 WhatsApp',
-      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。'
+      waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。',
+      accToko: '✅ 到店直接确认',
+      konfirmAccToko: '确认客户已在店内同意此报价？\n\n工单将进入“维修中”，并自动向客户发送进度查询 WhatsApp。',
+      accTokoOk: '已到店确认！工单进入维修中，已发送进度通知。',
     }
   };
 // ============================================================
