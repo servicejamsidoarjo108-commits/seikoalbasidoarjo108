@@ -1163,7 +1163,8 @@
     [/Mengubah aturan garansi servis & baterai/gi, 'Updated service & battery warranty rules'],
     [/Mengubah pengaturan MDR/gi, 'Updated MDR settings'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via cash (remaining: $3)'],
-    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via $3 (remaining: $4)']
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via $3 (remaining: $4)'],
+    [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, 'Deleted service $1 ($2)'],
   ];
 
   const REGEX_ZH = [
@@ -1184,7 +1185,8 @@
     [/Mengubah aturan garansi servis & baterai/gi, '修改了维修与电池保修规则'],
     [/Mengubah pengaturan MDR/gi, '修改了手续费 (MDR) 设置'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，现金支付（剩余：$3）'],
-    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，支付方式：$3（剩余：$4）']
+    [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，支付方式：$3（剩余：$4）'],
+    [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, '删除了维修单 $1（$2）'],
   ];
 
   function terapkanPatchBahasa() {
