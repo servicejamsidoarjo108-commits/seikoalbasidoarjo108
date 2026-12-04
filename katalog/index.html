@@ -387,5 +387,74 @@
     document.getElementById('sortHarga').addEventListener('change', renderGrid);
     muatKatalog();
   </script>
+  <!-- BADGE KELAP-KELIP DI SEBELAH TOMBOL BOOKING SERVIS -->
+<style>
+  .booking-wrap-flash {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .booking-flash-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fbbf24;
+    color: #0f1f3d;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+    text-decoration: none;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+    animation: kelapKelipBooking 1.3s ease-in-out infinite;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  @keyframes kelapKelipBooking {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.96);
+      box-shadow: 0 0 3px rgba(251, 191, 36, 0.25);
+    }
+  }
+  @media (max-width: 560px) {
+    .booking-flash-pill {
+      font-size: 11px;
+      padding: 4px 9px;
+    }
+  }
+</style>
+<script>
+  (function () {
+    const btn = Array.from(document.querySelectorAll('a, button')).find(el =>
+      /booking\s*servis/i.test(el.textContent || '')
+    );
+    if (!btn || document.getElementById('badgeFlashBooking')) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'booking-wrap-flash';
+    btn.parentNode.insertBefore(wrap, btn);
+
+    const badge = document.createElement('a');
+    badge.id = 'badgeFlashBooking';
+    badge.className = 'booking-flash-pill';
+    badge.href = btn.getAttribute('href') || '/service/';
+    badge.textContent = 'Klik disini untuk booking service 👉';
+    if (btn.tagName === 'BUTTON') {
+      badge.href = 'javascript:void(0)';
+      badge.onclick = () => btn.click();
+    }
+
+    wrap.appendChild(badge);
+    wrap.appendChild(btn);
+  })();
+</script>
 </body>
 </html>
