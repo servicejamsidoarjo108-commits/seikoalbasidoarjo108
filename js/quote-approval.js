@@ -463,4 +463,82 @@ function pasangUploadProdukStabil() {
 })();
 window._horoposQuoteApprovalLoaded = true;
 
+// =========================================================
+// NOTIFIKASI REAL-TIME: SERVICE QUOTE APPROVAL
+// =========================================================
+(function initQuoteApprovalRealtime() {
+  if (window._quoteRealtimeInit) return;
+  window._quoteRealtimeInit = true;
+
+  function tampilkanPopupQuote(data) {
+    const st = String(data.quote_status || '').toLowerCase();
+    const isApproved = st === 'disetujui' || st === 'approved';
+    const warnaBg = isApproved ? '#16a34a' : '#dc2626';
+    const judul = isApproved ? '✅ Quote Disetujui' : '❌ Quote Ditolak';
+
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isApproved ? 880 : 440, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (_) {}
+
+    let container = document.getElementById('horoposQuoteToastWrap');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'horoposQuoteToastWrap';
+      container.style.cssText = 'position:fixed;top:16px;right:16px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:340px;';
+      document.body.appendChild(container);
+    }
+
+    const catatan = data.quote_respon_catatan
+      ? `<div style="font-size:12px;color:#475569;margin-top:4px;font-style:italic;">"${data.quote_respon_catatan}"</div>`
+      : '';
+
+    const toast = document.createElement('div');
+    toast.style.cssText = `background:#fff;border-left:5px solid ${warnaBg};box-shadow:0 10px 25px rgba(0,0,0,0.18);border-radius:8px;padding:12px 14px;font-size:13px;color:#1e293b;`;
+    toast.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <strong style="color:${warnaBg};font-size:13.5px;">${judul}</strong>
+        <button type="button" onclick="this.closest('div').parentElement.remove()" style="border:none;background:none;font-size:16px;cursor:pointer;color:#64748b;line-height:1;">×</button>
+      </div>
+      <div><b>${data.customer || 'Pelanggan'}</b> — ${data.produk || '-'}</div>
+      <div style="font-size:12px;color:#64748b;margin-top:2px;">ID: ${data.id || '-'}</div>
+      ${catatan}
+    `;
+    container.appendChild(toast);
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+
+      supabaseClient
+        .channel('horopos-quote-notif')
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'servis' },
+          (payload) => {
+            const baru = payload.new || {};
+            const lama = payload.old || {};
+            const stBaru = String(baru.quote_status || '').toLowerCase();
+            const stLama = String(lama.quote_status || '').toLowerCase();
+            const targetStatus = ['disetujui', 'ditolak', 'approved', 'declined'];
+
+            if (targetStatus.includes(stBaru) && stBaru !== stLama) {
+              tampilkanPopupQuote(baru);
+              if (typeof window.refreshQuotePanel === 'function') {
+                window.refreshQuotePanel(true);
+              }
+            }
+          }
+        )
+        .subscribe();
+    }, 1500);
+  });
+})();
+
 
