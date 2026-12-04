@@ -1549,7 +1549,8 @@ async function hapusServis(id) {
   if (!confirm('Hapus servis ini?\n\nStok part/baterai akan dikembalikan, catatan kas/MDR servis ini ikut dibatalkan, dan kuota klaim (jika ada) dikembalikan.')) return;
   try {
     const { error } = await supabaseClient.rpc('hapus_servis_aman', { p_id: id });
-    if (error) throw error;
+        if (error) throw error;
+    await catatLog('HAPUS_SERVIS', `Menghapus servis ${s.id} (${s.customer || '-'} - ${s.produk || '-'})`);
     flash('Servis dihapus & stok/kas dikembalikan secara atomik');
     tarikSemuaData();
   } catch (e) {
