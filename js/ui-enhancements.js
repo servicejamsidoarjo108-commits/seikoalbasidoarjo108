@@ -490,7 +490,8 @@ window.auditSistem = async function () {
     ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded],
     ['quote-approval.js', !!window._horoposQuoteApprovalLoaded],
     ['laporan-emkm.js', !!window._horoposLaporanEmkmLoaded],
-    ['auto-translate.js', !!window._horoposAutoTranslateLoaded]
+    ['auto-translate.js', !!window._horoposAutoTranslateLoaded],
+    ['timegrapher.js', !!window._horoposTimegrapherLoaded]
   ];
 
 
