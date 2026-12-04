@@ -1036,3 +1036,63 @@ body.font-xl .pos-prod-btn { font-size: 14.5px; padding: 10px 8px; }
 #home.active ~ div:has(button[onclick*="bukaMenu('home')"]) {
   display: none !important;
 }
+
+/* PERBAIKAN MODAL SELECT ITEM (GRID PICKER) */
+#hpPickerChips {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  overflow-x: auto !important;
+  flex-shrink: 0 !important;
+  padding: 4px 2px 8px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid #e2e8f0;
+  -webkit-overflow-scrolling: touch;
+}
+#hpPickerChips > * {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+#hpPickerGrid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  align-content: start !important;
+  padding: 2px !important;
+}
+.hp-pcard {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+  text-align: left !important;
+}
+.hp-pcard-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: #0f1f3d;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.hp-pcard-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.hp-pcard-sub {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: #15803d;
+}
+.hp-pcard-stock {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
