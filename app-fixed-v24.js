@@ -1517,6 +1517,17 @@ async function bayarSisaServis(id) {
 async function ubahStatusServis(id) {
   const s = db.servis.find(x => x.id === id);
   if (!s) return;
+  if (String(s.quote_status || '').toLowerCase() === 'ditolak') {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    const l = lang.startsWith('zh') ? 'zh' : (lang.startsWith('en') ? 'en' : 'id');
+    const msg = {
+      id: `❌ TIDAK BISA LANJUT: Pelanggan (${s.customer}) telah MENOLAK estimasi untuk ${s.produk}.\n\nBuat estimasi baru jika ada negosiasi ulang, atau siapkan unit untuk diambil.`,
+      en: `❌ CANNOT PROCEED: Customer (${s.customer}) has DECLINED the quote for ${s.produk}.\n\nCreate a new quote if renegotiated, or prepare the watch for pickup.`,
+      zh: `❌ 无法继续：客户 (${s.customer}) 已拒绝 ${s.produk} 的维修报价。\n\n如需重新协商请修改报价，否则请准备退还手表。`
+    };
+    alert(msg[l] || msg.id);
+    return;
+  }
   if (s.status === 'diambil') return flash('Servis sudah diambil, status tidak bisa diubah kembali.', 'err');
 
   const flow = ['antri', 'proses', 'selesai', 'diambil'];
