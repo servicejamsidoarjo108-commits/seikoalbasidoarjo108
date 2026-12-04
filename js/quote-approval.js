@@ -552,8 +552,9 @@ window._horoposQuoteApprovalLoaded = true;
     });
 
     setSeen(seen);
-    if (adaBaru && typeof window.refreshQuotePanel === 'function') {
-      window.refreshQuotePanel(true);
+        if (adaBaru) {
+      if (typeof window.refreshQuotePanel === 'function') window.refreshQuotePanel(true);
+      if (typeof window.tarikSemuaData === 'function') window.tarikSemuaData();
     }
   }
 
