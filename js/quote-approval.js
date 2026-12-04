@@ -393,9 +393,6 @@ function pasangUploadProdukStabil() {
       autoQuoteOk: n => `✅ ${n} Quote Approval otomatis dibuat!`,
       waSent: '📩 Link Quote otomatis terkirim ke WA pelanggan',
       waMsg: 'Halo Bapak/Ibu {nama},\n\nBerikut rincian estimasi biaya servis untuk arloji *{produk}* (No. {id}):\nTotal Estimasi: *{total}*\n\nSilakan cek foto kondisi & klik *Setujui* atau *Tolak* di link resmi berikut:\n{link}\n\nTerima kasih.',
-      accToko: '✅ ACC di Toko',
-      konfirmAccToko: 'Setujui estimasi ini secara langsung di toko?\n\nStatus servis akan masuk "Diproses" dan WA link lacak otomatis dikirim ke pelanggan.',
-      accTokoOk: 'Estimasi di-ACC di toko! Servis diproses & WA lacak dikirim.',
     },
     en: {
       chkLabel: '⚡ Auto-generate & send Quote Approval link via WA after saving service',
@@ -410,9 +407,6 @@ function pasangUploadProdukStabil() {
       autoQuoteOk: n => `✅ ${n} Quote Approval(s) auto-created!`,
       waSent: '📩 Quote link automatically sent to customer WA',
       waMsg: 'Hello {nama},\n\nHere is the service estimate for your *{produk}* (ID: {id}):\nEstimated Total: *{total}*\n\nPlease review the condition photos and tap *Approve* or *Decline* here:\n{link}\n\nThank you.',
-      accToko: '✅ Approve In-Store',
-      konfirmAccToko: 'Approve this quote directly in-store?\n\nService will move to "In Progress" and tracking WA will be sent to the customer.',
-      accTokoOk: 'Quote approved in-store! Service in progress & tracking WA sent.',
     },
     zh: {
       chkLabel: '⚡ 保存维修单后自动生成报价确认链接并发送至 WhatsApp',
@@ -427,9 +421,6 @@ function pasangUploadProdukStabil() {
       autoQuoteOk: n => `✅ 已自动生成 ${n} 份报价确认单！`,
       waSent: '📩 报价链接已自动发送至客户 WhatsApp',
       waMsg: '您好 {nama}，\n\n您的手表 *{produk}*（单号：{id}）维修报价如下：\n报价总额：*{total}*\n\n请点击下方链接查看收件照片并选择 *同意* 或 *拒绝*：\n{link}\n\n感谢您的信任。',
-      accToko: '✅ 到店直接确认',
-      konfirmAccToko: '确认客户已在店内同意此报价？\n\n工单将进入“维修中”，并自动向客户发送进度查询 WhatsApp。',
-      accTokoOk: '已到店确认！工单进入维修中，已发送进度通知。',
     }
   };
 // ============================================================
@@ -576,3 +567,114 @@ window._horoposQuoteApprovalLoaded = true;
     if (document.visibilityState === 'visible') cekPerubahanQuote();
   }, 15000);
 })();
+
+// =========================================================
+// TOMBOL "✅ ACC DI TOKO" LANGSUNG DI KARTU TIKET SERVIS
+// =========================================================
+(function initTombolAccDiToko() {
+  if (window._accDiTokoInit) return;
+  window._accDiTokoInit = true;
+
+  const TXT = {
+    id: {
+      btn: '✅ ACC di Toko',
+      confirm: 'Setujui estimasi ini secara langsung di toko?\n\nStatus servis akan masuk "Diproses" dan WA link lacak otomatis dikirim ke pelanggan.',
+      ok: 'Estimasi di-ACC di toko! Servis diproses & WA lacak dikirim.'
+    },
+    en: {
+      btn: '✅ Approve In-Store',
+      confirm: 'Approve this quote directly in-store?\n\nService will move to "In Progress" and tracking WA will be sent to the customer.',
+      ok: 'Quote approved in-store! Service in progress & tracking WA sent.'
+    },
+    zh: {
+      btn: '✅ 到店确认',
+      confirm: '确认客户已在店内同意此报价？\n\n工单将进入“维修中”，并自动向客户发送进度查询 WhatsApp。',
+      ok: '已到店确认！工单进入维修中，已发送进度通知。'
+    }
+  };
+
+  function getLang() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    return raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
+  }
+
+  window.accQuoteDiToko = async function (servisId) {
+    const lang = getLang();
+    const t = TXT[lang] || TXT.id;
+    if (!confirm(t.confirm)) return;
+
+    try {
+      const { data, error } = await supabaseClient.rpc('acc_quote_di_toko', {
+        p_servis_id: servisId,
+        p_catatan: null
+      });
+      if (error) throw error;
+
+      if (data && data.token) {
+        supabaseClient.functions
+          .invoke('wa-quote-approved', { body: { token: data.token, lang } })
+          .catch(() => {});
+      }
+
+      if (typeof flash === 'function') flash(t.ok);
+      if (typeof window.tarikSemuaData === 'function') await window.tarikSemuaData();
+      setTimeout(pasangTombolDiKartu, 300);
+    } catch (e) {
+      const msg = 'Gagal ACC di toko: ' + (e.message || e);
+      if (typeof flash === 'function') flash(msg, 'err');
+      else alert(msg);
+    }
+  };
+
+  function pasangTombolDiKartu() {
+    if (typeof db === 'undefined' || !Array.isArray(db.servis)) return;
+    const t = TXT[getLang()] || TXT.id;
+
+    document.querySelectorAll('button[onclick*="ubahStatusServis("]').forEach((btnNext) => {
+      const m = (btnNext.getAttribute('onclick') || '').match(/ubahStatusServis\(['"]([^'"]+)['"]\)/);
+      if (!m) return;
+      const srvId = m[1];
+      const s = db.servis.find((x) => x.id === srvId);
+      const wrap = btnNext.parentElement;
+      if (!wrap) return;
+
+      const existing = wrap.querySelector('.btn-acc-toko');
+      const perluTombol = s && s.status !== 'diambil' && (s.quote_status === 'ditolak' || s.quote_status === 'menunggu');
+
+      if (perluTombol) {
+        if (existing) {
+          existing.textContent = t.btn;
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-acc-toko';
+          btn.textContent = t.btn;
+          btn.style.cssText = 'padding:6px 12px;font-size:12.5px;font-weight:700;background:#15803d;color:#fff;border:none;border-radius:6px;cursor:pointer;';
+          btn.onclick = () => window.accQuoteDiToko(srvId);
+          btnNext.insertAdjacentElement('afterend', btn);
+        }
+      } else if (existing) {
+        existing.remove();
+      }
+    });
+  }
+
+  let debounceTimer = null;
+  const observer = new MutationObserver(() => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(pasangTombolDiKartu, 150);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  setTimeout(pasangTombolDiKartu, 1500);
+})();
+
+
+
+
+
+
+
+
+
+
