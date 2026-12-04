@@ -1165,6 +1165,7 @@
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via cash (remaining: $3)'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, 'Settled $1 of $2 via $3 (remaining: $4)'],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, 'Deleted service $1 ($2)'],
+    [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, 'Approved quote in-store for $1 ($2) $3'],
   ];
 
   const REGEX_ZH = [
@@ -1187,6 +1188,7 @@
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+tunai\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，现金支付（剩余：$3）'],
     [/Pelunasan\s+(\S+)\s+sebesar\s+(Rp\s*[\d.,]+)\s+via\s+([^\s(]+)\s*\(sisa:\s*(Rp\s*[\d.,]+)\)/gi, '结清维修单 $1，金额 $2，支付方式：$3（剩余：$4）'],
     [/Menghapus servis\s+([^\s]+)\s+\((.+?)\)/gi, '删除了维修单 $1（$2）'],
+    [/ACC langsung di toko untuk estimasi\s+(\S+)\s+\((.+?)\)\s+(Rp\s*[\d.,]+)/gi, '到店直接确认报价 $1（$2）$3'],
   ];
 
   function terapkanPatchBahasa() {
