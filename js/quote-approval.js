@@ -461,4 +461,6 @@ function pasangUploadProdukStabil() {
     return _origUbahStatus.apply(this, args);
   };
 })();
+window._horoposQuoteApprovalLoaded = true;
+
 
