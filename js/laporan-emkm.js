@@ -560,3 +560,32 @@
     };
   }
 })();
+
+// === AUTO-REFRESH LAPORAN KEUANGAN SAAT DIBUKA ===
+(function () {
+  let _lastKeuVisible = false;
+
+  setInterval(() => {
+    const el = document.getElementById('nr_persediaan') || document.getElementById('lr_total_pendapatan');
+    const visible = !!(el && el.offsetParent !== null);
+
+    if (visible && !_lastKeuVisible) {
+      const blnEl = document.getElementById('keuFilterBulan');
+      const thnEl = document.getElementById('keuFilterTahun');
+      const now = new Date();
+      if (blnEl && !blnEl.dataset.manualPilih) blnEl.value = String(now.getMonth());
+      if (thnEl && !thnEl.dataset.manualPilih) thnEl.value = String(now.getFullYear());
+      if (typeof window.hitungLaporanKeuangan === 'function') window.hitungLaporanKeuangan();
+    }
+    _lastKeuVisible = visible;
+  }, 400);
+
+  document.addEventListener('change', (e) => {
+    if (e.target && (e.target.id === 'keuFilterBulan' || e.target.id === 'keuFilterTahun')) {
+      e.target.dataset.manualPilih = '1';
+    }
+  });
+})();
+
+window._horoposLaporanEmkmLoaded = true;
+
