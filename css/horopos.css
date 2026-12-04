@@ -939,6 +939,10 @@ th {
   .menu-tile { min-height: 104px; font-size: 16px; }
   .stat { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .pos-prod-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+
+  /* Sejajarkan input kiri-kanan & bikin Ringkasan Nota ikut turun saat scroll */
+  .row { align-items: end; }
+  .pos-layout > .card:last-child { position: sticky; top: 78px; }
 }
 
 /* =========================================================
