@@ -464,11 +464,12 @@ function pasangUploadProdukStabil() {
 window._horoposQuoteApprovalLoaded = true;
 
 // =========================================================
-// NOTIFIKASI REAL-TIME: SERVICE QUOTE APPROVAL
+// NOTIFIKASI REAL-TIME: SERVICE QUOTE APPROVAL (FIX)
 // =========================================================
 (function initQuoteApprovalRealtime() {
   if (window._quoteRealtimeInit) return;
   window._quoteRealtimeInit = true;
+  const sudahNotif = new Set();
 
   function tampilkanPopupQuote(data) {
     const st = String(data.quote_status || '').toLowerCase();
@@ -512,10 +513,11 @@ window._horoposQuoteApprovalLoaded = true;
     container.appendChild(toast);
   }
 
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
-
+  let coba = 0;
+  const timer = setInterval(() => {
+    coba++;
+    if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.channel === 'function') {
+      clearInterval(timer);
       supabaseClient
         .channel('horopos-quote-notif')
         .on(
@@ -523,22 +525,22 @@ window._horoposQuoteApprovalLoaded = true;
           { event: 'UPDATE', schema: 'public', table: 'servis' },
           (payload) => {
             const baru = payload.new || {};
-            const lama = payload.old || {};
             const stBaru = String(baru.quote_status || '').toLowerCase();
-            const stLama = String(lama.quote_status || '').toLowerCase();
-            const targetStatus = ['disetujui', 'ditolak', 'approved', 'declined'];
+            if (!['disetujui', 'ditolak', 'approved', 'declined'].includes(stBaru)) return;
 
-            if (targetStatus.includes(stBaru) && stBaru !== stLama) {
-              tampilkanPopupQuote(baru);
-              if (typeof window.refreshQuotePanel === 'function') {
-                window.refreshQuotePanel(true);
-              }
+            const kunci = `${baru.id}_${stBaru}_${baru.quote_responded_at || ''}`;
+            if (sudahNotif.has(kunci)) return;
+            sudahNotif.add(kunci);
+
+            tampilkanPopupQuote(baru);
+            if (typeof window.refreshQuotePanel === 'function') {
+              window.refreshQuotePanel(true);
             }
           }
         )
         .subscribe();
-    }, 1500);
-  });
+    } else if (coba > 30) {
+      clearInterval(timer);
+    }
+  }, 500);
 })();
-
-
