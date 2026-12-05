@@ -3945,7 +3945,7 @@ async function kirimHitungStok() {
   try {
     const { error } = await supabaseClient.rpc('submit_audit_draft_batch', { p_entries: entries });
     if (error) throw error;
-    flash(`Hasil hitung ${entries.length} barang terkirim ke Admin/Pemilik`);
+    flash(`Hasil hitung ${entries.length} barang terkirim ke Pemilik`);
     tutupHitungStok();
   } catch (e) { flash('Gagal mengirim: ' + e.message, 'err'); }
 }
