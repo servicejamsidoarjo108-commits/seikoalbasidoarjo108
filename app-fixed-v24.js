@@ -7197,6 +7197,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const nama = txt('mhNewNama');
     const beli = Math.max(0, num('mhNewBeli'));
     const jual = Math.max(0, num('mhNewJual'));
+    const merek = txt('mhNewMerek');
+    const barcode = txt('mhNewBarcode');
+    const stokAwal = Math.max(0, num('mhNewStok'));
     if (!nama) return flash('Nama barang / tipe baterai wajib diisi', 'err');
 
     try {
