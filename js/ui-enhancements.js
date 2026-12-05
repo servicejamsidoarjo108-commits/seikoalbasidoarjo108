@@ -688,3 +688,197 @@ window.auditSistem = async function () {
   setInterval(pasangKartuKuotaSupabase, 800);
 })();
 
+// === STATUS KUOTA CLOUDINARY (KHUSUS PEMILIK DI SETTING → SISTEM & AUDIT) ===
+(function () {
+  if (window._kuotaCloudinaryLoaded) return;
+  window._kuotaCloudinaryLoaded = true;
+
+  function teksCld() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return {
+        judul: '☁️ 图片存储容量状态 (Cloudinary)',
+        btn: '🔄 检查容量',
+        loading: '正在读取...',
+        belum: '点击“检查容量”查看实时 Cloudinary 额度使用情况。',
+        dari: '共',
+        kredit: '积分 (Credits)',
+        terpakai: '已用',
+        sisa: '剩余',
+        aman: '🟢 状态安全',
+        pantau: '🟡 注意观察',
+        penuh: '🔴 接近上限',
+        foto: '图片总数',
+        storage: '已占空间',
+        bandwidth: '流量 (30天)',
+        transform: '图片压缩/转换',
+        dicek: '最后检查',
+        catatan: '注：Cloudinary 免费版每月提供 25 Credits（综合计算存储、流量与图片压缩）。',
+        gagal: '读取失败：'
+      };
+    }
+    if (lang.startsWith('en')) {
+      return {
+        judul: '☁️ Media Storage Quota (Cloudinary)',
+        btn: '🔄 Check Quota',
+        loading: 'Checking...',
+        belum: 'Tap "Check Quota" to view live Cloudinary usage.',
+        dari: 'of',
+        kredit: 'Credits',
+        terpakai: 'Used',
+        sisa: 'Free',
+        aman: '🟢 Healthy',
+        pantau: '🟡 Monitor',
+        penuh: '🔴 Almost Full',
+        foto: 'Total Photos',
+        storage: 'Storage Used',
+        bandwidth: 'Bandwidth (30d)',
+        transform: 'Transformations',
+        dicek: 'Last checked',
+        catatan: 'Note: Cloudinary Free plan includes 25 Credits/month (shared across storage, bandwidth & image optimization).',
+        gagal: 'Failed to check: '
+      };
+    }
+    return {
+      judul: '☁️ Status Kuota Foto (Cloudinary)',
+      btn: '🔄 Cek Kuota',
+      loading: 'Mengambil data...',
+      belum: 'Klik "Cek Kuota" untuk melihat pemakaian Cloudinary secara langsung.',
+      dari: 'dari',
+      kredit: 'Kredit',
+      terpakai: 'Terpakai',
+      sisa: 'Sisa',
+      aman: '🟢 Aman & Lega',
+      pantau: '🟡 Perlu Dipantau',
+      penuh: '🔴 Hampir Penuh',
+      foto: 'Total Foto',
+      storage: 'Penyimpanan',
+      bandwidth: 'Bandwidth (30 hr)',
+      transform: 'Kompresi / Ubah',
+      dicek: 'Terakhir dicek',
+      catatan: 'Info: Paket gratis Cloudinary memakai sistem 25 Kredit/bulan (gabungan penyimpanan, bandwidth, dan kompresi foto).',
+      gagal: 'Gagal cek kuota: '
+    };
+  }
+
+  function fmtUkuran(mb) {
+    const n = Number(mb || 0);
+    return n >= 1024 ? (n / 1024).toFixed(2) + ' GB' : n.toFixed(2) + ' MB';
+  }
+
+  window.cekKuotaCloudinary = async function () {
+    const body = document.getElementById('isiKuotaCloudinary');
+    const btn = document.getElementById('btnCekKuotaCld');
+    if (!body) return;
+    if (typeof isPemilik !== 'function' || !isPemilik()) return;
+
+    const t = teksCld();
+    if (btn) { btn.disabled = true; btn.textContent = t.loading; }
+
+    try {
+      const { data, error } = await supabaseClient.functions.invoke('cek-kuota-cloudinary');
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const used = Number(data.credits_used || 0);
+      const limit = Number(data.credits_limit || 25);
+      const sisa = Math.max(0, limit - used);
+      const persen = Math.min(100, Math.max(0, Number(data.credits_percent || (used / limit) * 100)));
+
+      let warna = '#16a34a', bgBadge = '#dcfce7', txtBadge = '#166534', statusTxt = t.aman;
+      if (persen >= 85) {
+        warna = '#dc2626'; bgBadge = '#fee2e2'; txtBadge = '#991b1b'; statusTxt = t.penuh;
+      } else if (persen >= 70) {
+        warna = '#d97706'; bgBadge = '#fef3c7'; txtBadge = '#92400e'; statusTxt = t.pantau;
+      }
+
+      const fmt = n => Number(n || 0).toLocaleString('id-ID');
+      const waktu = data.checked_at
+        ? new Date(data.checked_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '-';
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <span style="font-size:22px;font-weight:800;color:#0f172a;">${used.toFixed(2)}</span>
+            <span style="font-size:13px;color:#475569;"> ${t.dari} ${limit} ${t.kredit} (<b>${persen.toFixed(1)}%</b>)</span>
+          </div>
+          <span style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${bgBadge};color:${txtBadge};">
+            ${statusTxt}
+          </span>
+        </div>
+
+        <div style="width:100%;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px;">
+          <div style="width:${Math.max(persen, 2)}%;height:100%;background:${warna};border-radius:999px;transition:width .35s;"></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-bottom:12px;">
+          <span>${t.terpakai}: <b>${used.toFixed(2)} ${t.kredit}</b></span>
+          <span>${t.sisa}: <b>${sisa.toFixed(2)} ${t.kredit}</b></span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+          ${[
+            [t.foto, fmt(data.resources)],
+            [t.storage, fmtUkuran(data.storage_mb)],
+            [t.bandwidth, fmtUkuran(data.bandwidth_mb)],
+            [t.transform, fmt(data.transformations)]
+          ].map(([lbl, val]) => `
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;">
+              <div style="font-size:11px;color:#64748b;font-weight:600;">${lbl}</div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${val}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="font-size:11.5px;color:#64748b;line-height:1.45;">
+          ${t.catatan}<br>
+          <span>Plan: <b>${data.plan || 'Free'}</b> • ${t.dicek}: <b>${waktu}</b></span>
+        </div>
+      `;
+    } catch (err) {
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = t.btn; }
+    }
+  };
+
+  function pasangKartuKuotaCloudinary() {
+    const pemilik = typeof isPemilik === 'function' && isPemilik();
+    let card = document.getElementById('cardKuotaCloudinary');
+
+    if (!pemilik) {
+      if (card) card.style.display = 'none';
+      return;
+    }
+
+    const supaCard = document.getElementById('cardKuotaSupabase');
+    const anchor = supaCard || document.getElementById('cardAuditTrail');
+    if (!anchor) return;
+
+    const t = teksCld();
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'cardKuotaCloudinary';
+      card.className = 'card';
+      card.style.cssText = 'background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 id="judulKuotaCld" style="margin:0;color:#0f172a;">${t.judul}</h3>
+          <button id="btnCekKuotaCld" type="button" class="btn blue" onclick="cekKuotaCloudinary()" style="width:auto;padding:7px 14px;font-size:13px;">${t.btn}</button>
+        </div>
+        <div id="isiKuotaCloudinary" style="font-size:13px;color:#475569;">${t.belum}</div>
+      `;
+      if (supaCard) supaCard.insertAdjacentElement('afterend', card);
+      else anchor.parentElement.insertBefore(card, anchor);
+    } else {
+      card.style.display = '';
+      const j = document.getElementById('judulKuotaCld');
+      const b = document.getElementById('btnCekKuotaCld');
+      if (j && j.textContent !== t.judul) j.textContent = t.judul;
+      if (b && !b.disabled && b.textContent !== t.btn) b.textContent = t.btn;
+    }
+  }
+
+  setInterval(pasangKartuKuotaCloudinary, 800);
+})();
