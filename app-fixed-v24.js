@@ -3903,9 +3903,8 @@ function pasangUIHitungStok() {
 // tombol lain (mis. "Simpan Servis" di bagian bawah layar).
 function aturTombolHitungStok(tabId) {
   const btn = $('btnHitungStok'); if (!btn) return;
-  btn.style.display = (sessionStorage.getItem('ta_user') && !isPemilik()) ? 'block' : 'none';
   const aktif = tabId !== undefined ? tabId === 'home' : !!$('home')?.classList.contains('active');
-  btn.style.display = (aktif && ['kasir', 'admin', 'pemilik'].includes(getRole())) ? 'block' : 'none';
+  btn.style.display = (aktif && ['kasir', 'admin'].includes(getRole())) ? 'block' : 'none';
 }
 
 function bukaHitungStok() {
