@@ -118,6 +118,13 @@ const I18N_DICT = {
   'Total Sisa:': { en: 'Total Remaining:', zh: '剩余总数：' },
   'Cari nama barang / no. pembelian...': { en: 'Search item name / purchase ref...', zh: '搜索商品名称 / 进货单号...' },
   'Masuk:': { en: 'In:', zh: '入库：' },
+  'Merek (khusus Jam)': { en: 'Brand (Watches)', zh: '品牌 (手表专用)' },
+  'Barcode / Serial': { en: 'Barcode / Serial', zh: '条形码 / 序列号' },
+  'Stok Awal (0)': { en: 'Initial Stock (0)', zh: '初始库存 (0)' },
+  '📷 Foto Produk': { en: '📷 Product Photo', zh: '📷 产品照片' },
+  'Mengunggah...': { en: 'Uploading...', zh: '上传中...' },
+  '✅ Foto Siap': { en: '✅ Photo Ready', zh: '✅ 照片已就绪' },
+  'Foto produk siap disimpan': { en: 'Product photo ready to save', zh: '产品照片已准备好保存' },
 
   // Tab Setting & Laporan
   'Identitas': { en: 'Identity', zh: '店铺信息' },
