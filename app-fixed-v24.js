@@ -7130,7 +7130,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
         <p style="font-weight:700;font-size:12px;color:#0f172a;margin:0 0 8px 0;">Tambah Master Barang Baru (Stok Awal 0)</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <select id="mhNewTipe" style="width:auto;min-width:135px;">
+          <select id="mhNewTipe" onchange="toggleFieldMasterHarga()" style="width:auto;min-width:135px;">
             <option value="produk">Produk (Jam)</option>
             <option value="sparepart">Spare Part</option>
             <option value="stok_baterai">Baterai</option>
@@ -7265,9 +7265,17 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
 
+  window.toggleFieldMasterHarga = function () {
+    const isProduk = ($('mhNewTipe')?.value || 'produk') === 'produk';
+    if ($('mhNewMerek')) $('mhNewMerek').style.display = isProduk ? '' : 'none';
+    if ($('mhNewBarcode')) $('mhNewBarcode').style.display = isProduk ? '' : 'none';
+    if ($('mhFotoWrap')) $('mhFotoWrap').style.display = isProduk ? 'inline-flex' : 'none';
+  };
+
   window.renderMasterHarga = function () {
     const el = $('listMasterHarga');
     if (!el || !isPemilik()) return;
+        toggleFieldMasterHarga();
         const bcEl = $('mhNewBarcode');
     if (bcEl && !bcEl.value && ($('mhNewTipe')?.value || 'produk') === 'produk' && (db.produk || []).length > 0) {
       const maxNum = db.produk.reduce((max, p) => {
