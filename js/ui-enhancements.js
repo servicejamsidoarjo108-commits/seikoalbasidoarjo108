@@ -494,4 +494,197 @@ window.auditSistem = async function () {
     ['timegrapher.js', !!window._horoposTimegrapherLoaded]
   ];
 
+// === STATUS KUOTA DATABASE SUPABASE (KHUSUS PEMILIK DI SETTING → SISTEM & AUDIT) ===
+(function () {
+  if (window._kuotaSupabaseLoaded) return;
+  window._kuotaSupabaseLoaded = true;
+
+  function teksKuota() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return {
+        judul: '🗄️ 数据库容量状态 (Supabase)',
+        btn: '🔄 检查容量',
+        loading: '正在读取容量...',
+        belum: '点击“检查容量”查看实时数据库使用情况。',
+        terpakai: '已使用',
+        dari: '共',
+        sisa: '剩余',
+        aman: '🟢 状态安全',
+        pantau: '🟡 注意观察',
+        penuh: '🔴 接近上限',
+        produk: '商品',
+        servis: '维修单',
+        jual: '销售单',
+        pelanggan: '客户',
+        batch: 'FIFO批次',
+        log: '审计日志',
+        dicek: '最后检查',
+        catatan: '注：此处显示 PostgreSQL 数据库容量 (免费额度 500 MB)。带宽 (Egress 5 GB/月) 可在 Supabase 控制台查看。',
+        gagal: '读取失败：'
+      };
+    }
+    if (lang.startsWith('en')) {
+      return {
+        judul: '🗄️ Database Quota Status (Supabase)',
+        btn: '🔄 Check Quota',
+        loading: 'Checking quota...',
+        belum: 'Tap "Check Quota" to view live database usage.',
+        terpakai: 'Used',
+        dari: 'of',
+        sisa: 'Free',
+        aman: '🟢 Healthy',
+        pantau: '🟡 Monitor',
+        penuh: '🔴 Almost Full',
+        produk: 'Products',
+        servis: 'Services',
+        jual: 'Sales',
+        pelanggan: 'Customers',
+        batch: 'FIFO Batches',
+        log: 'Audit Logs',
+        dicek: 'Last checked',
+        catatan: 'Note: Shows PostgreSQL database storage (500 MB free limit). Monthly Egress (5 GB) is visible in Supabase Dashboard.',
+        gagal: 'Failed to check: '
+      };
+    }
+    return {
+      judul: '🗄️ Status Kuota Database (Supabase)',
+      btn: '🔄 Cek Kuota',
+      loading: 'Mengambil data kuota...',
+      belum: 'Klik "Cek Kuota" untuk melihat pemakaian database secara langsung.',
+      terpakai: 'Terpakai',
+      dari: 'dari',
+      sisa: 'Sisa',
+      aman: '🟢 Aman & Lega',
+      pantau: '🟡 Perlu Dipantau',
+      penuh: '🔴 Hampir Penuh',
+      produk: 'Produk',
+      servis: 'Servis',
+      jual: 'Penjualan',
+      pelanggan: 'Pelanggan',
+      batch: 'Batch FIFO',
+      log: 'Audit Log',
+      dicek: 'Terakhir dicek',
+      catatan: 'Info: Menampilkan kapasitas Database PostgreSQL (batas gratis 500 MB). Kuota Egress (5 GB/bln) dapat dipantau di Dashboard Supabase.',
+      gagal: 'Gagal cek kuota: '
+    };
+  }
+
+  window.cekKuotaSupabase = async function () {
+    const body = document.getElementById('isiKuotaSupabase');
+    const btn = document.getElementById('btnCekKuotaSupa');
+    if (!body) return;
+    if (typeof isPemilik !== 'function' || !isPemilik()) return;
+
+    const t = teksKuota();
+    if (btn) { btn.disabled = true; btn.textContent = t.loading; }
+
+    try {
+      const { data, error } = await supabaseClient.rpc('get_status_kuota_supabase');
+      if (error) throw error;
+
+      const dbMb = Number(data.db_mb || 0);
+      const limitMb = Number(data.limit_mb || 500);
+      const sisaMb = Number(data.sisa_mb || 0);
+      const persen = Math.min(100, Math.max(0, Number(data.persen || 0)));
+      const c = data.counts || {};
+
+      let warna = '#16a34a', bgBadge = '#dcfce7', txtBadge = '#166534', statusTxt = t.aman;
+      if (persen >= 85) {
+        warna = '#dc2626'; bgBadge = '#fee2e2'; txtBadge = '#991b1b'; statusTxt = t.penuh;
+      } else if (persen >= 70) {
+        warna = '#d97706'; bgBadge = '#fef3c7'; txtBadge = '#92400e'; statusTxt = t.pantau;
+      }
+
+      const fmt = n => Number(n || 0).toLocaleString('id-ID');
+      const waktu = data.checked_at
+        ? new Date(data.checked_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '-';
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <span style="font-size:22px;font-weight:800;color:#0f172a;">${dbMb.toFixed(2)} MB</span>
+            <span style="font-size:13px;color:#475569;"> ${t.dari} ${limitMb} MB (<b>${persen}%</b>)</span>
+          </div>
+          <span style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${bgBadge};color:${txtBadge};">
+            ${statusTxt}
+          </span>
+        </div>
+
+        <div style="width:100%;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px;">
+          <div style="width:${Math.max(persen, 2)}%;height:100%;background:${warna};border-radius:999px;transition:width .35s;"></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-bottom:12px;">
+          <span>${t.terpakai}: <b>${dbMb.toFixed(2)} MB</b></span>
+          <span>${t.sisa}: <b>${sisaMb.toFixed(2)} MB</b></span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+          ${[
+            [t.produk, c.produk],
+            [t.servis, c.servis],
+            [t.jual, c.jual],
+            [t.pelanggan, c.pelanggan],
+            [t.batch, c.stok_batch],
+            [t.log, c.audit_log]
+          ].map(([lbl, val]) => `
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;">
+              <div style="font-size:11px;color:#64748b;font-weight:600;">${lbl}</div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${fmt(val)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="font-size:11.5px;color:#64748b;line-height:1.45;">
+          ${t.catatan}<br>
+          <span>${t.dicek}: <b>${waktu}</b></span>
+        </div>
+      `;
+    } catch (err) {
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = t.btn; }
+    }
+  };
+
+  function pasangKartuKuotaSupabase() {
+    const pemilik = typeof isPemilik === 'function' && isPemilik();
+    let card = document.getElementById('cardKuotaSupabase');
+
+    if (!pemilik) {
+      if (card) card.style.display = 'none';
+      return;
+    }
+
+    const anchor = document.getElementById('cardAuditTrail')
+      || document.querySelector('button[onclick="auditSistem()"]')?.closest('.card');
+    if (!anchor) return;
+
+    const t = teksKuota();
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'cardKuotaSupabase';
+      card.className = 'card';
+      card.style.cssText = 'background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 id="judulKuotaSupa" style="margin:0;color:#0f172a;">${t.judul}</h3>
+          <button id="btnCekKuotaSupa" type="button" class="btn blue" onclick="cekKuotaSupabase()" style="width:auto;padding:7px 14px;font-size:13px;">${t.btn}</button>
+        </div>
+        <div id="isiKuotaSupabase" style="font-size:13px;color:#475569;">${t.belum}</div>
+      `;
+      anchor.parentElement.insertBefore(card, anchor);
+    } else {
+      card.style.display = '';
+      const j = document.getElementById('judulKuotaSupa');
+      const b = document.getElementById('btnCekKuotaSupa');
+      if (j && j.textContent !== t.judul) j.textContent = t.judul;
+      if (b && !b.disabled && b.textContent !== t.btn) b.textContent = t.btn;
+    }
+  }
+
+  setInterval(pasangKartuKuotaSupabase, 800);
+})();
 
