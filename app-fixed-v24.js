@@ -7146,7 +7146,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
           <label id="mhFotoWrap" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px dashed #94a3b8;border-radius:8px;background:#f8fafc;cursor:pointer;font-size:13px;color:#334155;">
           <img id="mhFotoPreview" style="display:none;width:28px;height:28px;object-fit:cover;border-radius:4px;">
           <span id="mhFotoLabel">📷 Foto Produk</span>
-          <input id="mhNewFoto" type="file" accept="image/*" style="display:none;" onchange="uploadFotoMasterHarga(this.files[0]); this.value='';">
+          <input id="mhNewFoto" type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadFotoMasterHarga(this.files[0]); this.value='';">
           </label>
           <button class="btn ok" onclick="tambahMasterHargaBaru()" style="width:auto;padding:10px 18px;">+ Simpan Master</button>
         </div>
