@@ -2366,7 +2366,7 @@ function updateAuditGlobal(key, val) {
 }
 
 async function simpanAuditGlobal() {
-  if (!isAdmin()) return flash('Akses ditolak.', 'err');
+  if (!isPemilik()) return flash('Akses ditolak.', 'err');
   const catatan = txt('auditCatatanMassal');
   if (!catatan) return flash('Catatan audit wajib diisi', 'err');
   const keys = Object.keys(tempAuditData);
