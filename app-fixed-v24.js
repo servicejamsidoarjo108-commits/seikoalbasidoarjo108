@@ -6691,10 +6691,10 @@ async function simpanAksesMenu() {
         if (/⚠️|tipis|habis|low/i.test(card.textContent || '')) lowCount++;
       });
 
-      const topKeys = Object.entries(counts)
+        const topKeys = Object.entries(counts)
         .filter(([, c]) => c >= 1)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
+        .slice(0, 50)
         .map(([k]) => k);
 
       let html = `<button type="button" class="hp-chip ${activeFilter === 'ALL' ? 'active' : ''}" data-f="ALL">Semua (${cards.length})</button>`;
