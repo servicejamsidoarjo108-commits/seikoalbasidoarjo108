@@ -7163,6 +7163,30 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     `;
     secSetting.insertBefore(card, secSetting.firstChild);
   }
+  
+  window.tempFotoMH = '';
+  window.uploadFotoMasterHarga = async function (file) {
+    if (!file) return;
+    const lbl = $('mhFotoLabel'), prev = $('mhFotoPreview');
+    if (lbl) lbl.textContent = 'Mengunggah...';
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', 'horopos_produk');
+      const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
+      window.tempFotoMH = data.secure_url.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
+      if (prev) { prev.src = window.tempFotoMH; prev.style.display = 'inline-block'; }
+      if (lbl) lbl.textContent = '✅ Foto Siap';
+      flash('Foto produk siap disimpan');
+    } catch (err) {
+      window.tempFotoMH = '';
+      if (prev) prev.style.display = 'none';
+      if (lbl) lbl.textContent = '📷 Foto Produk';
+      flash('Gagal upload foto: ' + err.message, 'err');
+    }
+  };
 
   window.tambahMasterHargaBaru = async function () {
     if (!isPemilik()) return flash('Hanya Pemilik yang dapat menambah Master Harga.', 'err');
