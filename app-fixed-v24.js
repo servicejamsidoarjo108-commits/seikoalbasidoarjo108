@@ -7223,6 +7223,12 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
+      if (stokAwal > 0 && (tipe === 'produk' || tipe === 'sparepart')) {
+      const tokoId = db.produk?.[0]?.toko_id || db.sparePart?.[0]?.toko_id;
+      const batchRow = { tipe, item_id: newId, qty_awal: stokAwal, qty_sisa: stokAwal, harga_beli: beli, referensi: 'STOK_AWAL' };
+      if (tokoId) batchRow.toko_id = tokoId;
+      await dbOk(supabaseClient.from('stok_batch').insert([batchRow]));
+      }
       await catatLog('MASTER_HARGA', `Tambah master ${tipe}: ${nama} (Modal ${rp(beli)}, Jual ${rp(jual)})`);
       ['mhNewNama', 'mhNewBeli', 'mhNewJual'].forEach(id => { if ($(id)) $(id).value = ''; });
       flash(`Master "${nama}" berhasil ditambahkan!`);
