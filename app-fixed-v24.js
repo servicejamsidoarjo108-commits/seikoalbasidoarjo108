@@ -7167,14 +7167,34 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     secSetting.insertBefore(card, secSetting.firstChild);
   }
   
-  window.tempFotoMH = '';
+    window.tempFotoMH = '';
   window.uploadFotoMasterHarga = async function (file) {
     if (!file) return;
     const lbl = $('mhFotoLabel'), prev = $('mhFotoPreview');
     if (lbl) lbl.textContent = 'Mengunggah...';
     try {
+      const fileKecil = await new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const max = 800;
+          let w = img.width, h = img.height;
+          if (w > max || h > max) {
+            if (w > h) { h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          c.toBlob(b => resolve(b || file), 'image/jpeg', 0.75);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', fileKecil, 'produk.jpg');
       fd.append('upload_preset', 'horopos_produk');
       const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', { method: 'POST', body: fd });
       const data = await res.json();
