@@ -7141,6 +7141,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
           <input type="number" min="0" id="mhNewBeli" placeholder="Harga Modal (Rp)" style="flex:1;min-width:130px;">
           <input type="number" min="0" id="mhNewJual" placeholder="Harga Jual (Rp)" style="flex:1;min-width:130px;">
           <input id="mhNewMerek" placeholder="Merek (khusus Jam)" style="width:150px;">
+          <input id="mhNewBarcode" placeholder="Barcode / Serial" style="width:150px;">
           <input id="mhNewStok" type="number" min="0" placeholder="Stok Awal (0)" style="width:120px;">
           <label id="mhFotoWrap" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px dashed #94a3b8;border-radius:8px;background:#f8fafc;cursor:pointer;font-size:13px;color:#334155;">
           <img id="mhFotoPreview" style="display:none;width:28px;height:28px;object-fit:cover;border-radius:4px;">
