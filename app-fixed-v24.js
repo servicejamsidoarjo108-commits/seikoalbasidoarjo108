@@ -2334,6 +2334,9 @@ function renderAuditLog() {
 }
 
 function renderAuditGlobal() {
+  const card = $('cardAuditBarang');
+  if (card) card.style.display = isPemilik() ? '' : 'none';
+  if (!isPemilik()) return;
   const el = $('listAuditGlobal'); if (!el) return;
   const q = txt('cariAudit').toLowerCase();
   const all = [
