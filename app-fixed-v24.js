@@ -7202,6 +7202,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         if ((db.produk || []).some(p => p.nama.toLowerCase() === nama.toLowerCase())) return flash('Produk ini sudah ada di Master Harga', 'err');
         newId = genId('PRD');
         data = { id: newId, nama, merek: '', barcode: '', harga_jual: jual, stok: 0, updated_at: nowISO() };
+        if (window.tempFotoMH) data.foto = window.tempFotoMH;
       } else if (tipe === 'sparepart') {
         if ((db.sparePart || []).some(s => s.nama.toLowerCase() === nama.toLowerCase())) return flash('Spare Part ini sudah ada di Master Harga', 'err');
         newId = genId('SP');
