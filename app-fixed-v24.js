@@ -7220,6 +7220,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       ['mhNewNama', 'mhNewBeli', 'mhNewJual'].forEach(id => { if ($(id)) $(id).value = ''; });
       flash(`Master "${nama}" berhasil ditambahkan!`);
       tarikSemuaData();
+      window.tempFotoMH = '';
+      if ($('mhFotoPreview')) $('mhFotoPreview').style.display = 'none';
+      if ($('mhFotoLabel')) $('mhFotoLabel').textContent = '📷 Foto Produk';
     } catch (e) {
       flash('Gagal menambah master: ' + e.message, 'err');
     }
