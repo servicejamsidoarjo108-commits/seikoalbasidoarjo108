@@ -7198,14 +7198,21 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const beli = Math.max(0, num('mhNewBeli'));
     const jual = Math.max(0, num('mhNewJual'));
     const merek = txt('mhNewMerek');
-    const barcode = txt('mhNewBarcode');
+    let barcode = txt('mhNewBarcode');
     const stokAwal = Math.max(0, num('mhNewStok'));
     if (!nama) return flash('Nama barang / tipe baterai wajib diisi', 'err');
 
     try {
       let newId, data;
-            if (tipe === 'produk') {
+        if (tipe === 'produk') {
         if ((db.produk || []).some(p => p.nama.toLowerCase() === nama.toLowerCase())) return flash('Produk ini sudah ada di Master Harga', 'err');
+                if (!barcode) {
+          const maxNum = (db.produk || []).reduce((max, p) => {
+            const m = String(p.barcode || '').match(/^SAS(\d+)$/i);
+            return m ? Math.max(max, parseInt(m[1], 10)) : max;
+          }, 0);
+          barcode = 'SAS' + String(maxNum + 1).padStart(4, '0');
+        }  
         if (barcode && (db.produk || []).some(p => p.barcode === barcode)) return flash('Barcode sudah dipakai produk lain', 'err');
         newId = genId('PRD');
         data = { id: newId, nama, merek, barcode, harga_jual: jual, stok: stokAwal, updated_at: nowISO() };
