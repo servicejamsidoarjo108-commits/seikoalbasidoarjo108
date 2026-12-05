@@ -7254,6 +7254,14 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   window.renderMasterHarga = function () {
     const el = $('listMasterHarga');
     if (!el || !isPemilik()) return;
+    const bcEl = $('mhNewBarcode');
+    if (bcEl && !bcEl.value && ($('mhNewTipe')?.value || 'produk') === 'produk') {
+    const maxNum = (db.produk || []).reduce((max, p) => {
+    const m = String(p.barcode || '').match(/^SAS(\d+)$/i);
+    return m ? Math.max(max, parseInt(m[1], 10)) : max;
+      }, 0);
+    bcEl.value = 'SAS' + String(maxNum + 1).padStart(4, '0');
+    }
     const q = txt('cariMasterHarga').toLowerCase();
     const f = $('filterMasterHarga')?.value || 'semua';
 
