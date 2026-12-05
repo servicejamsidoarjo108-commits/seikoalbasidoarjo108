@@ -909,16 +909,30 @@ async function simpanProduk() {
   const hargaBeli = num('pHBeli'), hargaJual = num('pHJual'), stokInput = num('pStok');
   if (hargaBeli < 0 || hargaJual < 0 || stokInput < 0) return flash('Harga/stok tidak boleh negatif', 'err');
 
+  const lama = id ? db.produk.find(p => p.id === id) : null;
   const existing = id ? null : db.produk.find(p => p.nama.toLowerCase() === nama.toLowerCase() && (p.merek || '').toLowerCase() === merek.toLowerCase());
   const targetId = id || existing?.id;
   if (barcode && db.produk.some(p => p.barcode === barcode && p.id !== targetId)) return flash('Barcode sudah dipakai produk lain', 'err');
+
+  // Helper catat batch FIFO khusus Pemilik agar Neraca selalu sinkron
+  const catatBatchFifo = async (itemId, qtyTambah, modal, ref) => {
+    if (!isPemilik() || qtyTambah <= 0) return;
+    const tokoId = lama?.toko_id || existing?.toko_id || db.produk[0]?.toko_id;
+    const row = { tipe: 'produk', item_id: itemId, qty_awal: qtyTambah, qty_sisa: qtyTambah, harga_beli: modal || 0, referensi: ref };
+    if (tokoId) row.toko_id = tokoId;
+    await dbOk(supabaseClient.from('stok_batch').insert([row]));
+  };
 
   try {
     if (id) {
       const data = { nama, merek, barcode, harga_jual: hargaJual, stok: stokInput, updated_at: nowISO() };
       if (tempFotoBase64) data.foto = tempFotoBase64;
       await dbOk(supabaseClient.from('produk').update(data).eq('id', id));
-      if (isPemilik()) await simpanModal('produk', id, hargaBeli);
+      if (isPemilik()) {
+        await simpanModal('produk', id, hargaBeli);
+        const selisihStok = stokInput - (lama?.stok || 0);
+        if (selisihStok > 0) await catatBatchFifo(id, selisihStok, hargaBeli || lama?.harga_beli || 0, 'EDIT_STOK_PRODUK');
+      }
       flash('Produk diperbarui');
     } else if (existing) {
       const totalStok = existing.stok + stokInput;
@@ -928,14 +942,20 @@ async function simpanProduk() {
       if (barcode && !existing.barcode) data.barcode = barcode;
       if (tempFotoBase64) data.foto = tempFotoBase64;
       await dbOk(supabaseClient.from('produk').update(data).eq('id', existing.id));
-      if (isPemilik()) await simpanModal('produk', existing.id, hppBaru);
+      if (isPemilik()) {
+        await simpanModal('produk', existing.id, hppBaru);
+        await catatBatchFifo(existing.id, stokInput, hargaBeli, 'TAMBAH_STOK_PRODUK');
+      }
       flash(`Stok ${nama} berhasil ditambahkan (Total: ${totalStok})`);
     } else {
       const newId = genId('PRD');
       const data = { id: newId, nama, merek, barcode, harga_jual: hargaJual, stok: stokInput, updated_at: nowISO() };
       if (tempFotoBase64) data.foto = tempFotoBase64;
       await dbOk(supabaseClient.from('produk').insert([data]));
-      if (isPemilik()) await simpanModal('produk', newId, hargaBeli);
+      if (isPemilik()) {
+        await simpanModal('produk', newId, hargaBeli);
+        await catatBatchFifo(newId, stokInput, hargaBeli, 'STOK_AWAL');
+      }
       flash('Produk baru ditambahkan');
     }
     await catatLog('PRODUK', (id ? 'Edit' : 'Tambah/Restock') + ' produk: ' + nama);
