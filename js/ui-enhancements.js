@@ -978,3 +978,65 @@ window.auditSistem = async function () {
     }
   });
 })();
+
+// === BATASI MENU SETTING HANYA PERANGKAT & BAHASA UNTUK NON-PEMILIK ===
+(function () {
+  if (window._restrictSettingTabLoaded) return;
+  window._restrictSettingTabLoaded = true;
+
+  function cariTabPerangkat() {
+    const btns = Array.from(document.querySelectorAll('.status-pill-btn[data-stab]'));
+    return btns.find(b => {
+      const stab = (b.dataset.stab || '').toLowerCase();
+      const txt = (b.textContent || '').toLowerCase();
+      return /(perangkat|device|printer|bahasa|lang|设备|语言)/.test(stab + ' ' + txt);
+    }) || null;
+  }
+
+  function kunciSettingNonPemilik() {
+    if (typeof isPemilik !== 'function') return;
+    const btns = Array.from(document.querySelectorAll('.status-pill-btn[data-stab]'));
+    if (!btns.length) return;
+
+    const btnAllowed = cariTabPerangkat();
+    if (!btnAllowed) return;
+    const allowedStab = btnAllowed.dataset.stab;
+
+    // Pemilik tetap melihat semua tab setting
+    if (isPemilik()) {
+      btns.forEach(b => { b.style.display = ''; });
+      return;
+    }
+
+    // Kasir & Admin: sembunyikan semua tab kecuali Perangkat & Bahasa
+    btns.forEach(b => {
+      b.style.display = (b === btnAllowed) ? '' : 'none';
+    });
+
+    // Otomatis arahkan ke tab Perangkat & Bahasa agar isi tab lain tidak terbuka
+    if (!btnAllowed.classList.contains('active') && typeof window.gantiTabSetting === 'function') {
+      window.gantiTabSetting(allowedStab);
+    }
+  }
+
+  function pasangHookTabSetting() {
+    if (typeof window.gantiTabSetting !== 'function' || window._gantiTabSettingHooked) return;
+    window._gantiTabSettingHooked = true;
+    const _orig = window.gantiTabSetting;
+    window.gantiTabSetting = function (tab) {
+      if (typeof isPemilik === 'function' && !isPemilik()) {
+        const btnAllowed = cariTabPerangkat();
+        if (btnAllowed && btnAllowed.dataset.stab) {
+          return _orig.call(this, btnAllowed.dataset.stab);
+        }
+      }
+      return _orig.apply(this, arguments);
+    };
+  }
+
+  setInterval(() => {
+    pasangHookTabSetting();
+    kunciSettingNonPemilik();
+  }, 400);
+})();
+
