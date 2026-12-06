@@ -2544,7 +2544,7 @@ async function scanFotoAI() {
 
   try {
     const imageBase64 = await kompresFotoUntukAI(fileInput.files[0]);
-    const { data, error } = await supabaseClient.functions.invoke('smooth-worker', {
+    const { data, error } = await supabaseClient.functions.invoke('scan-produk', {
       body: { imageBase64 }
     });
 
