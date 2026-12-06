@@ -1277,3 +1277,203 @@ window.auditSistem = async function () {
   }, 500);
 })();
 
+// === TAMBAH MASTER BARANG BARU LANGSUNG DI FORM PEMBELIAN SUPPLIER ===
+(function () {
+  if (window._quickAddMasterPbLoaded) return;
+  window._quickAddMasterPbLoaded = true;
+
+  function teksQuickPb() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return {
+        btnToggle: '⚡ 商品不在列表？直接新建主档',
+        judul: '快速新建商品（初始库存 0）',
+        produk: '手表 / 商品',
+        part: '配件',
+        bat: '电池',
+        namaPh: '商品名称 / 配件名 / 电池型号 *',
+        merekPh: '品牌（可选，仅手表）',
+        jualPh: '售价 Rp（可选）',
+        simpan: '💾 保存并加入采购单',
+        proses: '保存中...',
+        batal: '取消',
+        wajibNama: '请填写商品名称',
+        sukses: '已新建并自动加入采购单！'
+      };
+    }
+    if (lang.startsWith('en')) {
+      return {
+        btnToggle: '⚡ Item not listed? Quick Add Master',
+        judul: 'Quick Add New Item (Initial Stock 0)',
+        produk: 'Watch / Product',
+        part: 'Spare Part',
+        bat: 'Battery',
+        namaPh: 'Product Name / Spare Part / Battery Type *',
+        merekPh: 'Brand (optional, watches only)',
+        jualPh: 'Selling Price Rp (optional)',
+        simpan: '💾 Save & Add to Invoice',
+        proses: 'Saving...',
+        batal: 'Cancel',
+        wajibNama: 'Item name is required',
+        sukses: 'Created and added to purchase invoice!'
+      };
+    }
+    return {
+      btnToggle: '⚡ Barang belum ada di master? Buat Cepat di Sini',
+      judul: 'Buat Master Barang Baru (Stok Awal 0)',
+      produk: 'Produk (Jam)',
+      part: 'Spare Part',
+      bat: 'Baterai',
+      namaPh: 'Nama Produk / Spare Part / Tipe Baterai *',
+      merekPh: 'Merek (opsional, khusus Jam)',
+      jualPh: 'Harga Jual Rp (opsional)',
+      simpan: '💾 Simpan & Masukkan ke Faktur',
+      proses: 'Menyimpan...',
+      batal: 'Batal',
+      wajibNama: 'Nama barang wajib diisi',
+      sukses: 'Master dibuat & otomatis masuk ke daftar pembelian!'
+    };
+  }
+
+  window.toggleQuickAddPb = function (paksaTutup) {
+    const panel = document.getElementById('panelQuickAddPb');
+    if (!panel) return;
+    const buka = paksaTutup ? false : (panel.style.display === 'none');
+    panel.style.display = buka ? 'block' : 'none';
+    if (buka) {
+      const inp = document.getElementById('qaPbNama');
+      if (inp) inp.focus();
+    }
+  };
+
+  window.aturFieldQuickAddPb = function () {
+    const tipe = document.getElementById('qaPbTipe')?.value || 'produk';
+    const merek = document.getElementById('qaPbMerek');
+    if (merek) merek.style.display = tipe === 'produk' ? '' : 'none';
+  };
+
+  window.simpanQuickAddPb = async function () {
+    const t = teksQuickPb();
+    const tipe = document.getElementById('qaPbTipe')?.value || 'produk';
+    const nama = (document.getElementById('qaPbNama')?.value || '').trim();
+    const merek = (document.getElementById('qaPbMerek')?.value || '').trim();
+    const hargaJual = Math.max(0, Math.round(Number(document.getElementById('qaPbJual')?.value || 0)));
+
+    if (!nama) {
+      if (typeof flash === 'function') flash(t.wajibNama, 'err');
+      else alert(t.wajibNama);
+      return;
+    }
+
+    const btn = document.getElementById('btnSimpanQaPb');
+    if (btn) { btn.disabled = true; btn.textContent = t.proses; }
+
+    try {
+      const gen = typeof genId === 'function'
+        ? genId
+        : (p => p + Date.now() + Math.random().toString(36).slice(2, 6));
+
+      let newId, tabel, payload;
+      if (tipe === 'produk') {
+        newId = gen('PRD');
+        tabel = 'produk';
+        payload = { id: newId, nama, merek: merek || '-', harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+      } else if (tipe === 'sparepart') {
+        newId = gen('SPR');
+        tabel = 'sparepart';
+        payload = { id: newId, nama, harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+      } else {
+        newId = gen('SBT');
+        tabel = 'stok_baterai';
+        payload = { id: newId, tipe: nama, harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+      }
+
+      const { error } = await supabaseClient.from(tabel).insert([payload]);
+      if (error) throw error;
+
+      // Masukkan langsung ke memori lokal db agar dropdown langsung mengenali item baru
+      if (typeof db !== 'undefined') {
+        if (tipe === 'produk' && Array.isArray(db.produk)) db.produk.unshift(payload);
+        else if (tipe === 'sparepart' && Array.isArray(db.sparePart)) db.sparePart.unshift(payload);
+        else if (tipe === 'stok_baterai' && Array.isArray(db.stokBaterai)) db.stokBaterai.unshift(payload);
+      }
+
+      // Catat di Audit Log
+      if (typeof catatLog === 'function') {
+        catatLog('MASTER_HARGA', `Tambah master ${tabel}: ${nama} (Modal Rp 0, Jual Rp ${hargaJual.toLocaleString('id-ID')})`);
+      }
+
+      // Otomatis masukkan ke baris pembelian (isi baris kosong pertama atau tambah baris baru)
+      if (typeof barisPembelian !== 'undefined' && Array.isArray(barisPembelian)) {
+        const kosongIdx = barisPembelian.findIndex(b => !b.item_id);
+        const entry = { tipe, item_id: newId, qty: 1, harga: 0, harga_jual: hargaJual };
+        if (kosongIdx > -1) barisPembelian[kosongIdx] = entry;
+        else barisPembelian.push(entry);
+
+        if (typeof renderBarisPembelian === 'function') renderBarisPembelian();
+      }
+
+      // Reset & tutup mini-form
+      if (document.getElementById('qaPbNama')) document.getElementById('qaPbNama').value = '';
+      if (document.getElementById('qaPbMerek')) document.getElementById('qaPbMerek').value = '';
+      if (document.getElementById('qaPbJual')) document.getElementById('qaPbJual').value = '';
+      toggleQuickAddPb(true);
+
+      if (typeof flash === 'function') flash(t.sukses, 'ok');
+    } catch (err) {
+      if (typeof flash === 'function') flash('Gagal: ' + (err.message || err), 'err');
+      else alert('Gagal: ' + (err.message || err));
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = t.simpan; }
+    }
+  };
+
+  function pasangQuickAddPb() {
+    const ov = document.getElementById('overlayPembelian');
+    const anchor = document.getElementById('boxDiskonPembelian') || document.getElementById('btnKirimPembelian');
+    if (!ov || !anchor) return;
+
+    const t = teksQuickPb();
+    let wrap = document.getElementById('wrapQuickAddPb');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'wrapQuickAddPb';
+      wrap.style.cssText = 'margin:8px 0;';
+      const inpCss = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;margin-bottom:6px;';
+      wrap.innerHTML = `
+        <button id="btnToggleQaPb" type="button" onclick="toggleQuickAddPb()"
+          style="width:100%;padding:8px 10px;border:1.5px dashed #0284c7;border-radius:8px;background:#f0f9ff;color:#0369a1;font-weight:700;font-size:12.5px;cursor:pointer;">
+          ${t.btnToggle}
+        </button>
+        <div id="panelQuickAddPb" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;">
+          <div id="lblQaPbJudul" style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:8px;">${t.judul}</div>
+          <select id="qaPbTipe" onchange="aturFieldQuickAddPb()" style="${inpCss}">
+            <option value="produk">${t.produk}</option>
+            <option value="sparepart">${t.part}</option>
+            <option value="stok_baterai">${t.bat}</option>
+          </select>
+          <input id="qaPbNama" type="text" placeholder="${t.namaPh}" style="${inpCss}">
+          <input id="qaPbMerek" type="text" placeholder="${t.merekPh}" style="${inpCss}">
+          <input id="qaPbJual" type="number" min="0" placeholder="${t.jualPh}" style="${inpCss}">
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <button id="btnSimpanQaPb" type="button" onclick="simpanQuickAddPb()"
+              style="flex:1;padding:8px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">
+              ${t.simpan}
+            </button>
+            <button id="btnBatalQaPb" type="button" onclick="toggleQuickAddPb(true)"
+              style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;font-size:13px;cursor:pointer;">
+              ${t.batal}
+            </button>
+          </div>
+        </div>
+      `;
+      anchor.insertAdjacentElement('beforebegin', wrap);
+    } else {
+      const b = document.getElementById('btnToggleQaPb');
+      if (b && b.textContent.trim() !== t.btnToggle) b.textContent = t.btnToggle;
+    }
+  }
+
+  setInterval(pasangQuickAddPb, 500);
+})();
+
