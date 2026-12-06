@@ -882,3 +882,99 @@ window.auditSistem = async function () {
 
   setInterval(pasangKartuKuotaCloudinary, 800);
 })();
+
+// === TERJEMAHAN LABEL KODE AKSI AUDIT TRAIL (ID / EN / ZH) ===
+(function () {
+  if (window._auditAksiI18nLoaded) return;
+  window._auditAksiI18nLoaded = true;
+
+  // Format: KODE_ASLI: [Indonesia, Inggris, Mandarin]
+  const AKSI_MAP = {
+    ABSEN_MASUK:         ['ABSEN MASUK',         'CLOCK IN',            '上班打卡'],
+    ABSEN_PULANG:        ['ABSEN PULANG',        'CLOCK OUT',           '下班打卡'],
+    AKSES_MENU:          ['AKSES MENU',          'MENU ACCESS',         '菜单权限'],
+    AMBIL_SERVIS:        ['AMBIL SERVIS',        'SERVICE PICKUP',      '维修取件'],
+    AUDIT_STOK:          ['AUDIT STOK',          'STOCK AUDIT',         '库存盘点'],
+    BACKUP_CSV:          ['BACKUP CSV',          'CSV BACKUP',          '导出 CSV'],
+    BATERAI:             ['BATERAI',             'BATTERY',             '电池'],
+    BEBAN_TETAP:         ['BEBAN TETAP',         'FIXED EXPENSE',       '固定费用'],
+    EDIT_BATERAI:        ['EDIT BATERAI',        'EDIT BATTERY',        '编辑电池'],
+    EDIT_KARYAWAN:       ['EDIT KARYAWAN',       'EDIT STAFF',          '编辑员工'],
+    HAPUS_BATERAI:       ['HAPUS BATERAI',       'DELETE BATTERY',      '删除电池'],
+    HAPUS_JUAL:          ['HAPUS PENJUALAN',     'DELETE SALE',         '删除销售'],
+    HAPUS_KAS:           ['HAPUS KAS',           'DELETE CASH',         '删除现金'],
+    HAPUS_PRODUK:        ['HAPUS PRODUK',        'DELETE PRODUCT',      '删除商品'],
+    HAPUS_SERVIS:        ['HAPUS SERVIS',        'DELETE SERVICE',      '删除维修'],
+    HAPUS_STOK_BATERAI:  ['HAPUS STOK BATERAI',  'DELETE BATTERY STOCK','删除电池库存'],
+    KAS_KECIL:           ['KAS KECIL',           'PETTY CASH',          '备用金'],
+    LOGIN:               ['LOGIN',               'LOGIN',               '登录'],
+    LOGOUT:              ['LOGOUT',              'LOGOUT',              '退出登录'],
+    MASTER_HARGA:        ['MASTER HARGA',        'PRICE MASTER',        '价格主档'],
+    PELUNASAN_SERVIS:    ['PELUNASAN SERVIS',    'SERVICE SETTLEMENT',  '维修结清'],
+    PEMBELIAN:           ['PEMBELIAN',           'PURCHASE',            '采购'],
+    PRODUK:              ['PRODUK',              'PRODUCT',             '商品'],
+    PRODUCT:             ['PRODUK',              'PRODUCT',             '商品'],
+    QUOTE_APPROVAL:      ['ESTIMASI SERVIS',     'QUOTE APPROVAL',      '维修报价'],
+    RESTOCK:             ['RESTOCK',             'RESTOCK',             '补货'],
+    SERVIS_GABUNGAN:     ['SERVIS',              'SERVICE',             '维修单'],
+    SETTING:             ['PENGATURAN',          'SETTINGS',            '系统设置'],
+    SETTING_DISKON:      ['ATURAN DISKON',       'DISCOUNT SETTINGS',   '折扣设置'],
+    SETTING_GARANSI:     ['ATURAN GARANSI',      'WARRANTY SETTINGS',   '保修设置'],
+    SETTING_KOMISI:      ['ATURAN KOMISI',       'COMMISSION SETTINGS', '提成设置'],
+    SETTING_MDR:         ['ATURAN MDR',          'MDR SETTINGS',        '手续费设置'],
+    STATUS_SERVIS:       ['STATUS SERVIS',       'SERVICE STATUS',      '维修状态'],
+    TAMBAH_BATERAI:      ['TAMBAH BATERAI',      'ADD BATTERY',         '新增电池'],
+    TAMBAH_SPAREPART:    ['TAMBAH SPARE PART',   'ADD SPARE PART',      '新增配件'],
+    TRANSAKSI:           ['TRANSAKSI',           'TRANSACTION',         '交易'],
+    TUTUP_KASIR:         ['TUTUP KASIR',         'SHIFT CLOSING',       '交班结算']
+  };
+
+  function getLangIdx() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) return 2;
+    if (lang.startsWith('en')) return 1;
+    return 0;
+  }
+
+  function terjemahkanLabelAudit() {
+    const box = document.getElementById('listAuditLog');
+    if (!box) return;
+    const idx = getLangIdx();
+
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      const raw = node._aksiOrig !== undefined ? node._aksiOrig : node.nodeValue;
+      const m = raw.match(/^(\s*)([A-Z][A-Z0-9_]{2,})(\s*:?\s*)$/);
+      if (!m) continue;
+
+      const kode = m[2];
+      const map = AKSI_MAP[kode];
+      if (!map) continue;
+
+      if (node._aksiOrig === undefined) node._aksiOrig = raw;
+      const hasil = m[1] + map[idx] + m[3];
+      if (node.nodeValue !== hasil) node.nodeValue = hasil;
+    }
+  }
+
+  // Pantau otomatis setiap kali daftar Audit Trail di-render atau difilter
+  let obsDipasang = false;
+  function pasangPemantauAudit() {
+    const box = document.getElementById('listAuditLog');
+    if (!box) return;
+    terjemahkanLabelAudit();
+    if (!obsDipasang) {
+      obsDipasang = true;
+      const obs = new MutationObserver(() => terjemahkanLabelAudit());
+      obs.observe(box, { childList: true, subtree: true });
+    }
+  }
+
+  setInterval(pasangPemantauAudit, 600);
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('button, [id^="btnLang_"]')) {
+      setTimeout(terjemahkanLabelAudit, 120);
+    }
+  });
+})();
