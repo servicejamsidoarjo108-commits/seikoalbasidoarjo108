@@ -1040,3 +1040,240 @@ window.auditSistem = async function () {
   }, 400);
 })();
 
+// === DISKON FAKTUR PEMBELIAN SUPPLIER (% BERTINGKAT / Rp) — OTOMATIS KE FIFO & NERACA ===
+(function () {
+  if (window._diskonPembelianLoaded) return;
+  window._diskonPembelianLoaded = true;
+
+  function teksDiskonPb() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return {
+        label: '🏷️ 供应商折扣（支持阶梯折扣，如 30+2）',
+        persen: '%（百分比）',
+        nominal: 'Rp（固定金额）',
+        phPersen: '例: 10 或 30+2',
+        phNominal: '例: 250000',
+        subtotal: '小计',
+        diskon: '供应商折扣',
+        netto: '净总额（计入 FIFO 与账务）',
+        info: '保存时将按比例自动扣减每件商品的进价。'
+      };
+    }
+    if (lang.startsWith('en')) {
+      return {
+        label: '🏷️ Supplier Discount (supports tiered, e.g. 30+2)',
+        persen: '% (Percent)',
+        nominal: 'Rp (Amount)',
+        phPersen: 'e.g. 10 or 30+2',
+        phNominal: 'e.g. 250000',
+        subtotal: 'Subtotal',
+        diskon: 'Supplier Discount',
+        netto: 'Net Total (FIFO & Accounting)',
+        info: 'Unit cost of each item is reduced proportionally on save.'
+      };
+    }
+    return {
+      label: '🏷️ Diskon Supplier (bisa bertingkat, mis. 30+2)',
+      persen: '% (Persen)',
+      nominal: 'Rp (Nominal)',
+      phPersen: 'Contoh: 10 atau 30+2',
+      phNominal: 'Contoh: 250000',
+      subtotal: 'Subtotal',
+      diskon: 'Diskon Supplier',
+      netto: 'Total Netto (Masuk FIFO & Kas/Hutang)',
+      info: 'Harga beli tiap barang otomatis dipotong proporsional saat disimpan.'
+    };
+  }
+
+  function getBarisAktif() {
+    if (typeof barisPembelian === 'undefined' || !Array.isArray(barisPembelian)) return [];
+    return barisPembelian.filter(b => b && b.item_id && Number(b.qty || 0) >= 1);
+  }
+
+  function parseDiskonInput(tipe, rawText) {
+    const str = String(rawText || '').trim();
+    if (!str) return { rasio: 1, nominal: 0, label: '' };
+
+    if (tipe === 'persen') {
+      const parts = str.split('+')
+        .map(s => parseFloat(s.replace(/,/g, '.').replace(/[^0-9.]/g, '')))
+        .filter(n => !isNaN(n) && n > 0)
+        .map(n => Math.min(100, n));
+
+      if (!parts.length) return { rasio: 1, nominal: 0, label: '' };
+
+      const rasio = parts.reduce((acc, p) => acc * (1 - p / 100), 1);
+      const efektif = Number(((1 - rasio) * 100).toFixed(2));
+      const label = parts.length > 1
+        ? ` (${parts.join('%+')}% = ${efektif}%)`
+        : ` (${parts[0]}%)`;
+      return { rasio, nominal: 0, label };
+    }
+
+    // Mode Nominal (Rp): mendukung titik ribuan (250.000) maupun penjumlahan (200000+50000)
+    const nominal = str.split('+')
+      .map(s => parseInt(s.replace(/[^0-9]/g, ''), 10))
+      .filter(n => !isNaN(n) && n > 0)
+      .reduce((a, b) => a + b, 0);
+
+    return { rasio: 1, nominal, label: '' };
+  }
+
+  function hitungNettoPembelian() {
+    const items = getBarisAktif();
+    const subtotal = items.reduce((s, b) => s + (Number(b.qty || 0) * Number(b.harga || 0)), 0);
+    const tipe = document.getElementById('pbDiskonTipe')?.value || 'persen';
+    const rawText = document.getElementById('pbDiskonNilai')?.value || '';
+    const parsed = parseDiskonInput(tipe, rawText);
+
+    let rasio = 1;
+    if (subtotal > 0) {
+      if (tipe === 'persen') {
+        rasio = parsed.rasio;
+      } else if (parsed.nominal > 0) {
+        const potongan = Math.min(subtotal, parsed.nominal);
+        rasio = Math.max(0, (subtotal - potongan) / subtotal);
+      }
+    }
+
+    const hargaBaru = items.map(b => Math.max(0, Math.round(Number(b.harga || 0) * rasio)));
+    const totalNetto = items.reduce((s, b, i) => s + (Number(b.qty || 0) * hargaBaru[i]), 0);
+    const diskonAktual = Math.max(0, subtotal - totalNetto);
+
+    return { items, subtotal, diskonAktual, totalNetto, hargaBaru, ketDiskon: parsed.label };
+  }
+
+  function fmtRp(n) {
+    return 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+  }
+
+  function updateRingkasDiskonPb() {
+    const infoEl = document.getElementById('infoRingkasDiskonPb');
+    const inp = document.getElementById('pbDiskonNilai');
+    const tipe = document.getElementById('pbDiskonTipe')?.value || 'persen';
+    const t = teksDiskonPb();
+
+    if (inp) inp.placeholder = tipe === 'persen' ? t.phPersen : t.phNominal;
+    if (!infoEl) return;
+
+    const h = hitungNettoPembelian();
+    if (h.subtotal <= 0 || h.diskonAktual <= 0) {
+      infoEl.style.display = 'none';
+      infoEl.innerHTML = '';
+      return;
+    }
+
+    infoEl.style.display = 'block';
+    infoEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;margin-bottom:3px;">
+        <span>${t.subtotal}</span><span>${fmtRp(h.subtotal)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#15803d;font-weight:700;margin-bottom:5px;">
+        <span>${t.diskon}${h.ketDiskon}</span><span>- ${fmtRp(h.diskonAktual)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;color:#0f172a;font-weight:800;border-top:1px dashed #cbd5e1;padding-top:5px;">
+        <span>${t.netto}</span><span>${fmtRp(h.totalNetto)}</span>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">${t.info}</div>
+    `;
+  }
+
+  function pasangBoxDiskonPembelian() {
+    const ov = document.getElementById('overlayPembelian');
+    const btn = document.getElementById('btnKirimPembelian');
+    if (!ov || !btn) return;
+
+    const t = teksDiskonPb();
+    let box = document.getElementById('boxDiskonPembelian');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'boxDiskonPembelian';
+      box.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:10px 0;';
+      box.innerHTML = `
+        <label id="lblDiskonPb" style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px;">${t.label}</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="pbDiskonTipe" style="width:135px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;">
+            <option value="persen">${t.persen}</option>
+            <option value="nominal">${t.nominal}</option>
+          </select>
+          <input id="pbDiskonNilai" type="text" placeholder="${t.phPersen}"
+            style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:14px;">
+        </div>
+        <div id="infoRingkasDiskonPb" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;"></div>
+      `;
+      btn.insertAdjacentElement('beforebegin', box);
+
+      document.getElementById('pbDiskonTipe').addEventListener('change', updateRingkasDiskonPb);
+      document.getElementById('pbDiskonNilai').addEventListener('input', updateRingkasDiskonPb);
+    } else {
+      const lbl = document.getElementById('lblDiskonPb');
+      const sel = document.getElementById('pbDiskonTipe');
+      if (lbl && lbl.textContent !== t.label) lbl.textContent = t.label;
+      if (sel && sel.options.length >= 2) {
+        if (sel.options[0].textContent !== t.persen) sel.options[0].textContent = t.persen;
+        if (sel.options[1].textContent !== t.nominal) sel.options[1].textContent = t.nominal;
+      }
+    }
+  }
+
+  function pasangHookPembelian() {
+    if (typeof window.bukaFormPembelian === 'function' && !window._bukaPbDiskonHooked) {
+      window._bukaPbDiskonHooked = true;
+      const _origBuka = window.bukaFormPembelian;
+      window.bukaFormPembelian = function () {
+        const res = _origBuka.apply(this, arguments);
+        pasangBoxDiskonPembelian();
+        const inp = document.getElementById('pbDiskonNilai');
+        if (inp) inp.value = '';
+        updateRingkasDiskonPb();
+        return res;
+      };
+    }
+
+    if (typeof window.hitungTotalPembelian === 'function' && !window._hitungPbDiskonHooked) {
+      window._hitungPbDiskonHooked = true;
+      const _origHitung = window.hitungTotalPembelian;
+      window.hitungTotalPembelian = function () {
+        const res = _origHitung.apply(this, arguments);
+        updateRingkasDiskonPb();
+        return res;
+      };
+    }
+
+    if (typeof window.kirimPembelian === 'function' && !window._kirimPbDiskonHooked) {
+      window._kirimPbDiskonHooked = true;
+      const _origKirim = window.kirimPembelian;
+      window.kirimPembelian = async function () {
+        const h = hitungNettoPembelian();
+        const adaDiskon = h.diskonAktual > 0 && h.items.length > 0;
+        const backup = adaDiskon ? h.items.map(b => ({ ref: b, harga: b.harga })) : [];
+
+        if (adaDiskon) {
+          h.items.forEach((b, i) => { b.harga = h.hargaBaru[i]; });
+        }
+
+        try {
+          return await _origKirim.apply(this, arguments);
+        } finally {
+          const ov = document.getElementById('overlayPembelian');
+          const masihTerbuka = ov && ov.style.display !== 'none';
+          if (masihTerbuka && backup.length) {
+            backup.forEach(x => { x.ref.harga = x.harga; });
+            updateRingkasDiskonPb();
+          } else if (!masihTerbuka) {
+            const inp = document.getElementById('pbDiskonNilai');
+            if (inp) inp.value = '';
+            updateRingkasDiskonPb();
+          }
+        }
+      };
+    }
+  }
+
+  setInterval(() => {
+    pasangBoxDiskonPembelian();
+    pasangHookPembelian();
+  }, 500);
+})();
+
