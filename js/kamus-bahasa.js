@@ -766,6 +766,40 @@ const I18N_DICT = {
   'Membaca label dengan AI Vision...': { en: 'Reading label with AI Vision...', zh: '正在使用 AI 视觉读取标签...' },
   'AI berhasil membaca label produk!': { en: 'AI successfully read the product label!', zh: 'AI 成功读取产品标签！' },
   'Gagal scan AI': { en: 'AI scan failed', zh: 'AI 扫描失败' },
+    // === POS LINTAS MENU (SPARE PART, BATERAI GARANSI & BONUS) ===
+  '⚙️ + Spare Part': { en: '⚙️ + Spare Part', zh: '⚙️ + 配件' },
+  '🔋 + Baterai / Garansi': { en: '🔋 + Battery / Warranty', zh: '🔋 + 电池 / 保修' },
+  '⚙️ Tambah Spare Part ke Keranjang': { en: '⚙️ Add Spare Part to Cart', zh: '⚙️ 添加配件到购物车' },
+  'Cari mesin jam / spare part...': { en: 'Search clock movement / spare part...', zh: '搜索机芯 / 配件...' },
+  '-- Tidak ada spare part tersedia --': { en: '-- No spare parts available --', zh: '-- 暂无可用配件 --' },
+  '🎁 Bonus Rp 0': { en: '🎁 Free Bonus Rp 0', zh: '🎁 免费赠品 Rp 0' },
+  '+ Masukkan Keranjang': { en: '+ Add to Cart', zh: '+ 加入购物车' },
+  '🔋 Tambah Baterai ke Keranjang': { en: '🔋 Add Battery to Cart', zh: '🔋 添加电池到购物车' },
+  'Cari tipe baterai (mis. 626, AA, Renata)...': { en: 'Search battery type (e.g. 626, AA, Renata)...', zh: '搜索电池型号（如 626、AA、Renata）...' },
+  '-- Tidak ada baterai tersedia --': { en: '-- No batteries available --', zh: '-- 暂无可用电池 --' },
+  '🛡️ Pasang + Garansi (Jam Tangan)': { en: '🛡️ Install + Warranty (Watch)', zh: '🛡️ 安装 + 保修（手表）' },
+  '🛒 Eceran (Tanpa Garansi)': { en: '🛒 Retail (No Warranty)', zh: '🛒 零售（无保修）' },
+  '🎁 Bonus Rp 0 (Jam Dinding / Mesin)': { en: '🎁 Free Bonus Rp 0 (Wall Clock / Movement)', zh: '🎁 免费赠品 Rp 0（挂钟 / 机芯）' },
+  'Merek/Tipe Jam (awali # untuk harga khusus 626/920)': { en: 'Watch Brand/Model (prefix # for special price 626/920)', zh: '手表品牌/型号（加 # 启用 626/920 特价）' },
+  'Garansi 12 Bulan': { en: '12 Months Warranty', zh: '保修 12 个月' },
+  'Garansi 6 Bulan': { en: '6 Months Warranty', zh: '保修 6 个月' },
+  'Garansi 3 Bulan': { en: '3 Months Warranty', zh: '保修 3 个月' },
+  'Garansi 1 Bulan': { en: '1 Month Warranty', zh: '保修 1 个月' },
+  'Garansi 24 Bulan': { en: '24 Months Warranty', zh: '保修 24 个月' },
+  'Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.': {
+    en: 'Tip: Enter Customer Name & Phone in POS so the warranty card is easy to find during claims.',
+    zh: '提示：请在 POS 填写客户姓名和手机号，方便日后查询保修卡。'
+  },
+  '🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)': {
+    en: '🎁 Free Bonus Rp 0 (stock & FIFO still deducted)',
+    zh: '🎁 免费赠品 Rp 0（库存与 FIFO 照常扣减）'
+  },
+  '⚡ Harga Khusus': { en: '⚡ Special Price', zh: '⚡ 特价' },
+  'Pilih spare part terlebih dahulu': { en: 'Please select a spare part first', zh: '请先选择配件' },
+  'Pilih baterai terlebih dahulu': { en: 'Please select a battery first', zh: '请先选择电池' },
+  'Spare part masuk keranjang': { en: 'Spare part added to cart', zh: '配件已加入购物车' },
+  'Baterai + Garansi masuk keranjang': { en: 'Battery + Warranty added to cart', zh: '电池 + 保修已加入购物车' },
+  'Baterai masuk keranjang': { en: 'Battery added to cart', zh: '电池已加入购物车' },
 
 };
 
