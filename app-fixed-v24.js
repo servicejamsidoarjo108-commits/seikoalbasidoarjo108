@@ -1190,6 +1190,34 @@ async function prosesBayar() {
       items: data.items.map(i => ({ jual_id: data.id, produk_id: i.produk_id, nama: i.nama, harga: i.harga, qty: i.qty }))
     };
     db.jual.unshift(trxHeader);
+        // Buat kode klaim rahasia & kirim e-warranty otomatis via Fonnte untuk baterai bergaransi dari Lintas POS
+    if (Array.isArray(data.baterai_garansi) && data.baterai_garansi.length && cHp) {
+      try {
+        const daftarKode = [];
+        for (const item of data.baterai_garansi) {
+          const kode = buatKodeKlaim();
+          await supabaseClient.from('garansi_kode').insert({
+            toko_id: currentTenant.toko_id,
+            baterai_id: String(item.id),
+            kode: kode,
+            kuota: 1
+          });
+          daftarKode.push(`• ${item.produk}: *${kode}* (Exp: ${item.tgl_expired || '-'})`);
+        }
+        if (daftarKode.length) {
+          const namaWa = cNama || 'Pelanggan';
+          const langWa = (typeof _getWaLang === 'function') ? _getWaLang() : (localStorage.getItem('ta_lang') || 'id');
+          const pesanWA = {
+            id: `Halo ${namaWa},\nTerima kasih telah mengganti baterai jam tangan Anda.\n\n*E-WARRANTY & KODE KLAIM*\n${daftarKode.join('\n')}\n\nSimpan pesan ini. Tunjukkan kode di atas saat melakukan klaim garansi.`,
+            en: `Hello ${namaWa},\nThank you for replacing your watch battery with us.\n\n*E-WARRANTY & CLAIM CODE*\n${daftarKode.join('\n')}\n\nPlease save this message and show the code above when claiming your warranty.`,
+            zh: `您好 ${namaWa}，\n感谢您在本店更换手表电池。\n\n*电子保修单与索赔码*\n${daftarKode.join('\n')}\n\n请保存此消息，申请保修时请出示上方索赔码。`
+          };
+          openWA(cHp, pesanWA[langWa] || pesanWA.id, true);
+        }
+      } catch (e) {
+        console.error('Gagal kirim e-warranty baterai POS:', e);
+      }
+    }
     catatKomisiOtomatis('jual', data.id, data.total, `Penjualan ${data.id}`);
     const isBonusBat = document.querySelector('input[name="optBonusBat"]:checked')?.value === 'ya';
     const selectedBateraiId = $('selectBonusBaterai')?.value;
