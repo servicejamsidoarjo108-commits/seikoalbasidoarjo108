@@ -800,6 +800,7 @@ const I18N_DICT = {
   'Spare part masuk keranjang': { en: 'Spare part added to cart', zh: '配件已加入购物车' },
   'Baterai + Garansi masuk keranjang': { en: 'Battery + Warranty added to cart', zh: '电池 + 保修已加入购物车' },
   'Baterai masuk keranjang': { en: 'Battery added to cart', zh: '电池已加入购物车' },
+  'Otomatis terbit kartu garansi': { en: 'Warranty card issued automatically', zh: '自动生成保修卡' },
 
 };
 
