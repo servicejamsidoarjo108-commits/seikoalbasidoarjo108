@@ -1995,7 +1995,8 @@ function cekKlaimBaterai(nama) {
 
   const terakhir = riwayat[0];
   window._lastRefBateraiId = terakhir.id; 
-  const sudahPernahKlaim = (terakhir.jenis_klaim && terakhir.jenis_klaim !== 'Normal') || Number(terakhir.biaya || 0) === 0;
+  const isDariPos = String(terakhir.group_id || '').startsWith('TRX');
+  const sudahPernahKlaim = (terakhir.jenis_klaim && terakhir.jenis_klaim !== 'Normal') || (!isDariPos && Number(terakhir.biaya || 0) === 0);
 
   let pesan, warna, warnaTeks;
   if (sudahPernahKlaim) {
