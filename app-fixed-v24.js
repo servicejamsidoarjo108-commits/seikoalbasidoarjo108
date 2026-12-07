@@ -1977,14 +1977,14 @@ function cekKlaimBaterai(nama) {
   window._lastRefBateraiId = null;
   const produkInput = normText(txt('bProduk'));
   const namaNorm = normText(nama);
-  if (!namaNorm || !produkInput) return reset();
+  if (!namaNorm || !produkInput || produkInput === '-') return reset();
 
   const telp = txt('bHp').replace(/\D/g, '');
   const tglBaru = new Date(($('bTgl')?.value || tglLokal()) + 'T00:00:00');
 
   const riwayat = db.baterai
     .filter(b => (normText(b.customer) === namaNorm || (telp && (b.telp || '').replace(/\D/g, '') === telp)) && normText(b.produk) === produkInput)
-    .sort((a, b) => new Date(b.tgl_ganti) - new Date(a.tgl_ganti));
+    .sort((a, b) => new Date(b.waktu || b.tgl_ganti) - new Date(a.waktu || a.tgl_ganti));
   if (!riwayat.length) return reset();
 
   const tglLama = new Date(riwayat[0].tgl_ganti + 'T00:00:00');
