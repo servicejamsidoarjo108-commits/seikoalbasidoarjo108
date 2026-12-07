@@ -1699,7 +1699,7 @@ window.auditSistem = async function () {
       </div>
 
       <div id="panelPosSparepart" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
-        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;">⚙️ Tambah Spare Part ke Keranjang</div>
+        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;"><span>⚙️ Tambah Spare Part ke Keranjang</span></div>
         <input id="posSpCari" type="text" placeholder="Cari mesin jam / spare part..." oninput="isiOpsiSparepartPos()" style="${inp}">
         <select id="posSpSelect" style="${inp}"></select>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
@@ -1715,7 +1715,7 @@ window.auditSistem = async function () {
       </div>
 
       <div id="panelPosBaterai" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;">
-        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;">🔋 Tambah Baterai ke Keranjang</div>
+        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;"><span>🔋 Tambah Baterai ke Keranjang</span></div>
         <input id="posBatCari" type="text" placeholder="Cari tipe baterai (mis. 626, AA, Renata)..." oninput="isiOpsiBateraiPos();updatePreviewBateraiPos();" style="${inp}">
         <select id="posBatSelect" onchange="updatePreviewBateraiPos()" style="${inp}"></select>
         <div style="display:flex;gap:6px;margin-bottom:6px;">
@@ -1735,7 +1735,7 @@ window.auditSistem = async function () {
             <option value="1">Garansi 1 Bulan</option>
             <option value="24">Garansi 24 Bulan</option>
           </select>
-          <div style="font-size:11px;color:#475569;">Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.</div>
+          <div style="font-size:11px;color:#475569;"><span>Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.</span></div>
         </div>
         <div id="infoPosBatHarga" style="font-size:12px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:6px;">
@@ -1748,4 +1748,5 @@ window.auditSistem = async function () {
   }
 
   setInterval(pasangPanelLintasPos, 500);
+  if (typeof terapkanBahasa === 'function') terapkanBahasa();
 })();
