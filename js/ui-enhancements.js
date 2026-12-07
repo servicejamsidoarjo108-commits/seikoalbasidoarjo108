@@ -1697,6 +1697,7 @@ window.auditSistem = async function () {
     const inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;margin-bottom:6px;';
     const wrap = document.createElement('div');
     wrap.id = 'wrapPosLintasMenu';
+    wrap.dataset.lang = lang;
     wrap.style.cssText = 'margin:8px 0 10px 0;';
     wrap.innerHTML = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1711,13 +1712,13 @@ window.auditSistem = async function () {
       </div>
 
       <div id="panelPosSparepart" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
-        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;"><span>⚙️ Tambah Spare Part ke Keranjang</span></div>
+        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;"><span>​${_tr('⚙️ Tambah Spare Part ke Keranjang')}</span></div>
         <input id="posSpCari" type="text" placeholder="Cari mesin jam / spare part..." oninput="isiOpsiSparepartPos()" style="${inp}">
         <select id="posSpSelect" style="${inp}"></select>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <input id="posSpQty" type="number" min="1" value="1" style="${inp}width:80px;margin-bottom:0;">
       <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#166534;cursor:pointer;white-space:nowrap;">
-      <input id="posSpBonus" type="checkbox"><span>🎁 Bonus Rp 0</span>
+      <input id="posSpBonus" type="checkbox"><span>${_tr('🎁 Bonus Rp 0')}</span>
       </label>
         </div>
         <div style="display:flex;gap:6px;">
@@ -1727,7 +1728,7 @@ window.auditSistem = async function () {
       </div>
 
       <div id="panelPosBaterai" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;">
-        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;"><span>🔋 Tambah Baterai ke Keranjang</span></div>
+        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;"><span>​${_tr('🔋 Tambah Baterai ke Keranjang')}</span></div>
         <input id="posBatCari" type="text" placeholder="Cari tipe baterai (mis. 626, AA, Renata)..." oninput="isiOpsiBateraiPos();updatePreviewBateraiPos();" style="${inp}">
         <select id="posBatSelect" onchange="updatePreviewBateraiPos()" style="${inp}"></select>
         <div style="display:flex;gap:6px;margin-bottom:6px;">
@@ -1747,7 +1748,7 @@ window.auditSistem = async function () {
             <option value="1">Garansi 1 Bulan</option>
             <option value="24">Garansi 24 Bulan</option>
           </select>
-          <div style="font-size:11px;color:#475569;"><span>Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.</span></div>
+          <div style="font-size:11px;color:#475569;"><span>​${_tr('Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.')}</span></div>
         </div>
         <div id="infoPosBatHarga" style="font-size:12px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:6px;">
