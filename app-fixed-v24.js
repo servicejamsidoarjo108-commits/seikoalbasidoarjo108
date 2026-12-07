@@ -1156,7 +1156,14 @@ async function prosesBayar() {
   try {
     const bankId = cekBank.bankId;
     const cNama = formatNama(txt('custNama')), cHp = txt('custHp');
-    const items = cart.map(c => ({ produk_id: c.id, qty: c.qty }));
+    const items = cart.map(c => ({
+      tipe: c.tipe || 'produk',
+      produk_id: c.id,
+      qty: c.qty,
+      bonus: !!c.bonus,
+      garansi_bulan: c.garansi_bulan || 0,
+      nama_jam: c.nama_jam || ''
+    }));
 
     // Satu panggilan atomik: harga, stok, diskon, poin, dan MDR semua dihitung ULANG
     // di server (lihat rpc_penjualan.sql), bukan dipercaya dari browser.
