@@ -1477,3 +1477,275 @@ window.auditSistem = async function () {
   setInterval(pasangQuickAddPb, 500);
 })();
 
+// === POS LINTAS MENU (PRODUK + SPARE PART + BATERAI GARANSI / BONUS) ===
+(function () {
+  if (window._posLintasMenuLoaded) return;
+  window._posLintasMenuLoaded = true;
+
+  function cariMasterPos(tipe, id) {
+    if (typeof db === 'undefined') return null;
+    if (tipe === 'sparepart') return (db.sparePart || []).find(x => x.id === id);
+    if (tipe === 'stok_baterai') return (db.stokBaterai || []).find(x => x.id === id);
+    return (db.produk || []).find(x => x.id === id);
+  }
+
+  function totalQtyDiCart(tipe, id) {
+    if (typeof cart === 'undefined') return 0;
+    return cart
+      .filter(c => (c.tipe || 'produk') === tipe && c.id === id)
+      .reduce((s, c) => s + Number(c.qty || 0), 0);
+  }
+
+  // Override ubahQtyCart agar mendukung stok produk, sparepart, dan baterai
+  window.ubahQtyCart = function (i, delta) {
+    const c = cart[i];
+    if (!c) return;
+    const tipe = c.tipe || 'produk';
+    const m = cariMasterPos(tipe, c.id);
+    if (delta > 0 && m && totalQtyDiCart(tipe, c.id) + delta > (m.stok || 0)) {
+      return flash('Stok tidak cukup (sisa ' + (m.stok || 0) + ')', 'err');
+    }
+    c.qty += delta;
+    if (c.qty <= 0) cart.splice(i, 1);
+    renderCart();
+  };
+
+  // Override renderCart agar menampilkan ikon, badge BONUS, dan info GARANSI baterai
+  window.renderCart = function () {
+    const el = document.getElementById('cartList');
+    if (!el) return;
+    el.innerHTML = cart.length
+      ? cart.map((c, i) => {
+          const tipe = c.tipe || 'produk';
+          const m = cariMasterPos(tipe, c.id);
+          let thumb = '';
+          if (tipe === 'produk' && m && m.foto) {
+            thumb = `<img src="${m.foto}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;flex-shrink:0;">`;
+          } else {
+            const ikon = tipe === 'sparepart' ? '⚙️' : (tipe === 'stok_baterai' ? '🔋' : '⌚');
+            const bg = tipe === 'sparepart' ? '#fef3c7' : (tipe === 'stok_baterai' ? '#dbeafe' : '#e2e8f0');
+            thumb = `<div style="width:44px;height:44px;border-radius:8px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">${ikon}</div>`;
+          }
+
+          const badges = [];
+          if (tipe === 'sparepart') badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fef3c7;color:#92400e;font-weight:700;">Spare Part</span>`);
+          if (c.bonus) badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dcfce7;color:#166534;font-weight:700;">🎁 BONUS Rp 0</span>`);
+          if (tipe === 'stok_baterai' && c.garansi_bulan > 0 && !c.bonus) {
+            const jamTxt = c.nama_jam ? ` • ${esc(c.nama_jam.replace(/^\s*#\s*(\([^)]*\)\s*)?/, ''))}` : '';
+            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dbeafe;color:#1e40af;font-weight:700;">🛡️ Garansi ${c.garansi_bulan} bln${jamTxt}</span>`);
+          }
+          if (tipe === 'stok_baterai' && c.pakai_khusus && !c.bonus) {
+            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fae8ff;color:#86198f;font-weight:700;">⚡ Harga Khusus</span>`);
+          }
+
+          return `<div class="cart-item" style="gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              ${thumb}
+              <div style="min-width:0;">
+                <strong style="font-size:15px;color:#0f1f3d;display:block;">${esc(c.nama)}</strong>
+                ${badges.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;">${badges.join('')}</div>` : ''}
+                <small style="color:#475569;font-weight:600;">${c.qty} × ${rp(c.harga)} = <b style="color:${c.bonus ? '#15803d' : '#b45309'}">${rp(c.harga * c.qty)}</b></small>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              <button type="button" class="btn-sm ghost" onclick="ubahQtyCart(${i},-1)" style="padding:4px 10px;min-height:34px;">−</button>
+              <button type="button" class="btn-sm ghost" onclick="ubahQtyCart(${i},1)" style="padding:4px 10px;min-height:34px;">+</button>
+              <button type="button" class="btn-sm danger" onclick="hapusCart(${i})" style="padding:4px 10px;min-height:34px;">✕</button>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="empty">Belum ada item dipilih</div>';
+    if (typeof updateTotalKasir === 'function') updateTotalKasir();
+  };
+
+  window.bukaPanelLintasPos = function (mode) {
+    const pPart = document.getElementById('panelPosSparepart');
+    const pBat = document.getElementById('panelPosBaterai');
+    if (!pPart || !pBat) return;
+    if (mode === 'sparepart') {
+      const buka = pPart.style.display === 'none';
+      pPart.style.display = buka ? 'block' : 'none';
+      pBat.style.display = 'none';
+      if (buka) isiOpsiSparepartPos();
+    } else if (mode === 'baterai') {
+      const buka = pBat.style.display === 'none';
+      pBat.style.display = buka ? 'block' : 'none';
+      pPart.style.display = 'none';
+      if (buka) { isiOpsiBateraiPos(); updatePreviewBateraiPos(); }
+    } else {
+      pPart.style.display = 'none';
+      pBat.style.display = 'none';
+    }
+  };
+
+  window.isiOpsiSparepartPos = function () {
+    const sel = document.getElementById('posSpSelect');
+    const q = (document.getElementById('posSpCari')?.value || '').toLowerCase().trim();
+    if (!sel || typeof db === 'undefined') return;
+    const list = (db.sparePart || []).filter(s => (s.stok || 0) > 0 && (!q || (s.nama || '').toLowerCase().includes(q)));
+    sel.innerHTML = list.length
+      ? list.map(s => `<option value="${s.id}">${esc(s.nama)} (Stok: ${s.stok} • ${rp(s.harga_jual || 0)})</option>`).join('')
+      : '<option value="">-- Tidak ada spare part tersedia --</option>';
+  };
+
+  window.isiOpsiBateraiPos = function () {
+    const sel = document.getElementById('posBatSelect');
+    const q = (document.getElementById('posBatCari')?.value || '').toLowerCase().trim();
+    if (!sel || typeof db === 'undefined') return;
+    const list = (db.stokBaterai || []).filter(b => (b.stok || 0) > 0 && (!q || (b.tipe || '').toLowerCase().includes(q)));
+    sel.innerHTML = list.length
+      ? list.map(b => `<option value="${b.id}">${esc(b.tipe)} (Stok: ${b.stok} • ${rp(b.harga_jual || 0)})</option>`).join('')
+      : '<option value="">-- Tidak ada baterai tersedia --</option>';
+  };
+
+  window.updatePreviewBateraiPos = function () {
+    const mode = document.getElementById('posBatMode')?.value || 'garansi';
+    const boxGar = document.getElementById('boxPosBatGaransi');
+    const info = document.getElementById('infoPosBatHarga');
+    if (boxGar) boxGar.style.display = mode === 'garansi' ? 'block' : 'none';
+
+    const id = document.getElementById('posBatSelect')?.value;
+    const b = cariMasterPos('stok_baterai', id);
+    if (!info || !b) { if (info) info.textContent = ''; return; }
+
+    if (mode === 'bonus') {
+      info.innerHTML = `<span style="color:#15803d;font-weight:700;">🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)</span>`;
+    } else if (mode === 'garansi') {
+      const jam = document.getElementById('posBatJam')?.value || '';
+      const pakaiKhusus = /^\s*#/.test(jam) && Number(b.harga_khusus) > 0;
+      const harga = pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0);
+      info.innerHTML = pakaiKhusus
+        ? `<span style="color:#86198f;font-weight:700;">⚡ Harga Khusus aktif: ${rp(harga)}</span>`
+        : `<span style="color:#0369a1;font-weight:600;">Harga: ${rp(harga)} • Otomatis terbit kartu garansi</span>`;
+    } else {
+      info.innerHTML = `<span style="color:#475569;font-weight:600;">Eceran tanpa garansi: ${rp(b.harga_jual || 0)}</span>`;
+    }
+  };
+
+  window.tambahSparepartKeCart = function () {
+    const id = document.getElementById('posSpSelect')?.value;
+    const qty = Math.max(1, Math.floor(Number(document.getElementById('posSpQty')?.value || 1)));
+    const isBonus = !!document.getElementById('posSpBonus')?.checked;
+    const s = cariMasterPos('sparepart', id);
+    if (!s) return flash('Pilih spare part terlebih dahulu', 'err');
+    if (totalQtyDiCart('sparepart', id) + qty > (s.stok || 0)) {
+      return flash('Stok spare part tidak cukup (sisa ' + (s.stok || 0) + ')', 'err');
+    }
+
+    const harga = isBonus ? 0 : Number(s.harga_jual || 0);
+    const existing = cart.find(c => c.tipe === 'sparepart' && c.id === id && !!c.bonus === isBonus);
+    if (existing) existing.qty += qty;
+    else cart.push({ tipe: 'sparepart', id, nama: s.nama, harga, qty, bonus: isBonus });
+
+    if (document.getElementById('posSpQty')) document.getElementById('posSpQty').value = 1;
+    if (document.getElementById('posSpBonus')) document.getElementById('posSpBonus').checked = false;
+    renderCart();
+    bukaPanelLintasPos('tutup');
+    flash('Spare part masuk keranjang', 'ok');
+  };
+
+  window.tambahBateraiKeCart = function () {
+    const id = document.getElementById('posBatSelect')?.value;
+    const qty = Math.max(1, Math.floor(Number(document.getElementById('posBatQty')?.value || 1)));
+    const mode = document.getElementById('posBatMode')?.value || 'garansi';
+    const b = cariMasterPos('stok_baterai', id);
+    if (!b) return flash('Pilih baterai terlebih dahulu', 'err');
+    if (totalQtyDiCart('stok_baterai', id) + qty > (b.stok || 0)) {
+      return flash('Stok baterai tidak cukup (sisa ' + (b.stok || 0) + ')', 'err');
+    }
+
+    const isBonus = mode === 'bonus';
+    const garansiBln = mode === 'garansi' ? Math.max(1, Number(document.getElementById('posBatGaransi')?.value || 12)) : 0;
+    const namaJam = mode === 'garansi' ? (document.getElementById('posBatJam')?.value || '').trim() : '';
+    const pakaiKhusus = mode === 'garansi' && /^\s*#/.test(namaJam) && Number(b.harga_khusus) > 0;
+    const harga = isBonus ? 0 : (pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0));
+
+    if (mode === 'garansi') {
+      cart.push({
+        tipe: 'stok_baterai', id, nama: b.tipe, harga, qty,
+        bonus: false, garansi_bulan: garansiBln, nama_jam: namaJam, pakai_khusus: pakaiKhusus
+      });
+    } else {
+      const existing = cart.find(c => c.tipe === 'stok_baterai' && c.id === id && !!c.bonus === isBonus && !(c.garansi_bulan > 0));
+      if (existing) existing.qty += qty;
+      else cart.push({ tipe: 'stok_baterai', id, nama: b.tipe, harga, qty, bonus: isBonus, garansi_bulan: 0, nama_jam: '' });
+    }
+
+    if (document.getElementById('posBatQty')) document.getElementById('posBatQty').value = 1;
+    if (document.getElementById('posBatJam')) document.getElementById('posBatJam').value = '';
+    renderCart();
+    bukaPanelLintasPos('tutup');
+    flash(mode === 'garansi' ? 'Baterai + Garansi masuk keranjang' : 'Baterai masuk keranjang', 'ok');
+  };
+
+  function pasangPanelLintasPos() {
+    const cartList = document.getElementById('cartList');
+    if (!cartList || document.getElementById('wrapPosLintasMenu')) return;
+
+    const inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;margin-bottom:6px;';
+    const wrap = document.createElement('div');
+    wrap.id = 'wrapPosLintasMenu';
+    wrap.style.cssText = 'margin:8px 0 10px 0;';
+    wrap.innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" onclick="bukaPanelLintasPos('sparepart')"
+          style="flex:1;min-width:130px;padding:8px 10px;border:1.5px dashed #d97706;border-radius:8px;background:#fffbeb;color:#b45309;font-weight:700;font-size:12.5px;cursor:pointer;">
+          ⚙️ + Spare Part
+        </button>
+        <button type="button" onclick="bukaPanelLintasPos('baterai')"
+          style="flex:1;min-width:130px;padding:8px 10px;border:1.5px dashed #2563eb;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:12.5px;cursor:pointer;">
+          🔋 + Baterai / Garansi
+        </button>
+      </div>
+
+      <div id="panelPosSparepart" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
+        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;">⚙️ Tambah Spare Part ke Keranjang</div>
+        <input id="posSpCari" type="text" placeholder="Cari mesin jam / spare part..." oninput="isiOpsiSparepartPos()" style="${inp}">
+        <select id="posSpSelect" style="${inp}"></select>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+          <input id="posSpQty" type="number" min="1" value="1" style="${inp}width:80px;margin-bottom:0;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#166534;cursor:pointer;">
+            <input id="posSpBonus" type="checkbox"> 🎁 Bonus Rp 0
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="tambahSparepartKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">+ Masukkan Keranjang</button>
+          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">Batal</button>
+        </div>
+      </div>
+
+      <div id="panelPosBaterai" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;">
+        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;">🔋 Tambah Baterai ke Keranjang</div>
+        <input id="posBatCari" type="text" placeholder="Cari tipe baterai (mis. 626, AA, Renata)..." oninput="isiOpsiBateraiPos();updatePreviewBateraiPos();" style="${inp}">
+        <select id="posBatSelect" onchange="updatePreviewBateraiPos()" style="${inp}"></select>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <select id="posBatMode" onchange="updatePreviewBateraiPos()" style="${inp}flex:1;margin-bottom:0;">
+            <option value="garansi">🛡️ Pasang + Garansi (Jam Tangan)</option>
+            <option value="eceran">🛒 Eceran (Tanpa Garansi)</option>
+            <option value="bonus">🎁 Bonus Rp 0 (Jam Dinding / Mesin)</option>
+          </select>
+          <input id="posBatQty" type="number" min="1" value="1" style="${inp}width:70px;margin-bottom:0;">
+        </div>
+        <div id="boxPosBatGaransi" style="margin-bottom:6px;">
+          <input id="posBatJam" type="text" placeholder="Merek/Tipe Jam (awali # untuk harga khusus 626/920)" oninput="updatePreviewBateraiPos()" style="${inp}">
+          <select id="posBatGaransi" style="${inp}margin-bottom:2px;">
+            <option value="12">Garansi 12 Bulan</option>
+            <option value="6">Garansi 6 Bulan</option>
+            <option value="3">Garansi 3 Bulan</option>
+            <option value="1">Garansi 1 Bulan</option>
+            <option value="24">Garansi 24 Bulan</option>
+          </select>
+          <div style="font-size:11px;color:#475569;">Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.</div>
+        </div>
+        <div id="infoPosBatHarga" style="font-size:12px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="tambahBateraiKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">+ Masukkan Keranjang</button>
+          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">Batal</button>
+        </div>
+      </div>
+    `;
+    cartList.insertAdjacentElement('beforebegin', wrap);
+  }
+
+  setInterval(pasangPanelLintasPos, 500);
+})();
