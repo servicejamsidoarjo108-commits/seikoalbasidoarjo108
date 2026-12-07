@@ -1620,6 +1620,8 @@ window.auditSistem = async function () {
     } else {
       info.innerHTML = `<span style="color:#475569;font-weight:600;">Eceran tanpa garansi: ${rp(b.harga_jual || 0)}</span>`;
     }
+  
+    if (typeof terapkanBahasa === 'function') terapkanBahasa();
   };
 
   window.tambahSparepartKeCart = function () {
@@ -1744,9 +1746,9 @@ window.auditSistem = async function () {
         </div>
       </div>
     `;
-    cartList.insertAdjacentElement('beforebegin', wrap);
+        cartList.insertAdjacentElement('beforebegin', wrap);
+    if (typeof terapkanBahasa === 'function') terapkanBahasa();
   }
-
+  
   setInterval(pasangPanelLintasPos, 500);
-  if (typeof terapkanBahasa === 'function') terapkanBahasa();
 })();
