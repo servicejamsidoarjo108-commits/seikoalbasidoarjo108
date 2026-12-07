@@ -1988,3 +1988,50 @@ window.auditSistem = async function () {
     }
   }, 600);
 })();
+
+// === AUTO-REFRESH & BERSIHKAN CART SAAT LOGOUT / GANTI LOGIN ===
+(function () {
+  if (window._autoResetAuthLoaded) return;
+  window._autoResetAuthLoaded = true;
+
+  let wasLoggedIn = false;
+  let lastUserId = null;
+
+  function bersihkanMemoriDanRefresh() {
+    try {
+      if (Array.isArray(window.cart)) window.cart.length = 0;
+      if (Array.isArray(window.bateraiCart)) window.bateraiCart.length = 0;
+      if (Array.isArray(window.servisCart)) window.servisCart.length = 0;
+    } catch (_) {}
+    window.location.reload();
+  }
+
+  function pasangListenerAuth() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
+      setTimeout(pasangListenerAuth, 400);
+      return;
+    }
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user?.id || null;
+
+      if (uid) {
+        // Jika ganti akun tanpa reload halaman, langsung refresh agar data & cart bersih total
+        if (lastUserId && lastUserId !== uid) {
+          bersihkanMemoriDanRefresh();
+          return;
+        }
+        wasLoggedIn = true;
+        lastUserId = uid;
+      } else if (event === 'SIGNED_OUT' && wasLoggedIn) {
+        // Baru saja logout (manual atau sesi habis otomatis) -> refresh bersih
+        wasLoggedIn = false;
+        lastUserId = null;
+        bersihkanMemoriDanRefresh();
+      }
+    });
+  }
+
+  pasangListenerAuth();
+})();
+
