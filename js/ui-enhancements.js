@@ -1616,7 +1616,7 @@ window.auditSistem = async function () {
       const harga = pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0);
       info.innerHTML = pakaiKhusus
         ? `<span style="color:#86198f;font-weight:700;">⚡ Harga Khusus aktif: ${rp(harga)}</span>`
-        : `<span style="color:#0369a1;font-weight:600;">Harga: ${rp(harga)} • Otomatis terbit kartu garansi</span>`;
+        : `<span style="color:#0369a1;font-weight:600;">Harga: ${rp(harga)} • <span>Otomatis terbit kartu garansi</span></span>`;
     } else {
       info.innerHTML = `<span style="color:#475569;font-weight:600;">Eceran tanpa garansi: ${rp(b.harga_jual || 0)}</span>`;
     }
@@ -1703,10 +1703,10 @@ window.auditSistem = async function () {
         <input id="posSpCari" type="text" placeholder="Cari mesin jam / spare part..." oninput="isiOpsiSparepartPos()" style="${inp}">
         <select id="posSpSelect" style="${inp}"></select>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
-          <input id="posSpQty" type="number" min="1" value="1" style="${inp}width:80px;margin-bottom:0;">
-          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#166534;cursor:pointer;">
-            <input id="posSpBonus" type="checkbox"> 🎁 Bonus Rp 0
-          </label>
+        <input id="posSpQty" type="number" min="1" value="1" style="${inp}width:80px;margin-bottom:0;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#166534;cursor:pointer;white-space:nowrap;">
+      <input id="posSpBonus" type="checkbox"><span>🎁 Bonus Rp 0</span>
+      </label>
         </div>
         <div style="display:flex;gap:6px;">
           <button type="button" onclick="tambahSparepartKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">+ Masukkan Keranjang</button>
