@@ -1663,6 +1663,9 @@ window.auditSistem = async function () {
     const isBonus = mode === 'bonus';
     const garansiBln = mode === 'garansi' ? Math.max(1, Number(document.getElementById('posBatGaransi')?.value || 12)) : 0;
     const namaJam = mode === 'garansi' ? (document.getElementById('posBatJam')?.value || '').trim() : '';
+    if (mode === 'garansi' && !namaJam.replace(/^\s*#\s*/, '').trim()) {
+    return flash('Isi Merek/Tipe Jam untuk baterai bergaransi', 'err');
+    }
     const pakaiKhusus = mode === 'garansi' && /^\s*#/.test(namaJam) && Number(b.harga_khusus) > 0;
     const harga = isBonus ? 0 : (pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0));
 
