@@ -1766,3 +1766,225 @@ window.auditSistem = async function () {
   
   setInterval(pasangPanelLintasPos, 500);
 })();
+
+// === VALIDASI FORM POS & TOMBOL CEPAT GARANSI PRODUK (ID / EN / ZH) ===
+(function () {
+  if (window._validasiPosLoaded) return;
+  window._validasiPosLoaded = true;
+
+  const T_VP = {
+    id: {
+      opt0: 'Tanpa (0)',
+      opt6: '6 Bln (180)',
+      opt12: '1 Thn (365)',
+      opt24: '2 Thn (730)',
+      errTunai: '⚠️ Nominal uang tunai belum diisi!',
+      errHpBat: '⚠️ No. Telepon wajib diisi agar WA Kode Klaim Baterai terkirim!',
+      errMerkBat: '⚠️ Merek/Tipe Jam pada baterai bergaransi belum diisi!',
+      warnGaransi: (v) => `• Garansi Produk masih di angka default (${v} hari) — belum dipilih 6 Bln / 1 Thn / 2 Thn.`,
+      warnNama: '• Nama Pelanggan masih kosong.',
+      warnHp: '• No. Telepon Pelanggan masih kosong.',
+      confirmHdr: '⚠️ Periksa kembali sebelum simpan:\n\n',
+      confirmFtr: '\n\nKlik CANCEL untuk melengkapi dulu, atau OK jika memang ingin lanjut.'
+    },
+    en: {
+      opt0: 'None (0)',
+      opt6: '6 Mos (180)',
+      opt12: '1 Yr (365)',
+      opt24: '2 Yrs (730)',
+      errTunai: '⚠️ Cash amount has not been entered!',
+      errHpBat: '⚠️ Phone number is required to send the Battery Warranty Claim Code via WA!',
+      errMerkBat: '⚠️ Watch Brand/Model for the warranted battery is empty!',
+      warnGaransi: (v) => `• Product Warranty is still at default (${v} days) — 6 Mos / 1 Yr / 2 Yrs not selected yet.`,
+      warnNama: '• Customer Name is empty.',
+      warnHp: '• Customer Phone Number is empty.',
+      confirmHdr: '⚠️ Please double-check before saving:\n\n',
+      confirmFtr: '\n\nClick CANCEL to complete the fields, or OK to proceed anyway.'
+    },
+    zh: {
+      opt0: '无保修 (0)',
+      opt6: '6个月 (180)',
+      opt12: '1年 (365)',
+      opt24: '2年 (730)',
+      errTunai: '⚠️ 尚未输入现金金额！',
+      errHpBat: '⚠️ 必须填写手机号，以便通过 WhatsApp 发送电池保修索赔码！',
+      errMerkBat: '⚠️ 保修电池的手表品牌/型号尚未填写！',
+      warnGaransi: (v) => `• 产品保修仍为默认值（${v}天）— 尚未选择 6个月 / 1年 / 2年。`,
+      warnNama: '• 客户姓名尚未填写。',
+      warnHp: '• 客户手机号尚未填写。',
+      confirmHdr: '⚠️ 保存前请再次核对：\n\n',
+      confirmFtr: '\n\n点击“取消”返回补充，或点击“确定”继续保存。'
+    }
+  };
+
+  const _lang = () => localStorage.getItem('ta_lang') || 'id';
+  const _t = (k) => (T_VP[_lang()] || T_VP.id)[k];
+
+  function sorotKolom(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus();
+    const prevBorder = el.style.border;
+    const prevShadow = el.style.boxShadow;
+    el.style.border = '2px solid #dc2626';
+    el.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.2)';
+    setTimeout(() => {
+      el.style.border = prevBorder;
+      el.style.boxShadow = prevShadow;
+    }, 3000);
+  }
+
+  // 1. Pasang tombol pilih cepat di bawah input garansiHari (auto-update saat ganti bahasa)
+  function pasangTombolGaransiCepat() {
+    const inp = document.getElementById('garansiHari');
+    if (!inp) return;
+
+    const lang = _lang();
+    const existing = document.getElementById('wrapGaransiCepat');
+    if (existing) {
+      if (existing.dataset.lang === lang) return;
+      existing.remove();
+    }
+
+    if (!inp.dataset.boundValidasi) {
+      inp.dataset.sudahDiubah = '0';
+      inp.dataset.boundValidasi = '1';
+      inp.addEventListener('input', () => { inp.dataset.sudahDiubah = '1'; });
+    }
+
+    const wrap = document.createElement('div');
+    wrap.id = 'wrapGaransiCepat';
+    wrap.dataset.lang = lang;
+    wrap.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;';
+
+    const opsi = [
+      { label: _t('opt0'), val: 0 },
+      { label: _t('opt6'), val: 180 },
+      { label: _t('opt12'), val: 365 },
+      { label: _t('opt24'), val: 730 }
+    ];
+
+    opsi.forEach(o => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = o.label;
+      btn.style.cssText = 'padding:4px 8px;font-size:11.5px;font-weight:600;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;cursor:pointer;';
+      btn.onclick = () => {
+        inp.value = o.val;
+        inp.dataset.sudahDiubah = '1';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        wrap.querySelectorAll('button').forEach(b => {
+          b.style.background = '#f8fafc';
+          b.style.color = '#334155';
+          b.style.borderColor = '#cbd5e1';
+        });
+        btn.style.background = '#2563eb';
+        btn.style.color = '#fff';
+        btn.style.borderColor = '#2563eb';
+      };
+      wrap.appendChild(btn);
+    });
+
+    inp.insertAdjacentElement('afterend', wrap);
+  }
+
+  // 2. Validasi sebelum transaksi POS diproses (capture phase)
+  let _bypassValidasi = false;
+  document.addEventListener('click', function (e) {
+    if (_bypassValidasi) return;
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    const onclickStr = (btn.getAttribute('onclick') || '').toLowerCase();
+    const isTombolBayarPos =
+      onclickStr.includes('prosesbayar') ||
+      onclickStr.includes('prosesjual') ||
+      onclickStr.includes('bayartransaksi') ||
+      onclickStr.includes('checkout');
+
+    if (!isTombolBayarPos) return;
+
+    const keranjang = Array.isArray(window.cart) ? window.cart : [];
+    if (!keranjang.length) return;
+
+    const elNama = document.getElementById('custNama');
+    const elHp = document.getElementById('custHp');
+    const elBayar = document.getElementById('bayar');
+    const elGaransi = document.getElementById('garansiHari');
+
+    const nama = (elNama?.value || '').trim();
+    const hp = (elHp?.value || '').replace(/\D/g, '');
+    const adaBateraiGaransi = keranjang.some(i => i.tipe === 'stok_baterai' && Number(i.garansi_bulan || 0) > 0 && !i.bonus);
+    const adaProdukJam = keranjang.some(i => !i.tipe || i.tipe === 'produk');
+
+    // A. BLOKIR KERAS: Uang tunai kurang / kosong
+    const metodeAktif = document.querySelector('.pay-method.active, .metode-btn.active')?.dataset?.metode ||
+                        document.getElementById('metodeBayar')?.value || '';
+    if (metodeAktif === 'tunai' && elBayar) {
+      const bayarVal = Number(elBayar.value || 0);
+      if (bayarVal <= 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        sorotKolom(elBayar);
+        if (typeof flash === 'function') flash(_t('errTunai'), 'err');
+        return;
+      }
+    }
+
+    // B. BLOKIR KERAS: Baterai + Garansi wajib ada No. HP & Merek Jam
+    if (adaBateraiGaransi) {
+      if (hp.length < 9) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        sorotKolom(elHp);
+        if (typeof flash === 'function') flash(_t('errHpBat'), 'err');
+        return;
+      }
+      const tanpaMerk = keranjang.find(i => i.tipe === 'stok_baterai' && Number(i.garansi_bulan || 0) > 0 && !String(i.nama_jam || '').replace(/^\s*#\s*/, '').trim());
+      if (tanpaMerk) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (typeof flash === 'function') flash(_t('errMerkBat'), 'err');
+        return;
+      }
+    }
+
+    // C. PERINGATAN KONFIRMASI: Garansi belum diubah / Nama & HP kosong
+    const peringatan = [];
+    let elFokus = null;
+
+    if (adaProdukJam && elGaransi && elGaransi.dataset.sudahDiubah !== '1') {
+      peringatan.push(_t('warnGaransi')(elGaransi.value || 0));
+      if (!elFokus) elFokus = elGaransi;
+    }
+    if (!nama) {
+      peringatan.push(_t('warnNama'));
+      if (!elFokus) elFokus = elNama;
+    }
+    if (!hp) {
+      peringatan.push(_t('warnHp'));
+      if (!elFokus) elFokus = elHp;
+    }
+
+    if (peringatan.length) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const lanjut = confirm(_t('confirmHdr') + peringatan.join('\n') + _t('confirmFtr'));
+      if (!lanjut) {
+        sorotKolom(elFokus);
+        return;
+      }
+      _bypassValidasi = true;
+      btn.click();
+      setTimeout(() => { _bypassValidasi = false; }, 300);
+    }
+  }, true);
+
+  setInterval(() => {
+    pasangTombolGaransiCepat();
+    const elGaransi = document.getElementById('garansiHari');
+    if (elGaransi && Array.isArray(window.cart) && window.cart.length === 0) {
+      elGaransi.dataset.sudahDiubah = '0';
+    }
+  }, 600);
+})();
