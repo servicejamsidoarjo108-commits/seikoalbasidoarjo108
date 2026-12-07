@@ -1481,6 +1481,10 @@ window.auditSistem = async function () {
 (function () {
   if (window._posLintasMenuLoaded) return;
   window._posLintasMenuLoaded = true;
+  const _tr = (s) => (typeof terjemahkanTeks === 'function')
+  ? terjemahkanTeks(s, localStorage.getItem('ta_lang') || 'id')
+  : s;
+
 
   function cariMasterPos(tipe, id) {
     if (typeof db === 'undefined') return null;
@@ -1608,17 +1612,17 @@ window.auditSistem = async function () {
     const b = cariMasterPos('stok_baterai', id);
     if (!info || !b) { if (info) info.textContent = ''; return; }
 
-    if (mode === 'bonus') {
-      info.innerHTML = `<span style="color:#15803d;font-weight:700;">🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)</span>`;
+        if (mode === 'bonus') {
+      info.innerHTML = `<span style="color:#15803d;font-weight:700;">${_tr('🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)')}</span>`;
     } else if (mode === 'garansi') {
       const jam = document.getElementById('posBatJam')?.value || '';
       const pakaiKhusus = /^\s*#/.test(jam) && Number(b.harga_khusus) > 0;
       const harga = pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0);
       info.innerHTML = pakaiKhusus
-        ? `<span style="color:#86198f;font-weight:700;">⚡ Harga Khusus aktif: ${rp(harga)}</span>`
-        : `<span style="color:#0369a1;font-weight:600;">Harga: ${rp(harga)} • <span>Otomatis terbit kartu garansi</span></span>`;
+        ? `<span style="color:#86198f;font-weight:700;">${_tr('⚡ Harga Khusus')}: ${rp(harga)}</span>`
+        : `<span style="color:#0369a1;font-weight:600;">${_tr('Harga')}: ${rp(harga)} • ${_tr('Otomatis terbit kartu garansi')}</span>`;
     } else {
-      info.innerHTML = `<span style="color:#475569;font-weight:600;">Eceran tanpa garansi: ${rp(b.harga_jual || 0)}</span>`;
+      info.innerHTML = `<span style="color:#475569;font-weight:600;">${_tr('🛒 Eceran (Tanpa Garansi)')}: ${rp(b.harga_jual || 0)}</span>`;
     }
   
     if (typeof terapkanBahasa === 'function') terapkanBahasa();
@@ -1680,9 +1684,15 @@ window.auditSistem = async function () {
     flash(mode === 'garansi' ? 'Baterai + Garansi masuk keranjang' : 'Baterai masuk keranjang', 'ok');
   };
 
-  function pasangPanelLintasPos() {
+    function pasangPanelLintasPos() {
     const cartList = document.getElementById('cartList');
-    if (!cartList || document.getElementById('wrapPosLintasMenu')) return;
+    if (!cartList) return;
+    const lang = localStorage.getItem('ta_lang') || 'id';
+    const existing = document.getElementById('wrapPosLintasMenu');
+    if (existing) {
+      if (existing.dataset.lang === lang) return;
+      existing.remove();
+    }
 
     const inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;margin-bottom:6px;';
     const wrap = document.createElement('div');
