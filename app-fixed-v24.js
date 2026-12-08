@@ -1625,13 +1625,13 @@ async function ubahStatusServis(id) {
     return bukaModalAmbilServis(id);
   }
 
-  const updateData = { status: nextStatus };
   if (nextStatus === 'selesai' && !s.tgl_selesai) {
-    const bulan = +(db.settings.garansi_servis_bulan ?? 3);
-    updateData.tgl_selesai = nowISO();
-    updateData.garansi_servis_bulan = bulan;
-    updateData.tgl_garansi_servis_sampai = tambahBulan(tglLokal(), bulan);
-  }
+  const tanpaGaransi = (s.garansi && s.garansi !== 'garansi') || /tanpa garansi/i.test(s.keluhan || '');
+  const bulan = tanpaGaransi ? 0 : +(db.settings.garansi_servis_bulan ?? 3);
+  updateData.tgl_selesai = nowISO();
+  updateData.garansi_servis_bulan = bulan;
+  updateData.tgl_garansi_servis_sampai = bulan > 0 ? tambahBulan(tglLokal(), bulan) : null;
+}
   try {
     await dbOk(supabaseClient.from('servis').update(updateData).eq('id', id));
     await catatLog('STATUS_SERVIS', `Ubah status ${s.id} menjadi ${nextStatus}`);
