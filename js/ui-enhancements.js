@@ -2035,12 +2035,30 @@ window.auditSistem = async function () {
   pasangListenerAuth();
 })();
 
-// === AUTO-DETEKSI SERVIS KACA / NON-GARANSI ===
+// === AUTO-DETEKSI SERVIS KACA / NON-GARANSI (ID / EN / ZH) ===
 (function () {
   if (window._autoNonGaransiServisLoaded) return;
   window._autoNonGaransiServisLoaded = true;
 
-  const RGX_NON_GARANSI = /\b(kaca|kristal|crystal|mika|poles|custom)\b/i;
+  const T_NG = {
+    id: {
+      banner: '⚠️ Terdeteksi pekerjaan Kaca/Custom — otomatis disetel Tanpa Garansi. Pastikan pelanggan diinfokan.',
+      tag: '[TANPA GARANSI]'
+    },
+    en: {
+      banner: '⚠️ Glass/Custom work detected — automatically set to No Warranty. Please inform the customer.',
+      tag: '[NO WARRANTY]'
+    },
+    zh: {
+      banner: '⚠️ 检测到表镜/定制维修 — 已自动设为无保修。请务必告知客户。',
+      tag: '[无保修]'
+    }
+  };
+
+  const _lang = () => localStorage.getItem('ta_lang') || 'id';
+  const _t = (k) => (T_NG[_lang()] || T_NG.id)[k];
+
+  const RGX_NON_GARANSI = /(kaca|kristal|crystal|mika|poles|custom|glass|acrylic|polish|表镜|玻璃|抛光|定制)/i;
 
   function cariOpsiTanpaGaransi(sel) {
     if (!sel) return null;
@@ -2060,17 +2078,22 @@ window.auditSistem = async function () {
       info = document.createElement('div');
       info.id = 'infoAutoNonGaransi';
       info.style.cssText = 'margin-top:5px;padding:6px 10px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12px;font-weight:600;';
-      info.textContent = '⚠️ Terdeteksi pekerjaan Kaca/Custom — otomatis disetel Tanpa Garansi. Pastikan pelanggan diinfokan.';
       sel.insertAdjacentElement('afterend', info);
     }
+    info.textContent = _t('banner');
     info.style.display = 'block';
   }
 
   function pasangListenerServis() {
     const elKeluhan = document.getElementById('sKeluhan');
     const elGaransi = document.getElementById('sGaransi');
-    if (!elKeluhan || !elGaransi || elKeluhan.dataset.boundNonGaransi) return;
+    if (!elKeluhan || !elGaransi) return;
 
+    // Update teks banner jika bahasa diganti saat banner sedang tampil
+    const info = document.getElementById('infoAutoNonGaransi');
+    if (info && info.style.display !== 'none') info.textContent = _t('banner');
+
+    if (elKeluhan.dataset.boundNonGaransi) return;
     elKeluhan.dataset.boundNonGaransi = '1';
 
     elKeluhan.addEventListener('input', () => {
@@ -2087,7 +2110,6 @@ window.auditSistem = async function () {
       }
     });
 
-    // Pastikan saat tombol Tambah ke Daftar Servis diklik, label [TANPA GARANSI] ikut tertulis jika memang tanpa garansi
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
@@ -2095,8 +2117,8 @@ window.auditSistem = async function () {
       if (!oc.includes('tambahservis') && !oc.includes('addservis')) return;
 
       const tanpaGaransi = elGaransi.value && elGaransi.value !== 'garansi';
-      if (tanpaGaransi && elKeluhan.value.trim() && !/\[tanpa garansi\]/i.test(elKeluhan.value)) {
-        elKeluhan.value = elKeluhan.value.trim() + ' [TANPA GARANSI]';
+      if (tanpaGaransi && elKeluhan.value.trim() && !/\[(tanpa garansi|no warranty|无保修)\]/i.test(elKeluhan.value)) {
+        elKeluhan.value = elKeluhan.value.trim() + ' ' + _t('tag');
       }
     }, true);
   }
@@ -2104,4 +2126,419 @@ window.auditSistem = async function () {
   setInterval(pasangListenerServis, 800);
 })();
 
+// === MENU BLAST WA PROMOSI RESMI (KHUSUS PEMILIK - ID / EN / ZH) ===
+(function () {
+  if (window._blastWaPromoLoaded) return;
+  window._blastWaPromoLoaded = true;
 
+  const T_BL = {
+    id: {
+      btnFloat: '📢 Blast WA Promo',
+      title: '📢 Blast WA Promosi Resmi',
+      sub: 'Khusus Pemilik • Nama diambil otomatis dari database pelanggan',
+      lblIsi: 'Isi Promosi (Diisi Pemilik):',
+      phIsi: 'Contoh: Diskon 15% untuk pembelian jam tangan Seiko & Alba serta gratis cek ketahanan air hingga 31 Desember 2026.',
+      lblPrev: 'Pratinjau Pesan Resmi:',
+      lblTest: 'Uji Coba Kirim ke Nomor Sendiri Dulu:',
+      btnTest: 'Tes Kirim',
+      btnSending: 'Mengirim...',
+      lblTarget: 'Target Pelanggan',
+      btnAll: 'Pilih Semua',
+      btnClear: 'Kosongkan',
+      phCari: 'Cari nama / nomor HP...',
+      noteDelay: '⏱️ Jeda otomatis acak 5–9 detik/pesan agar nomor WA aman. Disarankan maks. 40–50 nomor per sesi.',
+      btnStop: '⏹ Berhenti',
+      btnStart: '🚀 Kirim Blast WA',
+      emptyCust: 'Belum ada data pelanggan dengan nomor WA valid.',
+      errToken: 'Token Fonnte belum diatur di menu Pengaturan.',
+      errNoIsi: 'Silakan isi materi promosinya terlebih dahulu.',
+      errNoHp: 'Masukkan nomor WA tujuan tes yang valid.',
+      errNoTarget: 'Pilih minimal 1 pelanggan.',
+      okTest: (hp) => '✅ Pesan tes berhasil dikirim ke ' + hp,
+      errTest: (m) => '❌ Gagal kirim tes: ' + m,
+      confirmClose: 'Pengiriman masih berjalan. Yakin ingin menghentikan & menutup?',
+      confirmStart: (n) => `Kirim WA Promosi resmi ke ${n} pelanggan?\n\nPastikan pesan sudah dites ke nomor sendiri terlebih dahulu.`,
+      progSend: (i, t, nama, hp) => `Mengirim (${i}/${t}): ${nama} (${hp})...`,
+      stStop: 'Dihentikan',
+      stDone: 'Selesai',
+      progEnd: (st, ok, err, t) => `${st} — Berhasil: ${ok}, Gagal: ${err} dari ${t} pelanggan.`,
+      flashEnd: (st, ok, err) => `📢 Blast WA ${st}: ${ok} terkirim, ${err} gagal`,
+      samplePromo: '[Isi promosi Anda akan tampil di sini]',
+      tpl: (nama, toko, isi) =>
+        `Yth. Bapak/Ibu ${nama},\n\n` +
+        `Salam hangat dari *${toko}*.\n` +
+        `Terima kasih telah mempercayakan kebutuhan jam tangan serta perawatan arloji Anda kepada kami.\n\n` +
+        `Sebagai bentuk apresiasi bagi pelanggan setia, kami menginformasikan penawaran spesial berikut:\n\n` +
+        `✨ *INFORMASI PROMO* ✨\n${isi}\n\n` +
+        `Apabila Bapak/Ibu memerlukan informasi lebih lanjut atau ingin berkonsultasi mengenai perawatan jam tangan, silakan membalas pesan ini atau berkunjung langsung ke toko kami.\n\n` +
+        `Hormat kami,\n*${toko}*`
+    },
+    en: {
+      btnFloat: '📢 WA Promo Blast',
+      title: '📢 Official WA Promo Blast',
+      sub: 'Owner Only • Customer names are fetched automatically from database',
+      lblIsi: 'Promotion Content (Filled by Owner):',
+      phIsi: 'Example: Enjoy 15% off Seiko & Alba watches plus free water-resistance check until Dec 31, 2026.',
+      lblPrev: 'Official Message Preview:',
+      lblTest: 'Test Send to Your Own Number First:',
+      btnTest: 'Send Test',
+      btnSending: 'Sending...',
+      lblTarget: 'Target Customers',
+      btnAll: 'Select All',
+      btnClear: 'Clear',
+      phCari: 'Search name / phone...',
+      noteDelay: '⏱️ Random 5–9s delay per message to keep your WA number safe. Recommended max 40–50 per session.',
+      btnStop: '⏹ Stop',
+      btnStart: '🚀 Start WA Blast',
+      emptyCust: 'No customers with a valid WA number found.',
+      errToken: 'Fonnte token is not configured in Settings.',
+      errNoIsi: 'Please enter your promotion message first.',
+      errNoHp: 'Please enter a valid test WA number.',
+      errNoTarget: 'Select at least 1 customer.',
+      okTest: (hp) => '✅ Test message sent to ' + hp,
+      errTest: (m) => '❌ Test send failed: ' + m,
+      confirmClose: 'Blast is still running. Are you sure you want to stop and close?',
+      confirmStart: (n) => `Send official WA Promo to ${n} customer(s)?\n\nPlease make sure you have tested the message on your own number first.`,
+      progSend: (i, t, nama, hp) => `Sending (${i}/${t}): ${nama} (${hp})...`,
+      stStop: 'Stopped',
+      stDone: 'Completed',
+      progEnd: (st, ok, err, t) => `${st} — Sent: ${ok}, Failed: ${err} out of ${t} customer(s).`,
+      flashEnd: (st, ok, err) => `📢 WA Blast ${st}: ${ok} sent, ${err} failed`,
+      samplePromo: '[Your promotion details will appear here]',
+      tpl: (nama, toko, isi) =>
+        `Dear ${nama},\n\n` +
+        `Warm greetings from *${toko}*.\n` +
+        `Thank you for trusting us with your timepiece and watch care needs.\n\n` +
+        `As a token of appreciation for our valued customers, we are pleased to share this special offer:\n\n` +
+        `✨ *SPECIAL PROMOTION* ✨\n${isi}\n\n` +
+        `Should you need further information or wish to consult regarding watch care, feel free to reply to this message or visit our store.\n\n` +
+        `Best regards,\n*${toko}*`
+    },
+    zh: {
+      btnFloat: '📢 WA 促销群发',
+      title: '📢 官方 WhatsApp 促销群发',
+      sub: '仅限店主 • 客户姓名自动从数据库获取',
+      lblIsi: '促销内容（由店主填写）：',
+      phIsi: '例如：即日起至2026年12月31日，选购精工/雅柏手表享85折优惠，并赠送免费防水检测。',
+      lblPrev: '官方消息预览：',
+      lblTest: '先发送到自己的号码进行测试：',
+      btnTest: '测试发送',
+      btnSending: '发送中...',
+      lblTarget: '目标客户',
+      btnAll: '全选',
+      btnClear: '清空',
+      phCari: '搜索姓名/手机号...',
+      noteDelay: '⏱️ 每条消息随机间隔 5–9 秒，保护 WA 账号安全。建议每次最多发送 40–50 位客户。',
+      btnStop: '⏹ 停止',
+      btnStart: '🚀 开始群发',
+      emptyCust: '暂无有效 WhatsApp 号码的客户。',
+      errToken: '尚未在设置中配置 Fonnte 令牌。',
+      errNoIsi: '请先填写促销内容。',
+      errNoHp: '请输入有效的测试号码。',
+      errNoTarget: '请至少选择 1 位客户。',
+      okTest: (hp) => '✅ 测试消息已发送至 ' + hp,
+      errTest: (m) => '❌ 测试发送失败：' + m,
+      confirmClose: '群发仍在进行中，确定要停止并关闭吗？',
+      confirmStart: (n) => `确定向 ${n} 位客户发送官方促销消息吗？\n\n请先确保已用自己的号码测试过消息内容。`,
+      progSend: (i, t, nama, hp) => `正在发送 (${i}/${t})：${nama} (${hp})...`,
+      stStop: '已停止',
+      stDone: '已完成',
+      progEnd: (st, ok, err, t) => `${st} — 成功：${ok}，失败：${err}（共 ${t} 位客户）。`,
+      flashEnd: (st, ok, err) => `📢 WA 群发${st}：成功 ${ok}，失败 ${err}`,
+      samplePromo: '[您的促销内容将显示在此处]',
+      tpl: (nama, toko, isi) =>
+        `尊敬的 ${nama} 您好，\n\n` +
+        `来自 *${toko}* 的诚挚问候。\n` +
+        `感谢您一直以来对本店手表选购与专业保养服务的信任。\n\n` +
+        `为回馈尊贵客户，特向您奉上以下专属优惠：\n\n` +
+        `✨ *专属促销资讯* ✨\n${isi}\n\n` +
+        `如需了解更多详情或咨询手表保养服务，欢迎直接回复本消息或莅临本店。\n\n` +
+        `此致敬礼，\n*${toko}*`
+    }
+  };
+
+  const _lang = () => localStorage.getItem('ta_lang') || 'id';
+  const _t = (k) => (T_BL[_lang()] || T_BL.id)[k];
+
+  let sedangKirim = false;
+  let stopBlast = false;
+
+  const escHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+
+  function normalisasiHp(hp) {
+    let d = String(hp || '').replace(/\D/g, '');
+    if (d.startsWith('0')) d = '62' + d.slice(1);
+    else if (d.startsWith('8')) d = '62' + d;
+    return d;
+  }
+
+  function ambilDaftarPelangganValid() {
+    const sumber = (typeof db !== 'undefined' && Array.isArray(db.pelanggan)) ? db.pelanggan : [];
+    const unik = new Map();
+    sumber.forEach(p => {
+      const hp = normalisasiHp(p.telp || p.hp || '');
+      if (hp.length < 10) return;
+      if (!unik.has(hp)) {
+        unik.set(hp, { nama: (p.nama || 'Pelanggan').trim(), hp });
+      }
+    });
+    return Array.from(unik.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+  }
+
+  function susunPesanResmi(namaPelanggan, isiPromo) {
+    const tokoObj = (typeof getToko === 'function') ? getToko() : {};
+    const namaToko = tokoObj.nama_toko || tokoObj.nama || 'Toko Jam & Service';
+    const isi = (isiPromo || _t('samplePromo')).trim();
+    const nama = (namaPelanggan || 'Pelanggan').trim();
+    return _t('tpl')(nama, namaToko, isi);
+  }
+
+  async function kirimViaFonnte(targetHp, pesan) {
+    const apiUrl = localStorage.getItem('ta_wa_api_url') || 'https://api.fonnte.com/send';
+    const token = localStorage.getItem('ta_wa_api_token') || '';
+    if (!token) throw new Error(_t('errToken'));
+
+    const fd = new URLSearchParams();
+    fd.append('target', targetHp);
+    fd.append('message', pesan);
+    fd.append('countryCode', '62');
+
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { Authorization: token },
+      body: fd
+    });
+    const hasil = await res.json();
+    if (!hasil || hasil.status === false) throw new Error(hasil?.reason || 'Fonnte error');
+    return hasil;
+  }
+
+  function buatModalBlast() {
+    const lama = document.getElementById('modalBlastWaPromo');
+    if (lama) lama.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'modalBlastWaPromo';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.6);align-items:center;justify-content:center;padding:14px;';
+    modal.innerHTML = `
+      <div style="background:#fff;width:100%;max-width:780px;max-height:92vh;overflow-y:auto;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,0.25);padding:18px;font-family:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0;font-size:17px;color:#0f172a;">${_t('title')}</h3>
+            <div style="font-size:12px;color:#64748b;">${_t('sub')}</div>
+          </div>
+          <button type="button" id="btnTutupBlast" style="border:none;background:#f1f5f9;color:#334155;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
+          <div>
+            <label style="display:block;font-weight:700;font-size:13px;margin-bottom:5px;color:#1e293b;">${_t('lblIsi')}</label>
+            <textarea id="blastIsiPromo" rows="5" placeholder="${escHtml(_t('phIsi'))}" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;"></textarea>
+
+            <label style="display:block;font-weight:700;font-size:13px;margin:12px 0 5px;color:#1e293b;">${_t('lblPrev')}</label>
+            <pre id="blastPreview" style="white-space:pre-wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;font-size:12px;color:#14532d;margin:0;max-height:220px;overflow-y:auto;font-family:inherit;line-height:1.45;"></pre>
+
+            <div style="margin-top:12px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+              <label style="display:block;font-weight:700;font-size:12px;margin-bottom:4px;color:#334155;">${_t('lblTest')}</label>
+              <div style="display:flex;gap:6px;">
+                <input id="blastTestHp" type="text" placeholder="0813xxxxxxxx" style="flex:1;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+                <button type="button" id="btnBlastTest" style="padding:7px 12px;background:#0284c7;color:#fff;border:none;border-radius:6px;font-weight:600;font-size:12px;cursor:pointer;">${_t('btnTest')}</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <label style="font-weight:700;font-size:13px;color:#1e293b;">${_t('lblTarget')} (<span id="blastCountDipilih">0</span>/<span id="blastCountTotal">0</span>)</label>
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="btnBlastPilihSemua" style="font-size:11px;padding:3px 8px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:5px;cursor:pointer;">${_t('btnAll')}</button>
+                <button type="button" id="btnBlastBatalSemua" style="font-size:11px;padding:3px 8px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:5px;cursor:pointer;">${_t('btnClear')}</button>
+              </div>
+            </div>
+            <input id="blastCariCust" type="text" placeholder="${escHtml(_t('phCari'))}" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;margin-bottom:8px;">
+            <div id="blastListCust" style="flex:1;min-height:240px;max-height:320px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:#fff;"></div>
+            <div style="font-size:11px;color:#64748b;margin-top:6px;">${_t('noteDelay')}</div>
+          </div>
+        </div>
+
+        <div id="blastProgressWrap" style="display:none;margin-top:14px;padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">
+          <div id="blastProgressText" style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;">...</div>
+          <div style="height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;">
+            <div id="blastProgressBar" style="height:100%;width:0%;background:#2563eb;transition:width 0.3s;"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+          <button type="button" id="btnBlastStop" style="display:none;padding:9px 16px;background:#dc2626;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">${_t('btnStop')}</button>
+          <button type="button" id="btnBlastMulai" style="padding:9px 18px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">${_t('btnStart')}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const elIsi = document.getElementById('blastIsiPromo');
+    const elPrev = document.getElementById('blastPreview');
+    const elList = document.getElementById('blastListCust');
+    const elCari = document.getElementById('blastCariCust');
+
+    function updatePreview() {
+      const checked = elList.querySelector('input[type="checkbox"]:checked');
+      const contohNama = checked ? checked.dataset.nama : 'Budi Santoso';
+      elPrev.textContent = susunPesanResmi(contohNama, elIsi.value);
+    }
+
+    function updateCounter() {
+      const semua = elList.querySelectorAll('input[type="checkbox"]');
+      const dipilih = elList.querySelectorAll('input[type="checkbox"]:checked');
+      document.getElementById('blastCountTotal').textContent = semua.length;
+      document.getElementById('blastCountDipilih').textContent = dipilih.length;
+      updatePreview();
+    }
+
+    function renderDaftar() {
+      const daftar = ambilDaftarPelangganValid();
+      if (!daftar.length) {
+        elList.innerHTML = `<div style="padding:16px;text-align:center;color:#94a3b8;font-size:12.5px;">${_t('emptyCust')}</div>`;
+        updateCounter();
+        return;
+      }
+      elList.innerHTML = daftar.map((p, idx) => `
+        <label class="blast-row" data-cari="${escHtml((p.nama + ' ' + p.hp).toLowerCase())}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:12.5px;">
+          <input type="checkbox" checked data-nama="${escHtml(p.nama)}" data-hp="${escHtml(p.hp)}" style="width:15px;height:15px;">
+          <span style="flex:1;font-weight:600;color:#0f172a;">${idx + 1}. ${escHtml(p.nama)}</span>
+          <span style="color:#64748b;font-size:11.5px;">${escHtml(p.hp)}</span>
+        </label>
+      `).join('');
+      elList.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', updateCounter));
+      updateCounter();
+    }
+
+    elIsi.addEventListener('input', updatePreview);
+    elCari.addEventListener('input', () => {
+      const q = elCari.value.toLowerCase().trim();
+      elList.querySelectorAll('.blast-row').forEach(r => {
+        r.style.display = (!q || r.dataset.cari.includes(q)) ? 'flex' : 'none';
+      });
+    });
+
+    document.getElementById('btnBlastPilihSemua').onclick = () => {
+      elList.querySelectorAll('.blast-row').forEach(r => {
+        if (r.style.display !== 'none') r.querySelector('input').checked = true;
+      });
+      updateCounter();
+    };
+    document.getElementById('btnBlastBatalSemua').onclick = () => {
+      elList.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      updateCounter();
+    };
+
+    document.getElementById('btnTutupBlast').onclick = () => {
+      if (sedangKirim && !confirm(_t('confirmClose'))) return;
+      stopBlast = true;
+      modal.style.display = 'none';
+    };
+
+    document.getElementById('btnBlastTest').onclick = async () => {
+      const isi = elIsi.value.trim();
+      const hpTest = normalisasiHp(document.getElementById('blastTestHp').value);
+      if (!isi) return alert(_t('errNoIsi'));
+      if (hpTest.length < 10) return alert(_t('errNoHp'));
+      const btn = document.getElementById('btnBlastTest');
+      btn.disabled = true; btn.textContent = _t('btnSending');
+      try {
+        await kirimViaFonnte(hpTest, susunPesanResmi('Owner (Test)', isi));
+        if (typeof flash === 'function') flash(_t('okTest')(hpTest));
+        else alert(_t('okTest')(hpTest));
+      } catch (e) {
+        alert(_t('errTest')(e.message));
+      } finally {
+        btn.disabled = false; btn.textContent = _t('btnTest');
+      }
+    };
+
+    document.getElementById('btnBlastStop').onclick = () => { stopBlast = true; };
+
+    document.getElementById('btnBlastMulai').onclick = async () => {
+      const isi = elIsi.value.trim();
+      if (!isi) return alert(_t('errNoIsi'));
+      const target = Array.from(elList.querySelectorAll('input[type="checkbox"]:checked')).map(cb => ({
+        nama: cb.dataset.nama,
+        hp: cb.dataset.hp
+      }));
+      if (!target.length) return alert(_t('errNoTarget'));
+      if (!confirm(_t('confirmStart')(target.length))) return;
+
+      sedangKirim = true;
+      stopBlast = false;
+      const btnMulai = document.getElementById('btnBlastMulai');
+      const btnStop = document.getElementById('btnBlastStop');
+      const wrapProg = document.getElementById('blastProgressWrap');
+      const txtProg = document.getElementById('blastProgressText');
+      const barProg = document.getElementById('blastProgressBar');
+
+      btnMulai.disabled = true;
+      btnStop.style.display = 'inline-block';
+      wrapProg.style.display = 'block';
+
+      let sukses = 0, gagal = 0;
+      for (let i = 0; i < target.length; i++) {
+        if (stopBlast) break;
+        const p = target[i];
+        txtProg.textContent = _t('progSend')(i + 1, target.length, p.nama, p.hp);
+        try {
+          await kirimViaFonnte(p.hp, susunPesanResmi(p.nama, isi));
+          sukses++;
+        } catch (err) {
+          console.error('Blast gagal:', p.hp, err);
+          gagal++;
+        }
+        barProg.style.width = Math.round(((i + 1) / target.length) * 100) + '%';
+
+        if (i < target.length - 1 && !stopBlast) {
+          const jedaMs = 5000 + Math.floor(Math.random() * 4000);
+          await new Promise(r => setTimeout(r, jedaMs));
+        }
+      }
+
+      sedangKirim = false;
+      btnMulai.disabled = false;
+      btnStop.style.display = 'none';
+      const statusAkhir = stopBlast ? _t('stStop') : _t('stDone');
+      txtProg.textContent = _t('progEnd')(statusAkhir, sukses, gagal, target.length);
+      if (typeof catatLog === 'function') {
+        catatLog('BLAST_WA', `Blast WA Promo (${statusAkhir}): ${sukses} OK, ${gagal} fail`);
+      }
+      if (typeof flash === 'function') flash(_t('flashEnd')(statusAkhir, sukses, gagal));
+    };
+
+    modal._refreshDaftar = renderDaftar;
+  }
+
+  function bukaModalBlast() {
+    buatModalBlast();
+    const m = document.getElementById('modalBlastWaPromo');
+    m._refreshDaftar();
+    m.style.display = 'flex';
+  }
+
+  function pasangTombolBlastPemilik() {
+    const isOwner = (typeof isPemilik === 'function' && isPemilik());
+    let btn = document.getElementById('btnMenuBlastWaPromo');
+
+    if (!isOwner) {
+      if (btn) btn.remove();
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnMenuBlastWaPromo';
+      btn.type = 'button';
+      btn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:999;padding:10px 15px;border-radius:999px;border:none;background:#15803d;color:#fff;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(21,128,61,0.35);cursor:pointer;';
+      btn.onclick = bukaModalBlast;
+      document.body.appendChild(btn);
+    }
+    btn.textContent = _t('btnFloat');
+  }
+
+  setInterval(pasangTombolBlastPemilik, 1500);
+})();
