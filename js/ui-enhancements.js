@@ -2035,3 +2035,73 @@ window.auditSistem = async function () {
   pasangListenerAuth();
 })();
 
+// === AUTO-DETEKSI SERVIS KACA / NON-GARANSI ===
+(function () {
+  if (window._autoNonGaransiServisLoaded) return;
+  window._autoNonGaransiServisLoaded = true;
+
+  const RGX_NON_GARANSI = /\b(kaca|kristal|crystal|mika|poles|custom)\b/i;
+
+  function cariOpsiTanpaGaransi(sel) {
+    if (!sel) return null;
+    for (const opt of sel.options) {
+      if (opt.value && opt.value !== 'garansi') return opt.value;
+    }
+    return null;
+  }
+
+  function tampilkanBanner(sel, aktif) {
+    let info = document.getElementById('infoAutoNonGaransi');
+    if (!aktif) {
+      if (info) info.style.display = 'none';
+      return;
+    }
+    if (!info) {
+      info = document.createElement('div');
+      info.id = 'infoAutoNonGaransi';
+      info.style.cssText = 'margin-top:5px;padding:6px 10px;border-radius:6px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12px;font-weight:600;';
+      info.textContent = '⚠️ Terdeteksi pekerjaan Kaca/Custom — otomatis disetel Tanpa Garansi. Pastikan pelanggan diinfokan.';
+      sel.insertAdjacentElement('afterend', info);
+    }
+    info.style.display = 'block';
+  }
+
+  function pasangListenerServis() {
+    const elKeluhan = document.getElementById('sKeluhan');
+    const elGaransi = document.getElementById('sGaransi');
+    if (!elKeluhan || !elGaransi || elKeluhan.dataset.boundNonGaransi) return;
+
+    elKeluhan.dataset.boundNonGaransi = '1';
+
+    elKeluhan.addEventListener('input', () => {
+      const cocok = RGX_NON_GARANSI.test(elKeluhan.value || '');
+      if (cocok) {
+        const valTanpa = cariOpsiTanpaGaransi(elGaransi);
+        if (valTanpa && elGaransi.value === 'garansi') {
+          elGaransi.value = valTanpa;
+          elGaransi.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        tampilkanBanner(elGaransi, true);
+      } else {
+        tampilkanBanner(elGaransi, false);
+      }
+    });
+
+    // Pastikan saat tombol Tambah ke Daftar Servis diklik, label [TANPA GARANSI] ikut tertulis jika memang tanpa garansi
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const oc = (btn.getAttribute('onclick') || '').toLowerCase();
+      if (!oc.includes('tambahservis') && !oc.includes('addservis')) return;
+
+      const tanpaGaransi = elGaransi.value && elGaransi.value !== 'garansi';
+      if (tanpaGaransi && elKeluhan.value.trim() && !/\[tanpa garansi\]/i.test(elKeluhan.value)) {
+        elKeluhan.value = elKeluhan.value.trim() + ' [TANPA GARANSI]';
+      }
+    }, true);
+  }
+
+  setInterval(pasangListenerServis, 800);
+})();
+
+
