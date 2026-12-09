@@ -159,6 +159,20 @@
       padding: 3px 8px; border-radius: 6px;
       text-transform: uppercase;
     }
+    .badge-diskon {
+      position: absolute; top: 8px; right: 8px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff; font-size: 11px; font-weight: 800;
+      padding: 4px 8px; border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
+      letter-spacing: 0.2px;
+    }
+    .price-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+    .price-old { font-size: 11.5px; color: #94a3b8; text-decoration: line-through; font-weight: 600; }
+    .price.is-promo { color: #dc2626; margin-top: 0; }
+    .pill.promo-pill { border-color: #fca5a5; color: #dc2626; background: #fef2f2; }
+    .pill.promo-pill.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
     .body {
       padding: 12px;
       display: flex;
@@ -283,35 +297,35 @@
     }
 
     function renderPills() {
-      const mereks = ['SEMUA', ...Array.from(new Set(semuaItem.map(x => x.merek || 'Lainnya'))).sort()];
-      document.getElementById('merekPills').innerHTML = mereks.map(m => `
-        <button class="pill ${merekAktif === m ? 'active' : ''}" onclick="pilihMerek('${esc(m)}')">
-          ${m === 'SEMUA' ? 'Semua Merek' : esc(m)}
-        </button>
-      `).join('');
-    }
-
-    function pilihMerek(m) {
-      merekAktif = m;
-      renderPills();
-      renderGrid();
+      const jmlPromo = semuaItem.filter(x => x.promo_aktif).length;
+      const mereks = ['SEMUA', ...(jmlPromo > 0 ? ['PROMO'] : []), ...Array.from(new Set(semuaItem.map(x => x.merek || 'Lainnya'))).sort()];
+      document.getElementById('merekPills').innerHTML = mereks.map(m => {
+        const isPromoTab = m === 'PROMO';
+        const label = m === 'SEMUA' ? 'Semua Merek' : (isPromoTab ? `🔥 Promo (${jmlPromo})` : esc(m));
+        return `
+          <button class="pill ${isPromoTab ? 'promo-pill' : ''} ${merekAktif === m ? 'active' : ''}" onclick="pilihMerek('${esc(m)}')">
+            ${label}
+          </button>
+        `;
+      }).join('');
     }
 
     function renderGrid() {
       const q = (document.getElementById('cariInput').value || '').trim().toLowerCase();
-      const filtered = semuaItem.filter(x => {
-        const okMerek = merekAktif === 'SEMUA' || (x.merek || 'Lainnya') === merekAktif;
+      let filtered = semuaItem.filter(x => {
+        const okMerek = merekAktif === 'SEMUA'
+          ? true
+          : (merekAktif === 'PROMO' ? !!x.promo_aktif : (x.merek || 'Lainnya') === merekAktif);
         const okCari = !q || (x.nama || '').toLowerCase().includes(q) || (x.merek || '').toLowerCase().includes(q);
         return okMerek && okCari;
       });
 
-      const sortMode = document.getElementById('sortHarga')?.value || 'default';
-      if (sortMode === 'harga_asc') {
-        filtered.sort((a, b) => Number(a.harga_jual || 0) - Number(b.harga_jual || 0));
-      } else if (sortMode === 'harga_desc') {
-        filtered.sort((a, b) => Number(b.harga_jual || 0) - Number(a.harga_jual || 0));
-      } else if (sortMode === 'nama_asc') {
-        filtered.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+      const sortEl = document.getElementById('sortHarga');
+      const sortVal = sortEl ? sortEl.value : '';
+      if (sortVal === 'asc' || sortVal === 'termurah' || sortVal === 'harga_asc') {
+        filtered.sort((a, b) => (a.harga_aktif ?? a.harga_jual) - (b.harga_aktif ?? b.harga_jual));
+      } else if (sortVal === 'desc' || sortVal === 'termahal' || sortVal === 'harga_desc') {
+        filtered.sort((a, b) => (b.harga_aktif ?? b.harga_jual) - (a.harga_aktif ?? a.harga_jual));
       }
 
       const grid = document.getElementById('gridKatalog');
@@ -328,7 +342,12 @@
       const waNo = normWa(infoToko.telp);
 
       grid.innerHTML = filtered.map(x => {
-        const pesan = encodeURIComponent(`Halo ${infoToko.nama}, apakah jam tangan *${x.nama}* (${rp(x.harga_jual)}) masih ready?`);
+        const isPromo = !!x.promo_aktif && Number(x.diskon_persen || 0) > 0;
+        const hargaTampil = isPromo ? Number(x.harga_aktif) : Number(x.harga_jual);
+        const infoHargaWa = isPromo
+          ? `PROMO -${x.diskon_persen}% ${rp(hargaTampil)} (normal ${rp(x.harga_jual)})`
+          : rp(x.harga_jual);
+        const pesan = encodeURIComponent(`Halo ${infoToko.nama}, apakah jam tangan *${x.nama}* (${infoHargaWa}) masih ready?`);
         const waHref = waNo ? `https://wa.me/${waNo}?text=${pesan}` : `https://wa.me/?text=${pesan}`;
         const imgHtml = x.foto
           ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />`
@@ -339,10 +358,14 @@
             <div class="img-wrap" onclick="bukaZoom('${esc(x.foto || '')}')">
               ${imgHtml}
               <span class="badge-merek">${esc(x.merek)}</span>
+              ${isPromo ? `<span class="badge-diskon">-${x.diskon_persen}%</span>` : ''}
             </div>
             <div class="body">
               <div class="title">${esc(x.nama)}</div>
-              <div class="price">${rp(x.harga_jual)}</div>
+              <div class="price-wrap">
+                ${isPromo ? `<div class="price-old">${rp(x.harga_jual)}</div>` : ''}
+                <div class="price ${isPromo ? 'is-promo' : ''}">${rp(hargaTampil)}</div>
+              </div>
               <div class="stok">● Ready Stock (${x.stok})</div>
               <a class="btn-wa" href="${waHref}" target="_blank" rel="noopener">💬 Pesan via WhatsApp</a>
             </div>
