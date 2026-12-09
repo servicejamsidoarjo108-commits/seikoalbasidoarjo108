@@ -1018,7 +1018,9 @@
     'Anda sudah Absen Pulang hari ini!': ['You have already clocked out today!', '您今天已经打过下班卡了！'],
     '✅ Absen Pulang berhasil dicatat!': ['✅ Clock-out recorded!', '✅ 下班打卡成功！'],
     'Nama tidak boleh kosong': ['Name cannot be empty', '名称不能为空'],
-    'Hanya Pemilik yang bisa mengubah hak akses.': ['Only Owner can change access permissions.', '仅店主可修改权限。']
+    'Hanya Pemilik yang bisa mengubah hak akses.': ['Only Owner can change access permissions.', '仅店主可修改权限。'],
+    '📷 Foto Produk': { en: '📷 Product Photo', zh: '📷 产品图片' },
+
   };
 
   const REGEX_RULES = [
