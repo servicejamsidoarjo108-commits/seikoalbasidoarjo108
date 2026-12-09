@@ -153,9 +153,12 @@
       color: #94a3b8; font-size: 36px;
     }
     .badge-merek {
-      position: absolute; top: 8px; left: 8px;
-      background: rgba(15, 23, 42, 0.82);
-      color: #fff; font-size: 10.5px; font-weight: 700;
+      position: absolute; bottom: 8px; left: 8px;
+      max-width: calc(100% - 16px);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      color: #fff; font-size: 10px; font-weight: 700;
       padding: 3px 8px; border-radius: 6px;
       text-transform: uppercase;
     }
@@ -163,7 +166,7 @@
       position: absolute; top: 8px; right: 8px;
       background: linear-gradient(135deg, #ef4444, #b91c1c);
       color: #fff; font-size: 11px; font-weight: 800;
-      padding: 4px 8px; border-radius: 999px;
+      padding: 4px 9px; border-radius: 999px;
       box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
       letter-spacing: 0.2px;
     }
@@ -308,6 +311,12 @@
           </button>
         `;
       }).join('');
+    }
+    
+    function pilihMerek(m) {
+      merekAktif = m;
+      renderPills();
+      renderGrid();
     }
 
     function renderGrid() {
