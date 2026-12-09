@@ -954,7 +954,6 @@ async function simpanProduk() {
       await dbOk(supabaseClient.from('produk').insert([data]));
       if (isPemilik()) {
         await simpanModal('produk', newId, hargaBeli);
-        await catatBatchFifo(newId, stokInput, hargaBeli, 'STOK_AWAL');
       }
       flash('Produk baru ditambahkan');
     }
