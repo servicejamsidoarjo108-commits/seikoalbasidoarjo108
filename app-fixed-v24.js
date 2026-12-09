@@ -2538,10 +2538,12 @@ function prosesBarcodeKasir(barcode) {
   if (!p) return flash(`❌ Produk dengan barcode [${barcode}] tidak terdaftar!`, 'err');
   if (p.stok < 1) return flash(`❌ Stok ${p.nama} habis!`, 'err');
   const existing = cart.find(c => c.id === p.id);
+  const hargaAktif = typeof getHargaPromoAktif === 'function' ? getHargaPromoAktif(p) : Number(p.harga_jual || 0);
+  const labelNama = hargaAktif < Number(p.harga_jual || 0) ? `${p.nama} [PROMO]` : p.nama;
   if (existing) {
-    if (existing.qty + 1 > p.stok) return flash('Stok tidak mencukupi!', 'err');
-    existing.qty += 1;
-  } else cart.push({ id: p.id, nama: p.nama, harga: p.harga_jual, qty: 1 });
+  if (existing.qty + 1 > p.stok) return flash('Stok tidak mencukupi!', 'err');
+  existing.qty += 1;
+  } else cart.push({ id: p.id, nama: labelNama, harga: hargaAktif, qty: 1 });
   renderCart();
   flash(`✅ ${p.nama} dimasukkan ke keranjang`);
 }
