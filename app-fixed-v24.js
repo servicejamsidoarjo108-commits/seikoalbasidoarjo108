@@ -4896,12 +4896,20 @@ function renderKasirProdukGrid() {
     const imgHTML = p.foto
       ? `<img src="${p.foto}" alt="${esc(p.nama)}" class="pos-prod-img">`
       : `<div class="pos-prod-placeholder">⌚</div>`;
+        const normal = Number(p.harga_jual || 0);
+    const hargaAktif = typeof getHargaPromoAktif === 'function' ? getHargaPromoAktif(p) : normal;
+    const isPromo = hargaAktif < normal && normal > 0;
+    const pct = isPromo ? Math.round(((normal - hargaAktif) / normal) * 100) : 0;
+    const hargaHTML = isPromo
+      ? `<div style="font-size:11px;color:#94a3b8;text-decoration:line-through;margin-bottom:1px;">${rp(normal)}</div>
+         <div class="pos-prod-price" style="color:#dc2626;">${rp(hargaAktif)} <span style="background:#dc2626;color:#fff;font-size:10px;padding:1px 6px;border-radius:99px;vertical-align:middle;">-${pct}%</span></div>`
+      : `<div class="pos-prod-price">${rp(normal)}</div>`;
     return `<div class="pos-prod-card">
       <div>
         ${imgHTML}
         <div class="pos-prod-name">${esc(p.nama)}</div>
         <div class="pos-prod-merek">${esc(p.merek || 'Jam Tangan')} · Stok ${p.stok}</div>
-        <div class="pos-prod-price">${rp(p.harga_jual)}</div>
+        ${hargaHTML}
       </div>
       <button type="button" class="pos-prod-btn" onclick="tambahProdukKeCartCepat('${esc(p.id)}')">+ Tambah ke Keranjang</button>
     </div>`;
@@ -4914,8 +4922,10 @@ function tambahProdukKeCartCepat(id) {
   if ((p.stok || 0) < 1) return flash('Stok habis', 'err');
   const existing = cart.find(c => c.id === id);
   if ((existing?.qty || 0) + 1 > p.stok) return flash(`Stok ${p.nama} tidak mencukupi (maks ${p.stok})`, 'err');
+  const hargaAktif = typeof getHargaPromoAktif === 'function' ? getHargaPromoAktif(p) : Number(p.harga_jual || 0);
+  const labelNama = hargaAktif < Number(p.harga_jual || 0) ? `${p.nama} [PROMO]` : p.nama;
   if (existing) existing.qty += 1;
-  else cart.push({ id: p.id, nama: p.nama, harga: p.harga_jual, qty: 1 });
+  else cart.push({ id: p.id, nama: labelNama, harga: hargaAktif, qty: 1 });
   renderCart();
   flash(`✅ ${p.nama} ditambahkan`);
 }
