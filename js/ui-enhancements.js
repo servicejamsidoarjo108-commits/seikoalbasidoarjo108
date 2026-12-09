@@ -2542,3 +2542,269 @@ window.auditSistem = async function () {
 
   setInterval(pasangTombolBlastPemilik, 1500);
 })();
+
+// === KELOLA PROMO / DISKON KATALOG & POS (KHUSUS PEMILIK - ID / EN / ZH) ===
+(function () {
+  if (window._promoManagerLoaded) return;
+  window._promoManagerLoaded = true;
+
+  const T_PR = {
+    id: {
+      btnFloat: '🏷️ Promo Katalog',
+      title: '🏷️ Kelola Diskon Katalog & POS',
+      sub: 'Ketik % atau Harga Promo (saling hitung otomatis) • Berlaku di Katalog & Kasir POS',
+      phCari: 'Cari nama jam atau merek...',
+      tabAll: 'Semua Produk',
+      tabPromo: '🔥 Sedang Promo',
+      lblNormal: 'Normal',
+      lblPct: 'Diskon (%)',
+      lblPrice: 'Harga Promo (Rp)',
+      lblEnd: 'Sampai Tgl (opsional)',
+      btnSave: 'Simpan',
+      btnOff: 'Matikan',
+      okSave: '✅ Promo berhasil disimpan',
+      okOff: 'Promo dimatikan',
+      errSave: 'Gagal simpan promo: ',
+      errPrice: 'Harga promo harus lebih kecil dari harga normal.',
+      empty: 'Produk tidak ditemukan.'
+    },
+    en: {
+      btnFloat: '🏷️ Catalog Promo',
+      title: '🏷️ Manage Catalog & POS Discounts',
+      sub: 'Type % or Promo Price (auto-sync) • Applies to Catalog & POS',
+      phCari: 'Search watch name or brand...',
+      tabAll: 'All Products',
+      tabPromo: '🔥 Active Promos',
+      lblNormal: 'Normal',
+      lblPct: 'Discount (%)',
+      lblPrice: 'Promo Price (Rp)',
+      lblEnd: 'Valid Until (optional)',
+      btnSave: 'Save',
+      btnOff: 'Turn Off',
+      okSave: '✅ Promo saved',
+      okOff: 'Promo removed',
+      errSave: 'Failed to save promo: ',
+      errPrice: 'Promo price must be lower than normal price.',
+      empty: 'No products found.'
+    },
+    zh: {
+      btnFloat: '🏷️ 目录促销',
+      title: '🏷️ 管理目录与收银台折扣',
+      sub: '输入百分比或促销价（自动换算）• 同步生效于目录与收银台',
+      phCari: '搜索手表名称或品牌...',
+      tabAll: '全部产品',
+      tabPromo: '🔥 促销中',
+      lblNormal: '原价',
+      lblPct: '折扣 (%)',
+      lblPrice: '促销价 (Rp)',
+      lblEnd: '截止日期（选填）',
+      btnSave: '保存',
+      btnOff: '关闭',
+      okSave: '✅ 促销已保存',
+      okOff: '促销已关闭',
+      errSave: '保存促销失败：',
+      errPrice: '促销价必须低于原价。',
+      empty: '未找到产品。'
+    }
+  };
+
+  const _lang = () => localStorage.getItem('ta_lang') || 'id';
+  const _t = (k) => (T_PR[_lang()] || T_PR.id)[k];
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+  function isPromoAktif(p) {
+    const today = new Date().toLocaleDateString('en-CA');
+    if (p.promo_sampai && p.promo_sampai < today) return false;
+    const normal = Number(p.harga_jual || 0);
+    return (Number(p.harga_promo || 0) > 0 && Number(p.harga_promo) < normal) ||
+           (Number(p.diskon_persen || 0) > 0 && Number(p.diskon_persen) < 100);
+  }
+
+  function bukaModalPromo() {
+    const lama = document.getElementById('modalKelolaPromo');
+    if (lama) lama.remove();
+
+    let modeFilter = 'all';
+    const modal = document.createElement('div');
+    modal.id = 'modalKelolaPromo';
+    modal.style.cssText = 'display:flex;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.6);align-items:center;justify-content:center;padding:14px;';
+    modal.innerHTML = `
+      <div style="background:#fff;width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,0.25);padding:16px;font-family:inherit;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:16px;color:#0f172a;">${_t('title')}</h3>
+            <div style="font-size:12px;color:#64748b;">${_t('sub')}</div>
+          </div>
+          <button type="button" id="btnTutupPromo" style="border:none;background:#f1f5f9;color:#334155;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="promoCari" type="text" placeholder="${esc(_t('phCari'))}" style="flex:1;min-width:180px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+          <button type="button" id="tabPromoAll" style="padding:7px 12px;border-radius:8px;border:1px solid #0f172a;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">${_t('tabAll')}</button>
+          <button type="button" id="tabPromoOnly" style="padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">${_t('tabPromo')}</button>
+        </div>
+        <div id="promoListWrap" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById('btnTutupPromo').onclick = () => modal.remove();
+    const elCari = document.getElementById('promoCari');
+    const elList = document.getElementById('promoListWrap');
+    const btnAll = document.getElementById('tabPromoAll');
+    const btnOnly = document.getElementById('tabPromoOnly');
+
+    function updateTabStyle() {
+      btnAll.style.background = modeFilter === 'all' ? '#0f172a' : '#fff';
+      btnAll.style.color = modeFilter === 'all' ? '#fff' : '#0f172a';
+      btnOnly.style.background = modeFilter === 'promo' ? '#dc2626' : '#fff';
+      btnOnly.style.color = modeFilter === 'promo' ? '#fff' : '#0f172a';
+      btnOnly.style.borderColor = modeFilter === 'promo' ? '#dc2626' : '#cbd5e1';
+    }
+
+    function renderList() {
+      const q = (elCari.value || '').toLowerCase().trim();
+      const sumber = (typeof db !== 'undefined' && Array.isArray(db.produk)) ? db.produk : [];
+      const items = sumber.filter(p => {
+        if (modeFilter === 'promo' && !isPromoAktif(p)) return false;
+        if (q && !((p.nama || '') + ' ' + (p.merek || '')).toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => (isPromoAktif(b) - isPromoAktif(a)) || (a.nama || '').localeCompare(b.nama || ''));
+
+      if (!items.length) {
+        elList.innerHTML = `<div style="text-align:center;padding:28px;color:#94a3b8;font-size:13px;">${_t('empty')}</div>`;
+        return;
+      }
+
+      elList.innerHTML = items.map(p => {
+        const normal = Number(p.harga_jual || 0);
+        const aktif = isPromoAktif(p);
+        const pctVal = Number(p.diskon_persen || 0) > 0 ? Number(p.diskon_persen)
+          : (Number(p.harga_promo || 0) > 0 && normal > 0 ? Number((((normal - p.harga_promo) / normal) * 100).toFixed(1)) : '');
+        const hpVal = Number(p.harga_promo || 0) > 0 ? Number(p.harga_promo)
+          : (pctVal > 0 ? Math.round(normal * (100 - pctVal) / 100) : '');
+        return `
+          <div class="pr-row" data-id="${esc(p.id)}" data-normal="${normal}" style="border:1px solid ${aktif ? '#fca5a5' : '#e2e8f0'};background:${aktif ? '#fef2f2' : '#fff'};border-radius:10px;padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="font-weight:700;font-size:13px;color:#0f172a;">
+                ${esc(p.nama)} ${aktif ? `<span style="background:#dc2626;color:#fff;font-size:10.5px;padding:2px 6px;border-radius:99px;margin-left:4px;">-${Math.round(pctVal || 0)}%</span>` : ''}
+              </div>
+              <div style="font-size:12px;color:#475569;white-space:nowrap;">${_t('lblNormal')}: <b>${rp(normal)}</b></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px;align-items:end;">
+              <div>
+                <div style="font-size:11px;color:#64748b;margin-bottom:2px;">${_t('lblPct')}</div>
+                <input type="number" step="0.5" min="0" max="99" class="pr-pct" value="${pctVal}" placeholder="0" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+              </div>
+              <div>
+                <div style="font-size:11px;color:#64748b;margin-bottom:2px;">${_t('lblPrice')}</div>
+                <input type="number" min="0" class="pr-hp" value="${hpVal}" placeholder="${normal}" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+              </div>
+              <div>
+                <div style="font-size:11px;color:#64748b;margin-bottom:2px;">${_t('lblEnd')}</div>
+                <input type="date" class="pr-end" value="${esc(p.promo_sampai || '')}" style="width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+              </div>
+              <div style="display:flex;gap:5px;">
+                <button type="button" class="pr-save" style="flex:1;padding:7px 8px;background:#16a34a;color:#fff;border:none;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">${_t('btnSave')}</button>
+                ${aktif ? `<button type="button" class="pr-off" style="padding:7px 8px;background:#e2e8f0;color:#334155;border:none;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;">${_t('btnOff')}</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Sinkronisasi 2 arah (% <-> Harga Promo) + Simpan
+      elList.querySelectorAll('.pr-row').forEach(row => {
+        const id = row.dataset.id;
+        const normal = Number(row.dataset.normal || 0);
+        const inpPct = row.querySelector('.pr-pct');
+        const inpHp = row.querySelector('.pr-hp');
+        const inpEnd = row.querySelector('.pr-end');
+
+        inpPct.addEventListener('input', () => {
+          const pct = parseFloat(inpPct.value);
+          if (!isNaN(pct) && pct > 0 && pct < 100 && normal > 0) {
+            inpHp.value = Math.round(normal * (100 - pct) / 100);
+          } else if (!inpPct.value || pct <= 0) {
+            inpHp.value = '';
+          }
+        });
+
+        inpHp.addEventListener('input', () => {
+          const hp = parseFloat(inpHp.value);
+          if (!isNaN(hp) && hp > 0 && hp < normal && normal > 0) {
+            inpPct.value = Number((((normal - hp) / normal) * 100).toFixed(1));
+          } else if (!inpHp.value || hp <= 0) {
+            inpPct.value = '';
+          }
+        });
+
+        row.querySelector('.pr-save').onclick = async () => {
+          const pct = parseFloat(inpPct.value) || 0;
+          const hp = parseFloat(inpHp.value) || 0;
+          const end = inpEnd.value || null;
+          if (hp > 0 && hp >= normal) return alert(_t('errPrice'));
+          const payload = {
+            diskon_persen: pct > 0 && pct < 100 ? pct : 0,
+            harga_promo: hp > 0 && hp < normal ? hp : null,
+            promo_sampai: (pct > 0 || hp > 0) ? end : null
+          };
+          try {
+            const { error } = await supabaseClient.from('produk').update(payload).eq('id', id);
+            if (error) throw error;
+            const p = db.produk.find(x => x.id === id);
+            if (p) Object.assign(p, payload);
+            if (typeof flash === 'function') flash(_t('okSave'));
+            renderList();
+          } catch (e) {
+            alert(_t('errSave') + (e.message || e));
+          }
+        };
+
+        const btnOff = row.querySelector('.pr-off');
+        if (btnOff) {
+          btnOff.onclick = async () => {
+            const payload = { diskon_persen: 0, harga_promo: null, promo_sampai: null };
+            try {
+              const { error } = await supabaseClient.from('produk').update(payload).eq('id', id);
+              if (error) throw error;
+              const p = db.produk.find(x => x.id === id);
+              if (p) Object.assign(p, payload);
+              if (typeof flash === 'function') flash(_t('okOff'));
+              renderList();
+            } catch (e) {
+              alert(_t('errSave') + (e.message || e));
+            }
+          };
+        }
+      });
+    }
+
+    elCari.addEventListener('input', renderList);
+    btnAll.onclick = () => { modeFilter = 'all'; updateTabStyle(); renderList(); };
+    btnOnly.onclick = () => { modeFilter = 'promo'; updateTabStyle(); renderList(); };
+    updateTabStyle();
+    renderList();
+  }
+
+  function pasangTombolPromo() {
+    const isOwner = (typeof isPemilik === 'function' && isPemilik());
+    let btn = document.getElementById('btnMenuKelolaPromo');
+    if (!isOwner) {
+      if (btn) btn.remove();
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnMenuKelolaPromo';
+      btn.type = 'button';
+      btn.style.cssText = 'position:fixed;right:16px;bottom:62px;z-index:999;padding:10px 15px;border-radius:999px;border:none;background:#dc2626;color:#fff;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(220,38,38,0.35);cursor:pointer;';
+      btn.onclick = bukaModalPromo;
+      document.body.appendChild(btn);
+    }
+    btn.textContent = _t('btnFloat');
+  }
+
+  setInterval(pasangTombolPromo, 1500);
+})();
+
