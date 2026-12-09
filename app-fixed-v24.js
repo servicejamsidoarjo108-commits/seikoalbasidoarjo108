@@ -7209,48 +7209,142 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   }
   
     window.tempFotoMH = '';
+    window.tempFotoMH = '';
   window.uploadFotoMasterHarga = async function (file) {
+    const inp = $('mhNewFoto');
     if (!file) return;
+
+    const T_UP = {
+      id: {
+        waitBtn: '⏳ Tunggu Foto...',
+        compress: '⏳ Mengompres...',
+        upload: '⏳ Mengunggah...',
+        retry: (c) => `⏳ Ulangi (${c}/3)...`,
+        ready: '✅ Foto Siap',
+        flashOk: 'Foto produk siap disimpan',
+        failLbl: '❌ Gagal, Coba Lagi',
+        flashErr: 'Gagal upload foto: ',
+        timeout: 'Koneksi lambat (timeout)',
+        fail: 'Upload gagal'
+      },
+      en: {
+        waitBtn: '⏳ Wait Photo...',
+        compress: '⏳ Compressing...',
+        upload: '⏳ Uploading...',
+        retry: (c) => `⏳ Retry (${c}/3)...`,
+        ready: '✅ Photo Ready',
+        flashOk: 'Product photo ready to save',
+        failLbl: '❌ Failed, Retry',
+        flashErr: 'Photo upload failed: ',
+        timeout: 'Slow connection (timeout)',
+        fail: 'Upload failed'
+      },
+      zh: {
+        waitBtn: '⏳ 等待图片...',
+        compress: '⏳ 正在压缩...',
+        upload: '⏳ 正在上传...',
+        retry: (c) => `⏳ 重试 (${c}/3)...`,
+        ready: '✅ 图片就绪',
+        flashOk: '产品图片已准备好保存',
+        failLbl: '❌ 失败，请重试',
+        flashErr: '上传图片失败：',
+        timeout: '连接超时',
+        fail: '上传失败'
+      }
+    };
+    const lang = localStorage.getItem('ta_lang') || 'id';
+    const t = T_UP[lang] || T_UP.id;
+
     const lbl = $('mhFotoLabel'), prev = $('mhFotoPreview');
-    if (lbl) lbl.textContent = 'Mengunggah...';
+    const btnSimpan = document.querySelector('button[onclick*="tambahMasterHargaBaru"]');
+    const teksAsliBtn = btnSimpan ? btnSimpan.textContent : '';
+
+    // Kunci tombol Simpan selama proses unggah agar produk tidak tersimpan sebelum foto siap
+    if (btnSimpan) {
+      btnSimpan.disabled = true;
+      btnSimpan.style.opacity = '0.6';
+      btnSimpan.textContent = t.waitBtn;
+    }
+    if (lbl) lbl.textContent = t.compress;
+
     try {
+      // 1. Kompres gambar dengan batas waktu 10 detik agar tidak macet di HP/Tablet
       const fileKecil = await new Promise((resolve) => {
+        let selesai = false;
+        const done = (res) => { if (!selesai) { selesai = true; resolve(res); } };
+        setTimeout(() => done(file), 10000);
+
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.onload = () => {
           URL.revokeObjectURL(url);
-          const max = 800;
-          let w = img.width, h = img.height;
-          if (w > max || h > max) {
-            if (w > h) { h = Math.round(h * max / w); w = max; }
-            else { w = Math.round(w * max / h); h = max; }
+          try {
+            const max = 800;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            c.toBlob(b => done(b || file), 'image/jpeg', 0.75);
+          } catch (_) {
+            done(file);
           }
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
-          c.toBlob(b => resolve(b || file), 'image/jpeg', 0.75);
         };
-        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.onerror = () => { URL.revokeObjectURL(url); done(file); };
         img.src = url;
       });
 
-      const fd = new FormData();
-      fd.append('file', fileKecil, 'produk.jpg');
-      fd.append('upload_preset', 'horopos_produk');
-      const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
+      // 2. Upload ke Cloudinary dengan timeout 20 detik + auto-retry maks 3x
+      let data = null;
+      let lastErr = null;
+      for (let coba = 1; coba <= 3; coba++) {
+        if (lbl) lbl.textContent = coba === 1 ? t.upload : t.retry(coba);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          const fd = new FormData();
+          fd.append('file', fileKecil, 'produk.jpg');
+          fd.append('upload_preset', 'horopos_produk');
+          const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', {
+            method: 'POST',
+            body: fd,
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error?.message || t.fail);
+          data = json;
+          break;
+        } catch (e) {
+          clearTimeout(timer);
+          lastErr = e.name === 'AbortError' ? new Error(t.timeout) : e;
+          if (coba < 3) await new Promise(r => setTimeout(r, 1500));
+        }
+      }
+      if (!data) throw lastErr || new Error(t.fail);
+
       window.tempFotoMH = data.secure_url.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
       if (prev) { prev.src = window.tempFotoMH; prev.style.display = 'inline-block'; }
-      if (lbl) lbl.textContent = '✅ Foto Siap';
-      flash('Foto produk siap disimpan');
+      if (lbl) lbl.textContent = t.ready;
+      flash(t.flashOk);
     } catch (err) {
       window.tempFotoMH = '';
       if (prev) prev.style.display = 'none';
-      if (lbl) lbl.textContent = '📷 Foto Produk';
-      flash('Gagal upload foto: ' + err.message, 'err');
+      if (lbl) lbl.textContent = t.failLbl;
+      flash(t.flashErr + err.message, 'err');
+    } finally {
+      if (inp) inp.value = '';
+      if (btnSimpan) {
+        btnSimpan.disabled = false;
+        btnSimpan.style.opacity = '';
+        btnSimpan.textContent = teksAsliBtn || '+ Simpan Master';
+      }
     }
   };
+
 
   window.tambahMasterHargaBaru = async function () {
     if (!isPemilik()) return flash('Hanya Pemilik yang dapat menambah Master Harga.', 'err');
