@@ -1056,6 +1056,18 @@ async function lunasiHutang(id) {
 }
 
 // === TRANSAKSI KASIR (JUAL) ===
+function getHargaPromoAktif(p) {
+  if (!p) return 0;
+  const normal = Number(p.harga_jual || 0);
+  const today = new Date().toLocaleDateString('en-CA');
+  if (p.promo_sampai && p.promo_sampai < today) return normal;
+  if (Number(p.harga_promo || 0) > 0 && Number(p.harga_promo) < normal) return Number(p.harga_promo);
+  if (Number(p.diskon_persen || 0) > 0 && Number(p.diskon_persen) < 100) {
+    return Math.round(normal * (100 - Number(p.diskon_persen)) / 100);
+  }
+  return normal;
+}
+
 function addCart() {
   const id = $('selProduk').value, qty = Math.floor(num('qty'));
   const p = db.produk.find(x => x.id === id);
@@ -1063,7 +1075,10 @@ function addCart() {
   if (qty < 1) return flash('Qty tidak valid', 'err');
   const existing = cart.find(c => c.id === id);
   if ((existing?.qty || 0) + qty > p.stok) return flash('Stok tidak cukup', 'err');
-  if (existing) existing.qty += qty; else cart.push({ id, nama: p.nama, harga: p.harga_jual, qty });
+  const hargaAktif = getHargaPromoAktif(p);
+  const labelNama = hargaAktif < Number(p.harga_jual || 0) ? `${p.nama} [PROMO]` : p.nama;
+  if (existing) existing.qty += qty;
+  else cart.push({ id, nama: labelNama, harga: hargaAktif, qty });
   $('qty').value = 1;
   renderCart();
 }
