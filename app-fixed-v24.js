@@ -5461,7 +5461,128 @@ function renderForecastStok() {
 function bukaModalAmbilServis(id) {
   const s = db.servis.find(x => x.id === id);
   if (!s) return;
-  if (!s.paid && s.sisa > 0) return flash('Lunasi sisa tagihan dulu sebelum jam diambil.', 'err');
+
+  const rawLang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+  const lang = rawLang.startsWith('zh') ? 'zh' : (rawLang.startsWith('en') ? 'en' : 'id');
+
+  const T = {
+    id: {
+      errUnpaid: 'Lunasi sisa tagihan dulu sebelum jam diambil.',
+      title: '🔐 Serah Terima Ketat Pengambilan',
+      noSrv: 'No Servis', total: 'Total', lunas: 'LUNAS', pemilik: 'Pemilik', barang: 'Barang',
+      siapa: 'Siapa yang Mengambil? *',
+      mPemilik: '👤 Pemilik', mSaudara: '👥 Saudara', mKurir: '🛵 Kurir',
+      lblNama: 'Nama Penerima Barang *', phNama: 'Nama yang mengambil barang',
+      lblHub: 'Hubungan dengan Pemilik *', phHub: 'Contoh: Istri / Adik / Anak / Staf',
+      lblResi: 'Ekspedisi / No. Resi / Plat *', phResi: 'Contoh: GoSend Instant / Grab / JNE - Resi...',
+      otpTitle: '🔐 Verifikasi PIN OTP 4 Digit ke WA Pemilik',
+      btnKirimOtp: '📲 Kirim PIN WA', sending: 'Mengirim...',
+      phOtp: 'PIN 4 digit', btnCekOtp: 'Cek PIN',
+      otpInit: 'Wajib verifikasi PIN yang dikirim ke WA pemilik sebelum serah terima.',
+      otpSent: t => `✅ PIN 4 digit dikirim ke WA ${t || 'pemilik'} (berlaku 15 menit).`,
+      otpSentFlash: 'PIN OTP dikirim ke WA pemilik',
+      otpOk: '✅ PIN terverifikasi! Serah terima diizinkan.',
+      otpOkFlash: 'PIN OTP valid',
+      otpErrSend: 'Gagal kirim PIN: ',
+      errNamaDulu: 'Isi nama saudara/kurir terlebih dahulu sebelum kirim PIN',
+      bypassAdmin: 'Override Admin/Pemilik (HP pemilik tidak aktif / darurat)',
+      fotoOpt: 'Bukti Foto Serah Terima (Opsional)',
+      fotoRec: 'Bukti Foto Serah Terima / KTP (Disarankan)',
+      fotoReq: 'Bukti Foto Unit & Kurir (Wajib) *',
+      fotoUp: 'Mengunggah foto bukti...', fotoOk: '✅ Foto bukti terupload', fotoErr: 'Gagal upload foto: ',
+      ttdPemilik: 'Tanda Tangan Penerima *',
+      ttdWakil: 'Tanda Tangan Saudara/Wakil *',
+      ttdKurir: 'Tanda Tangan Kurir (Opsional)',
+      hintFoot: 'Struk dicetak & WA bukti serah terima dikirim ke pemilik.',
+      btnUlang: '🧹 Ulangi', btnBatal: 'Batal', btnSubmit: '✅ Konfirmasi, Cetak & WA', saving: 'Menyimpan...',
+      errNama: 'Nama penerima wajib diisi',
+      errHub: 'Hubungan saudara/wakil wajib diisi',
+      errResi: 'Info ekspedisi / resi / plat kurir wajib diisi',
+      errFotoKurir: 'Bukti foto unit & kurir wajib diunggah',
+      errOtpReq: 'Verifikasi PIN OTP 4 digit dari WA pemilik terlebih dahulu',
+      errTtd: 'Penerima wajib tanda tangan di kotak terlebih dahulu',
+      okSaved: '✅ Servis resmi diambil! Mencetak struk & mengirim WA...',
+      errSave: 'Gagal menyimpan bukti pengambilan: '
+    },
+    en: {
+      errUnpaid: 'Please settle the remaining balance before pickup.',
+      title: '🔐 Strict Pickup Handover',
+      noSrv: 'Service ID', total: 'Total', lunas: 'PAID', pemilik: 'Owner', barang: 'Watch',
+      siapa: 'Who is Picking Up? *',
+      mPemilik: '👤 Owner', mSaudara: '👥 Relative', mKurir: '🛵 Courier',
+      lblNama: 'Recipient Name *', phNama: 'Name of person picking up',
+      lblHub: 'Relationship to Owner *', phHub: 'e.g. Spouse / Sibling / Child / Staff',
+      lblResi: 'Courier / Tracking No. / Plate *', phResi: 'e.g. GoSend / Grab / JNE - Tracking...',
+      otpTitle: '🔐 4-Digit WA OTP PIN Verification to Owner',
+      btnKirimOtp: '📲 Send WA PIN', sending: 'Sending...',
+      phOtp: '4-digit PIN', btnCekOtp: 'Verify PIN',
+      otpInit: 'PIN verification sent to owner WA is required before handover.',
+      otpSent: t => `✅ 4-digit PIN sent to WA ${t || 'owner'} (valid 15 mins).`,
+      otpSentFlash: 'OTP PIN sent to owner WA',
+      otpOk: '✅ PIN verified! Handover authorized.',
+      otpOkFlash: 'OTP PIN valid',
+      otpErrSend: 'Failed to send PIN: ',
+      errNamaDulu: 'Enter representative/courier name first before sending PIN',
+      bypassAdmin: 'Admin/Owner Override (Owner phone off / emergency)',
+      fotoOpt: 'Handover Proof Photo (Optional)',
+      fotoRec: 'Handover / ID Proof Photo (Recommended)',
+      fotoReq: 'Watch & Courier Proof Photo (Required) *',
+      fotoUp: 'Uploading proof photo...', fotoOk: '✅ Proof photo uploaded', fotoErr: 'Photo upload failed: ',
+      ttdPemilik: 'Recipient Signature *',
+      ttdWakil: 'Representative Signature *',
+      ttdKurir: 'Courier Signature (Optional)',
+      hintFoot: 'Receipt will be printed & WA handover proof sent to owner.',
+      btnUlang: '🧹 Clear', btnBatal: 'Cancel', btnSubmit: '✅ Confirm, Print & WA', saving: 'Saving...',
+      errNama: 'Recipient name is required',
+      errHub: 'Relationship to owner is required',
+      errResi: 'Courier / tracking / plate info is required',
+      errFotoKurir: 'Proof photo of watch & courier is required',
+      errOtpReq: 'Please verify the 4-digit OTP PIN from owner WA first',
+      errTtd: 'Recipient signature is required',
+      okSaved: '✅ Watch handed over! Printing receipt & sending WA...',
+      errSave: 'Failed to save handover proof: '
+    },
+    zh: {
+      errUnpaid: '取表前请先结清余款。',
+      title: '🔐 严格取表交接确认',
+      noSrv: '维修单号', total: '总额', lunas: '已结清', pemilik: '表主', barang: '手表',
+      siapa: '取表人身份 *',
+      mPemilik: '👤 本人', mSaudara: '👥 亲友代领', mKurir: '🛵 快递/跑腿',
+      lblNama: '领表人姓名 *', phNama: '请输入取表人姓名',
+      lblHub: '与表主关系 *', phHub: '例如：配偶 / 兄弟姐妹 / 子女 / 员工',
+      lblResi: '快递公司 / 单号 / 车牌 *', phResi: '例如：GoSend / Grab / 顺丰单号...',
+      otpTitle: '🔐 向表主 WhatsApp 发送 4 位取表验证码',
+      btnKirimOtp: '📲 发送验证码', sending: '发送中...',
+      phOtp: '4位验证码', btnCekOtp: '验证',
+      otpInit: '交接前必须验证发送至表主 WhatsApp 的 4 位验证码。',
+      otpSent: t => `✅ 4位验证码已发送至 ${t || '表主'}（15分钟内有效）。`,
+      otpSentFlash: '验证码已发送至表主 WhatsApp',
+      otpOk: '✅ 验证码通过！允许交接。',
+      otpOkFlash: '验证码有效',
+      otpErrSend: '发送验证码失败：',
+      errNamaDulu: '发送验证码前请先填写代领人/快递员姓名',
+      bypassAdmin: '管理员/店主特批（表主手机关机/紧急情况）',
+      fotoOpt: '交接凭证照片（选填）',
+      fotoRec: '交接/证件凭证照片（建议）',
+      fotoReq: '手表与快递员交接照片（必填）*',
+      fotoUp: '正在上传凭证照片...', fotoOk: '✅ 凭证照片已上传', fotoErr: '照片上传失败：',
+      ttdPemilik: '领表人签名 *',
+      ttdWakil: '代领人签名 *',
+      ttdKurir: '快递员签名（选填）',
+      hintFoot: '确认后将自动打印凭据并向表主发送 WhatsApp 交接通知。',
+      btnUlang: '🧹 重签', btnBatal: '取消', btnSubmit: '✅ 确认、打印并发送 WA', saving: '保存中...',
+      errNama: '请填写领表人姓名',
+      errHub: '请填写与表主的关系',
+      errResi: '请填写快递/单号/车牌信息',
+      errFotoKurir: '必须上传手表与快递员的交接照片',
+      errOtpReq: '请先验证表主 WhatsApp 收到的 4 位验证码',
+      errTtd: '请先在签名框内签名',
+      okSaved: '✅ 已完成取表交接！正在打印凭据并发送 WA...',
+      errSave: '保存交接记录失败：'
+    }
+  }[lang];
+
+  if (!s.paid && s.sisa > 0) return flash(T.errUnpaid, 'err');
 
   let ov = $('modalAmbilServis'); if (ov) ov.remove();
   ov = document.createElement('div');
@@ -5469,77 +5590,74 @@ function bukaModalAmbilServis(id) {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.84);z-index:9800;overflow-y:auto;padding:14px;';
 
   const isPrivileged = typeof isAdmin === 'function' && isAdmin();
-  const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase().startsWith('zh')
-    ? 'zh'
-    : ((localStorage.getItem('ta_lang') || 'id').toLowerCase().startsWith('en') ? 'en' : 'id');
 
   ov.innerHTML = `
     <div style="background:#fff;color:#0f172a;border:2px solid #0f1f3d;border-radius:14px;max-width:490px;width:100%;margin:2vh auto;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.5);">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;">
-        <h3 style="margin:0;border:none;padding:0;color:#0f1f3d;font-size:15px;">🔐 Serah Terima Ketat Pengambilan</h3>
+        <h3 style="margin:0;border:none;padding:0;color:#0f1f3d;font-size:15px;">${T.title}</h3>
         <button type="button" class="btn-sm ghost" onclick="$('modalAmbilServis').remove()">✕</button>
       </div>
 
       <div style="font-size:12.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;margin-bottom:11px;line-height:1.45;">
-        <b>No Servis:</b> ${esc(s.id)} &nbsp;•&nbsp; <b>Total:</b> ${rp(s.biaya_pelanggan)} <span class="badge ok">LUNAS</span><br>
-        <b>Pemilik:</b> ${esc(s.customer)} ${s.telp ? '(' + esc(s.telp) + ')' : ''}<br>
-        <b>Barang:</b> ${esc(s.produk)}
+        <b>${T.noSrv}:</b> ${esc(s.id)} &nbsp;•&nbsp; <b>${T.total}:</b> ${rp(s.biaya_pelanggan)} <span class="badge ok">${T.lunas}</span><br>
+        <b>${T.pemilik}:</b> ${esc(s.customer)} ${s.telp ? '(' + esc(s.telp) + ')' : ''}<br>
+        <b>${T.barang}:</b> ${esc(s.produk)}
       </div>
 
-      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Siapa yang Mengambil? *</label>
+      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">${T.siapa}</label>
       <div id="modeAmbilGroup" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:11px;">
-        <button type="button" class="btn-sm" data-mode="pemilik" style="padding:8px 6px;font-weight:700;border:1.5px solid #0f1f3d;background:#0f1f3d;color:#fff;border-radius:8px;cursor:pointer;">👤 Pemilik</button>
-        <button type="button" class="btn-sm" data-mode="saudara" style="padding:8px 6px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;cursor:pointer;">👥 Saudara</button>
-        <button type="button" class="btn-sm" data-mode="kurir" style="padding:8px 6px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;cursor:pointer;">🛵 Kurir</button>
+        <button type="button" class="btn-sm" data-mode="pemilik" style="padding:8px 6px;font-weight:700;border:1.5px solid #0f1f3d;background:#0f1f3d;color:#fff;border-radius:8px;cursor:pointer;">${T.mPemilik}</button>
+        <button type="button" class="btn-sm" data-mode="saudara" style="padding:8px 6px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;cursor:pointer;">${T.mSaudara}</button>
+        <button type="button" class="btn-sm" data-mode="kurir" style="padding:8px 6px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;cursor:pointer;">${T.mKurir}</button>
       </div>
 
-      <label id="lblTtdPenerima" style="font-size:12px;font-weight:700;">Nama Penerima Barang *</label>
-      <input id="ttdPenerima" value="${esc(s.customer || '')}" placeholder="Nama yang mengambil barang" style="margin-bottom:8px;">
+      <label id="lblTtdPenerima" style="font-size:12px;font-weight:700;">${T.lblNama}</label>
+      <input id="ttdPenerima" value="${esc(s.customer || '')}" placeholder="${esc(T.phNama)}" style="margin-bottom:8px;">
 
       <div id="boxDetailWakil" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px;margin-bottom:10px;">
         <div id="rowHubungan" style="margin-bottom:7px;">
-          <label style="font-size:11.5px;font-weight:700;">Hubungan dengan Pemilik *</label>
-          <input id="ambilHubungan" placeholder="Contoh: Istri / Adik / Anak / Staf" style="margin-top:3px;">
+          <label style="font-size:11.5px;font-weight:700;">${T.lblHub}</label>
+          <input id="ambilHubungan" placeholder="${esc(T.phHub)}" style="margin-top:3px;">
         </div>
         <div id="rowResiKurir" style="display:none;margin-bottom:7px;">
-          <label style="font-size:11.5px;font-weight:700;">Ekspedisi / No. Resi / Plat *</label>
-          <input id="ambilResi" placeholder="Contoh: GoSend Instant / Grab / JNE - Resi..." style="margin-top:3px;">
+          <label style="font-size:11.5px;font-weight:700;">${T.lblResi}</label>
+          <input id="ambilResi" placeholder="${esc(T.phResi)}" style="margin-top:3px;">
         </div>
 
         <div style="border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:6px;">
-          <div style="font-size:11.5px;font-weight:700;color:#991b1b;margin-bottom:5px;">🔐 Verifikasi PIN OTP 4 Digit ke WA Pemilik</div>
+          <div style="font-size:11.5px;font-weight:700;color:#991b1b;margin-bottom:5px;">${T.otpTitle}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
-            <button type="button" class="btn-sm" id="btnKirimOtpAmbil" style="background:#0284c7;color:#fff;border:none;border-radius:7px;padding:7px 10px;font-weight:700;cursor:pointer;white-space:nowrap;">📲 Kirim PIN WA</button>
-            <input id="inputOtpAmbil" type="tel" maxlength="4" placeholder="PIN 4 digit" style="width:105px;padding:6px 8px;border:1px solid #94a3b8;border-radius:7px;font-weight:700;letter-spacing:2px;text-align:center;">
-            <button type="button" class="btn-sm ok" id="btnCekOtpAmbil" style="padding:7px 10px;border-radius:7px;font-weight:700;cursor:pointer;white-space:nowrap;">Cek PIN</button>
+            <button type="button" class="btn-sm" id="btnKirimOtpAmbil" style="background:#0284c7;color:#fff;border:none;border-radius:7px;padding:7px 10px;font-weight:700;cursor:pointer;white-space:nowrap;">${T.btnKirimOtp}</button>
+            <input id="inputOtpAmbil" type="tel" maxlength="4" placeholder="${esc(T.phOtp)}" style="width:105px;padding:6px 8px;border:1px solid #94a3b8;border-radius:7px;font-weight:700;letter-spacing:2px;text-align:center;">
+            <button type="button" class="btn-sm ok" id="btnCekOtpAmbil" style="padding:7px 10px;border-radius:7px;font-weight:700;cursor:pointer;white-space:nowrap;">${T.btnCekOtp}</button>
           </div>
-          <div id="statusOtpAmbil" style="font-size:11.5px;color:#64748b;">Wajib verifikasi PIN yang dikirim ke WA pemilik sebelum serah terima.</div>
+          <div id="statusOtpAmbil" style="font-size:11.5px;color:#64748b;">${T.otpInit}</div>
           ${isPrivileged ? `
             <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#7c2d12;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="chkBypassOtpAdmin" style="width:15px;height:15px;">
-              <span>Override Admin/Pemilik (HP pemilik tidak aktif / darurat)</span>
+              <span>${T.bypassAdmin}</span>
             </label>` : ''}
         </div>
       </div>
 
       <div id="boxFotoBuktiAmbil" style="margin-bottom:10px;">
-        <label id="lblFotoBuktiAmbil" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Bukti Foto Serah Terima (Opsional)</label>
+        <label id="lblFotoBuktiAmbil" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">${T.fotoOpt}</label>
         <input type="file" id="fileFotoAmbil" accept="image/*" capture="environment" style="font-size:12px;">
         <div id="infoFotoAmbil" style="font-size:11px;color:#15803d;margin-top:3px;"></div>
       </div>
 
-      <label id="lblKanvasTtd" style="font-size:12px;font-weight:700;">Tanda Tangan Penerima *</label>
+      <label id="lblKanvasTtd" style="font-size:12px;font-weight:700;">${T.ttdPemilik}</label>
       <div style="border:2px dashed #64748b;border-radius:10px;background:#ffffff;overflow:hidden;margin-bottom:6px;">
         <canvas id="ttdCanvas" width="400" height="150" style="width:100%;height:150px;display:block;touch-action:none;cursor:crosshair;"></canvas>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span style="font-size:11px;color:#64748b;">Struk dicetak &amp; WA bukti serah terima dikirim ke pemilik.</span>
-        <button type="button" class="btn-sm ghost" id="btnHapusTtd" style="flex-shrink:0;">🧹 Ulangi</button>
+        <span style="font-size:11px;color:#64748b;">${T.hintFoot}</span>
+        <button type="button" class="btn-sm ghost" id="btnHapusTtd" style="flex-shrink:0;">${T.btnUlang}</button>
       </div>
 
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn ghost" onclick="$('modalAmbilServis').remove()" style="flex:0.8;">Batal</button>
-        <button type="button" class="btn ok" id="btnSubmitTtd" style="flex:1.5;">✅ Konfirmasi, Cetak &amp; WA</button>
+        <button type="button" class="btn ghost" onclick="$('modalAmbilServis').remove()" style="flex:0.8;">${T.btnBatal}</button>
+        <button type="button" class="btn ok" id="btnSubmitTtd" style="flex:1.5;">${T.btnSubmit}</button>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -5551,7 +5669,7 @@ function bukaModalAmbilServis(id) {
   const setMode = m => {
     modeAmbil = m;
     otpTerverifikasi = false;
-    $('statusOtpAmbil').textContent = 'Wajib verifikasi PIN yang dikirim ke WA pemilik sebelum serah terima.';
+    $('statusOtpAmbil').textContent = T.otpInit;
     $('statusOtpAmbil').style.color = '#64748b';
 
     ov.querySelectorAll('#modeAmbilGroup button').forEach(b => {
@@ -5565,22 +5683,22 @@ function bukaModalAmbilServis(id) {
     if (m === 'pemilik') {
       inpPenerima.value = s.customer || '';
       $('boxDetailWakil').style.display = 'none';
-      $('lblFotoBuktiAmbil').textContent = 'Bukti Foto Serah Terima (Opsional)';
-      $('lblKanvasTtd').textContent = 'Tanda Tangan Penerima *';
+      $('lblFotoBuktiAmbil').textContent = T.fotoOpt;
+      $('lblKanvasTtd').textContent = T.ttdPemilik;
     } else if (m === 'saudara') {
       if (inpPenerima.value.trim() === (s.customer || '').trim()) inpPenerima.value = '';
       $('boxDetailWakil').style.display = 'block';
       $('rowHubungan').style.display = 'block';
       $('rowResiKurir').style.display = 'none';
-      $('lblFotoBuktiAmbil').textContent = 'Bukti Foto Serah Terima / KTP (Disarankan)';
-      $('lblKanvasTtd').textContent = 'Tanda Tangan Saudara/Wakil *';
+      $('lblFotoBuktiAmbil').textContent = T.fotoRec;
+      $('lblKanvasTtd').textContent = T.ttdWakil;
     } else {
       if (inpPenerima.value.trim() === (s.customer || '').trim()) inpPenerima.value = '';
       $('boxDetailWakil').style.display = 'block';
       $('rowHubungan').style.display = 'none';
       $('rowResiKurir').style.display = 'block';
-      $('lblFotoBuktiAmbil').textContent = 'Bukti Foto Unit & Kurir (Wajib) *';
-      $('lblKanvasTtd').textContent = 'Tanda Tangan Kurir (Opsional)';
+      $('lblFotoBuktiAmbil').textContent = T.fotoReq;
+      $('lblKanvasTtd').textContent = T.ttdKurir;
     }
   };
 
@@ -5588,11 +5706,10 @@ function bukaModalAmbilServis(id) {
     b.onclick = () => setMode(b.dataset.mode);
   });
 
-  // Upload foto bukti ke Cloudinary (pakai kompresi canvas & preset horopos_produk)
   $('fileFotoAmbil').onchange = async e => {
     const f = e.target.files?.[0];
     if (!f) return;
-    $('infoFotoAmbil').textContent = 'Mengunggah foto bukti...';
+    $('infoFotoAmbil').textContent = T.fotoUp;
     $('infoFotoAmbil').style.color = '#475569';
     try {
       const fd = new FormData();
@@ -5602,16 +5719,15 @@ function bukaModalAmbilServis(id) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
       fotoAmbilUrl = data.secure_url.replace('/upload/', '/upload/q_auto,f_auto/');
-      $('infoFotoAmbil').textContent = '✅ Foto bukti terupload';
+      $('infoFotoAmbil').textContent = T.fotoOk;
       $('infoFotoAmbil').style.color = '#15803d';
     } catch (err) {
       fotoAmbilUrl = '';
-      $('infoFotoAmbil').textContent = 'Gagal upload foto: ' + err.message;
+      $('infoFotoAmbil').textContent = T.fotoErr + err.message;
       $('infoFotoAmbil').style.color = '#dc2626';
     }
   };
 
-  // Kirim & Verifikasi PIN OTP via Edge Function otp-ambil-servis
   const panggilOtpFn = async payload => {
     const { data: sesi } = await supabaseClient.auth.getSession();
     const token = sesi?.session?.access_token;
@@ -5625,16 +5741,16 @@ function bukaModalAmbilServis(id) {
       body: JSON.stringify(payload)
     });
     const json = await res.json();
-    if (!res.ok || !json.ok) throw new Error(json.error || 'Gagal memproses OTP');
+    if (!res.ok || !json.ok) throw new Error(json.error || 'OTP Error');
     return json;
   };
 
   $('btnKirimOtpAmbil').onclick = async () => {
     const namaPengambil = ($('ttdPenerima')?.value || '').trim();
-    if (!namaPengambil) return flash('Isi nama saudara/kurir terlebih dahulu sebelum kirim PIN', 'err');
+    if (!namaPengambil) return flash(T.errNamaDulu, 'err');
     const btnOtp = $('btnKirimOtpAmbil');
     btnOtp.disabled = true;
-    btnOtp.textContent = 'Mengirim...';
+    btnOtp.textContent = T.sending;
     try {
       const r = await panggilOtpFn({
         action: 'kirim_otp',
@@ -5643,16 +5759,16 @@ function bukaModalAmbilServis(id) {
         pengambil_nama: namaPengambil,
         lang
       });
-      $('statusOtpAmbil').textContent = `✅ PIN 4 digit dikirim ke WA ${r.masked_telp || 'pemilik'} (berlaku 15 menit).`;
+      $('statusOtpAmbil').textContent = T.otpSent(r.masked_telp);
       $('statusOtpAmbil').style.color = '#15803d';
-      flash('PIN OTP dikirim ke WA pemilik');
+      flash(T.otpSentFlash);
     } catch (err) {
       $('statusOtpAmbil').textContent = '❌ ' + err.message;
       $('statusOtpAmbil').style.color = '#dc2626';
-      flash('Gagal kirim PIN: ' + err.message, 'err');
+      flash(T.otpErrSend + err.message, 'err');
     } finally {
       btnOtp.disabled = false;
-      btnOtp.textContent = '📲 Kirim PIN WA';
+      btnOtp.textContent = T.btnKirimOtp;
     }
   };
 
@@ -5663,9 +5779,9 @@ function bukaModalAmbilServis(id) {
     try {
       await panggilOtpFn({ action: 'verifikasi_otp', servis_id: s.id, kode });
       otpTerverifikasi = true;
-      $('statusOtpAmbil').textContent = '✅ PIN terverifikasi! Serah terima diizinkan.';
+      $('statusOtpAmbil').textContent = T.otpOk;
       $('statusOtpAmbil').style.color = '#15803d';
-      flash('PIN OTP valid');
+      flash(T.otpOkFlash);
     } catch (err) {
       otpTerverifikasi = false;
       $('statusOtpAmbil').textContent = '❌ ' + err.message;
@@ -5734,34 +5850,34 @@ function bukaModalAmbilServis(id) {
 
   $('btnSubmitTtd').onclick = async () => {
     const namaInput = ($('ttdPenerima')?.value || '').trim();
-    if (!namaInput) return flash('Nama penerima wajib diisi', 'err');
+    if (!namaInput) return flash(T.errNama, 'err');
 
     let labelPenerima = namaInput;
     if (modeAmbil === 'saudara') {
       const hub = ($('ambilHubungan')?.value || '').trim();
-      if (!hub) return flash('Hubungan saudara/wakil wajib diisi', 'err');
+      if (!hub) return flash(T.errHub, 'err');
       labelPenerima = `${namaInput} (${hub})`;
     } else if (modeAmbil === 'kurir') {
       const resi = ($('ambilResi')?.value || '').trim();
-      if (!resi) return flash('Info ekspedisi / resi / plat kurir wajib diisi', 'err');
-      if (!fotoAmbilUrl) return flash('Bukti foto unit & kurir wajib diunggah', 'err');
+      if (!resi) return flash(T.errResi, 'err');
+      if (!fotoAmbilUrl) return flash(T.errFotoKurir, 'err');
       labelPenerima = `${namaInput} - ${resi}`;
     }
 
     if (modeAmbil !== 'pemilik') {
       const bypass = !!$('chkBypassOtpAdmin')?.checked;
       if (!otpTerverifikasi && !bypass) {
-        return flash('Verifikasi PIN OTP 4 digit dari WA pemilik terlebih dahulu', 'err');
+        return flash(T.errOtpReq, 'err');
       }
     }
 
     if (modeAmbil !== 'kurir' && !hasSigned) {
-      return flash('Penerima wajib tanda tangan di kotak terlebih dahulu', 'err');
+      return flash(T.errTtd, 'err');
     }
 
     const btn = $('btnSubmitTtd');
     btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
+    btn.textContent = T.saving;
 
     const ttdDataUrl = hasSigned ? canvas.toDataURL('image/png') : '';
     const waktuAmbil = nowISO();
@@ -5785,7 +5901,8 @@ function bukaModalAmbilServis(id) {
           action: 'kirim_notif_ambil',
           servis_id: s.id,
           diambil_oleh: labelPenerima,
-          foto_ambil: fotoAmbilUrl
+          foto_ambil: fotoAmbilUrl,
+          lang
         });
       } catch (errNotif) {
         console.error('Notif bukti serah terima gagal:', errNotif);
@@ -5793,7 +5910,7 @@ function bukaModalAmbilServis(id) {
 
       Object.assign(s, updateData);
       $('modalAmbilServis')?.remove();
-      flash('✅ Servis resmi diambil! Mencetak struk & mengirim WA...');
+      flash(T.okSaved);
 
       try { cetakStrukServis(id); } catch (e) { console.error(e); }
       if (s.telp) {
@@ -5802,8 +5919,8 @@ function bukaModalAmbilServis(id) {
       tarikSemuaData();
     } catch (e) {
       btn.disabled = false;
-      btn.textContent = '✅ Konfirmasi, Cetak & WA';
-      flash('Gagal menyimpan bukti pengambilan: ' + e.message, 'err');
+      btn.textContent = T.btnSubmit;
+      flash(T.errSave + e.message, 'err');
     }
   };
 }
