@@ -5896,6 +5896,7 @@ function bukaModalAmbilServis(id) {
       await dbOk(supabaseClient.from('servis').update(updateData).eq('id', id));
       await catatLog('AMBIL_SERVIS', `Servis ${s.id} diambil [${modeAmbil}] oleh ${labelPenerima} (diserahkan ${kasir})`);
 
+      let notifServerOk = false;
       try {
         await panggilOtpFn({
           action: 'kirim_notif_ambil',
@@ -5904,6 +5905,7 @@ function bukaModalAmbilServis(id) {
           foto_ambil: fotoAmbilUrl,
           lang
         });
+        notifServerOk = true;
       } catch (errNotif) {
         console.error('Notif bukti serah terima gagal:', errNotif);
       }
@@ -5913,10 +5915,11 @@ function bukaModalAmbilServis(id) {
       flash(T.okSaved);
 
       try { cetakStrukServis(id); } catch (e) { console.error(e); }
-      if (s.telp) {
+      if (!notifServerOk && s.telp) {
         try { await waServisDiambil(id); } catch (e) { console.error(e); }
       }
       tarikSemuaData();
+
     } catch (e) {
       btn.disabled = false;
       btn.textContent = T.btnSubmit;
