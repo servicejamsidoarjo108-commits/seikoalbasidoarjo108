@@ -2763,104 +2763,64 @@ function shareStrukDigital(trxId) {
   openWA(t.cust_hp, text);
 }
 
-function waServisSelesai(id) {
-  const s = db.servis.find(x => x.id === id); if (!s || !s.telp) return;
-  const toko = getToko(), garis = '=========================';
-  const lang = _getWaLang();
-  const locale = lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en-US' : 'id-ID');
-
-  const statusMap = {
-    id: { antri: 'ANTRI', proses: 'PROSES', selesai: 'SELESAI', diambil: 'DIAMBIL' },
-    en: { antri: 'RECEIVED', proses: 'IN PROGRESS', selesai: 'COMPLETED', diambil: 'PICKED UP' },
-    zh: { antri: '已收件', proses: '维修中', selesai: '已完成', diambil: '已取件' }
-  }[lang] || {};
-  const statusTxt = statusMap[s.status] || s.status.toUpperCase();
-
-  const T = {
-    id: {
-      telp: 'Telp', judul: 'UPDATE SERVIS', pelanggan: 'Pelanggan', barang: 'Barang',
-      no: 'No', status: 'Status Saat Ini',
-      lacak: 'Pantau status servis Anda secara real-time di sini:',
-      lunas: 'Status Pembayaran: *LUNAS*', sisa: 'Sisa Tagihan',
-      garansi: tgl => `Garansi servis s/d *${tgl} pukul 23:59*`,
-      sk: 'SYARAT & KETENTUAN:'
-    },
-    en: {
-      telp: 'Phone', judul: 'SERVICE UPDATE', pelanggan: 'Customer', barang: 'Item',
-      no: 'No', status: 'Current Status',
-      lacak: 'Track your service status in real-time here:',
-      lunas: 'Payment Status: *PAID*', sisa: 'Balance Due',
-      garansi: tgl => `Service warranty valid until *${tgl} at 23:59*`,
-      sk: 'TERMS & CONDITIONS:'
-    },
-    zh: {
-      telp: '电话', judul: '维修进度更新', pelanggan: '客户', barang: '手表型号',
-      no: '单号', status: '当前状态',
-      lacak: '点击此处实时查询您的维修进度：',
-      lunas: '付款状态：*已结清*', sisa: '应付余额',
-      garansi: tgl => `维修保修有效期至 *${tgl} 23:59*`,
-      sk: '条款与条件：'
-    }
-  }[lang] || {};
-
-  let text = `*${toko.nama.toUpperCase()}*\n${toko.alamat}\n${T.telp}: ${toko.telp}\n${garis}\n*${T.judul}*\n${garis}\n${T.pelanggan}: ${s.customer}\n${T.barang}: ${s.produk}\n*${T.no}:* ${s.id}\n${T.status}: *${statusTxt}*\n${garis}\n`;
-  text += `🔍 *${T.lacak}*\n${linkLacak('id', s.id)}\n${garis}\n`;
-  if (s.paid) text += `${T.lunas}\n`;
-  else if (s.sisa > 0) text += `${T.sisa}: *${rp(s.sisa)}*\n`;
-  if (s.status === 'selesai' && s.tgl_garansi_servis_sampai) {
-    const tglExp = new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(locale);
-    text += `${garis}\n${T.garansi(tglExp)}\n`;
-  }
-  if (toko.syarat_singkat) text += `${garis}\n*${T.sk}*\n${toko.syarat_singkat}\n`;
-  text += `${garis}\n${toko.footer}`;
-  openWA(s.telp, text);
-}
-
-function _getWaLang() {
-  if (typeof currentLang !== 'undefined' && currentLang) return currentLang;
-  return localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id';
+function _waHeader(judul) {
+  const toko = getToko();
+  const g = '-------------------------';
+  const info = [toko.alamat, toko.telp ? `Telp: ${toko.telp}` : ''].filter(Boolean).join('\n');
+  return `*${(toko.nama || 'HOROPOS').toUpperCase()}*\n${info ? info + '\n' : ''}${g}\n*${judul}*\n${g}\n`;
 }
 
 function waServisMasuk(id) {
   const s = db.servis.find(x => x.id === id);
   if (!s || !s.telp) return alert('Nomor HP tidak ada');
-  const toko = getToko(), garis = '=========================';
-  const lang = _getWaLang();
-
+  const toko = getToko(), lang = _getWaLang(), g = '-------------------------';
   const T = {
-    id: {
-      judul: 'TANDA TERIMA SERVIS',
-      halo: `Halo *${s.customer}*, jam Anda telah kami terima.`,
-      no: 'No Servis', barang: 'Barang', keluhan: 'Keluhan',
-      kondisiHdr: '⚠️ KONDISI AWAL (Telah Dicek):',
-      kondisiDef: 'Normal / Tidak ada catatan',
-      simpan: 'Mohon simpan pesan ini. Jika ada kondisi yang tidak tercatat, segera hubungi kami.',
-      lacak: 'Lacak status servis:',
-      sk: 'SYARAT & KETENTUAN:'
-    },
-    en: {
-      judul: 'SERVICE RECEIPT',
-      halo: `Hello *${s.customer}*, we have received your watch.`,
-      no: 'Service No', barang: 'Item', keluhan: 'Issue',
-      kondisiHdr: '⚠️ INITIAL CONDITION (Checked):',
-      kondisiDef: 'Normal / No notes',
-      simpan: 'Please keep this message. If any condition is not recorded, please contact us immediately.',
-      lacak: 'Track service status:',
-      sk: 'TERMS & CONDITIONS:'
-    },
-    zh: {
-      judul: '维修收件凭证',
-      halo: `您好 *${s.customer}*，我们已收到您的手表。`,
-      no: '维修单号', barang: '手表型号', keluhan: '故障描述',
-      kondisiHdr: '⚠️ 初始外观状况（已检查）：',
-      kondisiDef: '正常 / 无备注',
-      simpan: '请妥善保存此消息。如有未记录的外观状况，请立即联系我们。',
-      lacak: '查询维修进度：',
-      sk: '条款与条件：'
-    }
-  }[lang] || {};
+    id: { judul: 'TANDA TERIMA SERVIS', halo: `Halo *${s.customer}*, unit Anda telah kami terima.`, no: 'No', unit: 'Unit', kel: 'Keluhan', kond: 'Kondisi Awal', def: 'Normal', lacak: 'Lacak Servis', sk: 'S&K' },
+    en: { judul: 'SERVICE RECEIPT', halo: `Hello *${s.customer}*, we have received your watch.`, no: 'ID', unit: 'Watch', kel: 'Issue', kond: 'Initial Condition', def: 'Normal', lacak: 'Track Service', sk: 'T&C' },
+    zh: { judul: '维修收件凭证', halo: `您好 *${s.customer}*，我们已收到您的手表。`, no: '单号', unit: '手表', kel: '故障', kond: '收件外观', def: '正常', lacak: '查询进度', sk: '条款' }
+  }[lang];
 
-  const text = `*${toko.nama.toUpperCase()}*\n${toko.alamat}\n${garis}\n*${T.judul}*\n${garis}\n${T.halo}\n\n*${T.no}:* ${s.id}\n*${T.barang}:* ${s.produk}\n*${T.keluhan}:* ${s.keluhan || '-'}\n\n*${T.kondisiHdr}*\n_${s.kondisi_fisik || T.kondisiDef}._\n\n${T.simpan}\n\n🔍 *${T.lacak}*\n${linkLacak('id', s.id)}\n${garis}\n${toko.syarat_singkat ? `*${T.sk}*\n` + toko.syarat_singkat + '\n' + garis + '\n' : ''}${toko.footer}`;
+  const sk = toko.syarat_singkat ? `\n${g}\n*${T.sk}:* ${toko.syarat_singkat}` : '';
+  const foot = toko.footer ? `\n${toko.footer}` : '';
+  const text =
+    _waHeader(T.judul) +
+    `${T.halo}\n\n` +
+    `• *${T.no}:* ${s.id}\n` +
+    `• *${T.unit}:* ${s.produk}\n` +
+    `• *${T.kel}:* ${s.keluhan || '-'}\n` +
+    `• *${T.kond}:* _${s.kondisi_fisik || T.def}_\n\n` +
+    `🔍 *${T.lacak}:*\n${linkLacak('id', s.id)}` +
+    sk + foot;
+  openWA(s.telp, text);
+}
+
+function waServisSelesai(id) {
+  const s = db.servis.find(x => x.id === id);
+  if (!s || !s.telp) return;
+  const lang = _getWaLang();
+  const locale = lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en-US' : 'id-ID');
+  const stMap = {
+    id: { antri: 'ANTRI', proses: 'PROSES', selesai: 'SELESAI (Siap Diambil)', diambil: 'DIAMBIL' },
+    en: { antri: 'RECEIVED', proses: 'IN PROGRESS', selesai: 'COMPLETED (Ready for Pickup)', diambil: 'PICKED UP' },
+    zh: { antri: '已收件', proses: '维修中', selesai: '已完成（可取表）', diambil: '已取件' }
+  }[lang] || {};
+  const T = {
+    id: { judul: 'UPDATE SERVIS', no: 'No', unit: 'Unit', st: 'Status', lunas: 'Pembayaran: *LUNAS*', sisa: 'Sisa Tagihan', garansi: 'Garansi s/d', lacak: 'Lacak' },
+    en: { judul: 'SERVICE UPDATE', no: 'ID', unit: 'Watch', st: 'Status', lunas: 'Payment: *PAID*', sisa: 'Balance Due', garansi: 'Warranty until', lacak: 'Track' },
+    zh: { judul: '维修进度更新', no: '单号', unit: '手表', st: '状态', lunas: '付款状态：*已结清*', sisa: '应付余款', garansi: '保修至', lacak: '查询' }
+  }[lang];
+
+  const bayar = (s.paid || Number(s.sisa || 0) <= 0) ? T.lunas : `${T.sisa}: *${rp(s.sisa)}*`;
+  const gar = s.tgl_garansi_servis_sampai
+    ? `\n• *${T.garansi}:* ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(locale)}`
+    : '';
+  const text =
+    _waHeader(T.judul) +
+    `• *${T.no}:* ${s.id}\n` +
+    `• *${T.unit}:* ${s.produk}\n` +
+    `• *${T.st}:* *${stMap[s.status] || s.status.toUpperCase()}*\n` +
+    `• ${bayar}${gar}\n\n` +
+    `🔍 *${T.lacak}:* ${linkLacak('id', s.id)}`;
   openWA(s.telp, text);
 }
 
