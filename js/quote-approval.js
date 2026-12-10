@@ -254,29 +254,13 @@ function pasangUploadProdukStabil() {
     if (lbl) lbl.textContent = taq('chkLabel');
   }
 
-  async function kirimWaQuoteOtomatis(noHp, pesan) {
-    const cleanHp = String(noHp || '').replace(/\D/g, '').replace(/^0/, '62');
-    if (!cleanHp || cleanHp.length < 9) return false;
-
-    const apiAktif = localStorage.getItem('ta_wa_api_aktif') === '1';
-    const apiUrl = localStorage.getItem('ta_wa_api_url') || 'https://api.fonnte.com/send';
-    const apiToken = localStorage.getItem('ta_wa_api_token') || '';
-
-    if (apiAktif && apiToken) {
-      try {
-        const fd = new FormData();
-        fd.append('target', cleanHp);
-        fd.append('message', pesan);
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { Authorization: apiToken },
-          body: fd
-        });
-        if (res.ok) return 'api';
-      } catch (_) {}
+    async function kirimWaQuoteOtomatis(noHp, pesan) {
+    if (typeof window.openWA === 'function') {
+      await window.openWA(noHp, pesan);
+      return localStorage.getItem('ta_wa_api_aktif') === '1' ? 'api' : 'manual';
     }
-
-    window.open(`https://wa.me/${cleanHp}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+    const cleanHp = String(noHp || '').replace(/\D/g, '').replace(/^0/, '62');
+    if (cleanHp.length >= 9) window.open(`https://wa.me/${cleanHp}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
     return 'manual';
   }
 
