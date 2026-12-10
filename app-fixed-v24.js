@@ -7106,7 +7106,7 @@ async function simpanAksesMenu() {
       let lowCount = 0;
       cards.forEach(card => {
         const txt = (card.textContent || '').replace(/[^\w\s-]/g, ' ').trim();
-        const words = txt.split(/\s+/).filter(w => w.length >= 2 && !/^(BATT|PART|JAM|RP|STOCK|STOK|MIN|SELLING|PRICE|COST|PROFIT|PILIH|SELECT|SEMUA|ALL|CETAK|PRINT|BARCODE|TERPILIH|SELECTED)$/i.test(w));
+        const words = txt.split(/\s+/).filter(w => w.length >= 2 && !/^(BATT|PART|JAM|RP|STOCK|STOK|MIN|SELLING|PRICE|COST|PROFIT|PILIH|SELECT|BARCODE|BARCODES|CETAK|PRINT|SEMUA|ALL|PROMO|DISKON|DISCOUNT)$/i.test(w));
         const key = (words[0] || '').toUpperCase();
         if (key) counts[key] = (counts[key] || 0) + 1;
         if (/⚠️|tipis|habis|low/i.test(card.textContent || '')) lowCount++;
