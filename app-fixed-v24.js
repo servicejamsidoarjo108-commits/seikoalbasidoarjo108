@@ -5891,22 +5891,21 @@ function bukaModalAmbilServis(id) {
 async function waServisDiambil(id) {
   const s = db.servis.find(x => x.id === id);
   if (!s || !s.telp) return;
-  const toko = getToko(), garis = '=========================';
-  const waktu = s.tgl_diambil ? new Date(s.tgl_diambil).toLocaleString('id-ID') : new Date().toLocaleString('id-ID');
-  let text = `*${toko.nama.toUpperCase()}*\n${toko.alamat}\nTelp: ${toko.telp}\n${garis}\n*BUKTI PENGAMBILAN SERVIS*\n${garis}\n`;
-  text += `No Servis : *${s.id}*\n`;
-  text += `Pelanggan : ${s.customer}\n`;
-  text += `Barang    : ${s.produk}\n`;
-  text += `Status    : *SUDAH DIAMBIL*\n`;
-  text += `Diambil   : ${waktu}\n`;
-  text += `Penerima  : ${s.diambil_oleh || s.customer}\n`;
-  text += `Pembayaran: *LUNAS* (${rp(s.biaya_pelanggan)})\n`;
-  if (s.tgl_garansi_servis_sampai) {
-    text += `${garis}\nGaransi servis berlaku s/d *${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString('id-ID')} pukul 23:59*\n`;
-  }
-  text += `${garis}\nTerima kasih telah mempercayakan jam Anda kepada kami.\n_Simpan pesan ini sebagai bukti resmi pengambilan & garansi._`;
-  await openWA(s.telp, text);
-  await kirimTelegram(text);
+  const lang = _getWaLang();
+  const waktu = new Date(s.tgl_diambil || Date.now()).toLocaleString('id-ID');
+  const T = {
+    id: { judul: 'BUKTI PENGAMBILAN', no: 'No', unit: 'Unit', oleh: 'Penerima', wkt: 'Waktu', note: 'Terima kasih. Simpan pesan ini sebagai bukti pengambilan & garansi.' },
+    en: { judul: 'PICKUP RECEIPT', no: 'ID', unit: 'Watch', oleh: 'Recipient', wkt: 'Time', note: 'Thank you. Please keep this message as proof of pickup & warranty.' },
+    zh: { judul: '取表凭证', no: '单号', unit: '手表', oleh: '领表人', wkt: '时间', note: '感谢信任，请保留此消息作为取表及保修凭证。' }
+  }[lang];
+  const text =
+    _waHeader(T.judul) +
+    `• *${T.no}:* ${s.id}\n` +
+    `• *${T.unit}:* ${s.produk}\n` +
+    `• *${T.oleh}:* ${s.diambil_oleh || s.customer}\n` +
+    `• *${T.wkt}:* ${waktu}\n\n` +
+    `_${T.note}_`;
+  openWA(s.telp, text);
 }
 
 function lihatBuktiAmbil(id) {
