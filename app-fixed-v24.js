@@ -2962,7 +2962,7 @@ function cetakNotaServis(id) {
 
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
   ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c">${esc(toko.alamat)}</div><div class="c b">NOTA SERVIS</div><hr>
-  <div>No: ${esc(s.id)}</div><div>${new Date(s.waktu).toLocaleString('id-ID')}</div><div>Pelanggan: ${esc(s.customer)}</div><hr>
+  <div>No: ${esc(s.id)}</div><div>${new Date(s.waktu).toLocaleString(getDateLocale())}</div><div>Pelanggan: ${esc(s.customer)}</div><hr>
   <div>Produk: ${esc(s.produk)}</div><div>Keluhan: ${esc(s.keluhan || '-')}</div>${kondisiHTML}<hr>
   <div class="b">Spare Part:</div><div>${partsList}</div><hr>
   <table><tr><td>Jasa</td><td style="text-align:right">${rp(s.jasa || 0)}</td></tr><tr><td>Spare part</td><td style="text-align:right">${rp(s.total_parts || 0)}</td></tr><tr><td>Baterai</td><td style="text-align:right">${rp(s.total_baterai || 0)}</td></tr><tr><td class="b">TOTAL</td><td class="b" style="text-align:right">${rp(s.biaya_pelanggan)}</td></tr>${(s.dp||0) > 0 ? `<tr><td>DP (sudah dibayar)</td><td style="text-align:right">${rp(s.dp)}</td></tr><tr><td class="b">SISA</td><td class="b" style="text-align:right">${rp(s.sisa||0)}</td></tr>` : ''}</table><hr>
