@@ -8225,3 +8225,334 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     };
   }
 })();
+
+// === TOMBOL SCAN BARCODE DI PHYSICAL STOCK COUNT (KAMERA + AUTO +1 + 3 BAHASA) ===
+(function () {
+  if (window._scanBarcodeHitungStokLoaded) return;
+  window._scanBarcodeHitungStokLoaded = true;
+
+  let streamAktif = null;
+  let rafId = null;
+  let html5Scanner = null;
+  let lastCode = '';
+  let lastScanAt = 0;
+
+  function trScan(key, a = '', b = '') {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    const isEn = lang.startsWith('en');
+    const isZh = lang.startsWith('zh');
+    const dict = {
+      btnScan: isZh ? '📷 扫码' : '📷 Scan',
+      title: isZh ? '📷 扫码盘点库存' : (isEn ? '📷 Scan Barcode Stock Count' : '📷 Scan Barcode Stock Count'),
+      done: isZh ? '完成' : (isEn ? 'Done' : 'Selesai'),
+      hintInit: isZh
+        ? '请将摄像头对准手表条码（每次扫码自动 +1）'
+        : (isEn ? 'Point camera at watch barcode (auto +1 per scan)' : 'Arahkan kamera ke barcode jam (otomatis +1 per scan)'),
+      opening: isZh
+        ? '正在打开后置摄像头...'
+        : (isEn ? 'Opening rear camera...' : 'Membuka kamera belakang...'),
+      ready: isZh
+        ? '请将摄像头对准手表条码（自动 +1）'
+        : (isEn ? 'Point camera at watch barcode (auto +1)' : 'Arahkan kamera ke barcode jam (otomatis +1)'),
+      notFound: isZh
+        ? `❌ 未找到条码 "${a}"`
+        : (isEn ? `❌ Barcode "${a}" not found` : `❌ Barcode "${a}" tidak ditemukan`),
+      hiddenFilter: isZh
+        ? `⚠️ ${a} 未在当前筛选中显示`
+        : (isEn ? `⚠️ ${a} is hidden by active filter` : `⚠️ ${a} tidak tampil di filter aktif`),
+      added: isZh
+        ? `✅ ${a} (+1 → 总计: ${b})`
+        : (isEn ? `✅ ${a} (+1 → Total: ${b})` : `✅ ${a} (+1 → Total: ${b})`),
+      camErr: isZh
+        ? `无法打开摄像头：${a}`
+        : (isEn ? `Failed to open camera: ${a}` : `Gagal membuka kamera: ${a}`),
+      camDenied: isZh ? '摄像头权限被拒绝' : (isEn ? 'Camera permission denied' : 'Izin kamera ditolak')
+    };
+    return dict[key] || '';
+  }
+
+  function bunyiBeep(sukses = true) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = sukses ? 'sine' : 'sawtooth';
+      osc.frequency.value = sukses ? 1100 : 320;
+      gain.gain.value = 0.12;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, sukses ? 110 : 220);
+    } catch (_) {}
+  }
+
+  function cariBarangByBarcode(kode) {
+    const k = String(kode || '').trim().toLowerCase();
+    if (!k || typeof db === 'undefined') return null;
+
+    const p = (db.produk || []).find(x =>
+      String(x.barcode || '').trim().toLowerCase() === k ||
+      String(x.id || '').trim().toLowerCase() === k
+    );
+    if (p) return { tipe: 'produk', id: p.id, nama: p.nama };
+
+    const sp = (db.sparePart || []).find(x =>
+      String(x.barcode || '').trim().toLowerCase() === k ||
+      String(x.id || '').trim().toLowerCase() === k
+    );
+    if (sp) return { tipe: 'sparepart', id: sp.id, nama: sp.nama };
+
+    const bt = (db.stokBaterai || []).find(x =>
+      String(x.barcode || '').trim().toLowerCase() === k ||
+      String(x.id || '').trim().toLowerCase() === k ||
+      String(x.tipe || '').trim().toLowerCase() === k
+    );
+    if (bt) return { tipe: 'stok_baterai', id: bt.id, nama: bt.tipe };
+
+    return null;
+  }
+
+  function cariInputHitung(tipe, id) {
+    const ov = document.getElementById('overlayHitungStok');
+    if (!ov) return null;
+    return Array.from(ov.querySelectorAll('input[data-id]')).find(
+      el => el.dataset.id === id && (!el.dataset.tipe || el.dataset.tipe === tipe)
+    ) || null;
+  }
+
+  function prosesHasilBarcode(kode) {
+    const now = Date.now();
+    const clean = String(kode || '').trim();
+    if (!clean) return;
+    if (clean === lastCode && now - lastScanAt < 1500) return;
+    lastCode = clean;
+    lastScanAt = now;
+
+    const statusEl = document.getElementById('scanHitungStatus');
+    const barang = cariBarangByBarcode(clean);
+
+    if (!barang) {
+      bunyiBeep(false);
+      if (statusEl) {
+        statusEl.style.background = '#fee2e2';
+        statusEl.style.color = '#991b1b';
+        statusEl.textContent = trScan('notFound', clean);
+      }
+      return;
+    }
+
+    const terapkanTambah = () => {
+      const inp = cariInputHitung(barang.tipe, barang.id);
+      if (!inp) {
+        bunyiBeep(false);
+        if (statusEl) {
+          statusEl.style.background = '#fef3c7';
+          statusEl.style.color = '#92400e';
+          statusEl.textContent = trScan('hiddenFilter', barang.nama);
+        }
+        return;
+      }
+
+      const lama = parseInt(inp.value, 10);
+      const baru = (isNaN(lama) ? 0 : lama) + 1;
+      inp.value = String(baru);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const row = inp.closest('div');
+      if (row) {
+        const bgAsli = row.style.background;
+        row.style.background = '#dcfce7';
+        setTimeout(() => { row.style.background = bgAsli; }, 1200);
+      }
+
+      bunyiBeep(true);
+      if (statusEl) {
+        statusEl.style.background = '#dcfce7';
+        statusEl.style.color = '#166534';
+        statusEl.textContent = trScan('added', barang.nama, baru);
+      }
+    };
+
+    if (!cariInputHitung(barang.tipe, barang.id)) {
+      const cari = document.getElementById('cariHitungStok');
+      if (cari && cari.value) {
+        cari.value = '';
+        cari.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const btnAll = Array.from(document.querySelectorAll('#overlayHitungStok button'))
+        .find(b => /^(all|semua|全部)$/i.test((b.textContent || '').trim()));
+      if (btnAll) btnAll.click();
+      setTimeout(terapkanTambah, 80);
+    } else {
+      terapkanTambah();
+    }
+  }
+
+  async function hentikanKamera() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (streamAktif) {
+      streamAktif.getTracks().forEach(t => t.stop());
+      streamAktif = null;
+    }
+    if (html5Scanner) {
+      try { await html5Scanner.stop(); } catch (_) {}
+      try { html5Scanner.clear(); } catch (_) {}
+      html5Scanner = null;
+    }
+  }
+
+  async function tutupModalScan() {
+    await hentikanKamera();
+    const m = document.getElementById('modalScanHitungStok');
+    if (m) m.style.display = 'none';
+  }
+
+  function muatHtml5Qrcode() {
+    return new Promise((resolve, reject) => {
+      if (window.Html5Qrcode) return resolve(window.Html5Qrcode);
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+      s.onload = () => resolve(window.Html5Qrcode);
+      s.onerror = () => reject(new Error('Failed to load scanner'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function bukaModalScanHitungStok() {
+    let modal = document.getElementById('modalScanHitungStok');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modalScanHitungStok';
+      modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.82);align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
+      modal.innerHTML = `
+        <div style="background:#fff;width:100%;max-width:440px;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0;">
+            <strong id="titleScanHitung" style="font-size:15px;color:#0f172a;"></strong>
+            <button type="button" id="btnTutupScanHitung" style="border:none;background:#f1f5f9;color:#334155;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;"></button>
+          </div>
+          <div style="position:relative;background:#000;min-height:240px;display:flex;align-items:center;justify-content:center;">
+            <video id="videoScanHitung" playsinline muted style="width:100%;max-height:52vh;object-fit:cover;display:none;"></video>
+            <div id="fallbackScanHitung" style="width:100%;display:none;"></div>
+            <div style="position:absolute;inset:22% 12%;border:2px solid rgba(34,197,94,0.85);border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,0.28);"></div>
+          </div>
+          <div id="scanHitungStatus" style="padding:10px 14px;font-size:13px;font-weight:600;background:#f8fafc;color:#334155;text-align:center;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      document.getElementById('btnTutupScanHitung').onclick = tutupModalScan;
+    }
+
+    lastCode = '';
+    lastScanAt = 0;
+    const titleEl = document.getElementById('titleScanHitung');
+    const closeBtn = document.getElementById('btnTutupScanHitung');
+    const statusEl = document.getElementById('scanHitungStatus');
+    const videoEl = document.getElementById('videoScanHitung');
+    const fbEl = document.getElementById('fallbackScanHitung');
+
+    if (titleEl) titleEl.textContent = trScan('title');
+    if (closeBtn) closeBtn.textContent = trScan('done');
+    statusEl.style.background = '#f8fafc';
+    statusEl.style.color = '#334155';
+    statusEl.textContent = trScan('opening');
+    modal.style.display = 'flex';
+
+    try {
+      if ('BarcodeDetector' in window) {
+        videoEl.style.display = 'block';
+        fbEl.style.display = 'none';
+        streamAktif = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        videoEl.srcObject = streamAktif;
+        await videoEl.play();
+
+        const detector = new window.BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a', 'upc_e']
+        });
+        statusEl.textContent = trScan('ready');
+
+        const loopScan = async () => {
+          if (!streamAktif) return;
+          try {
+            if (videoEl.readyState >= 2) {
+              const codes = await detector.detect(videoEl);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                prosesHasilBarcode(codes[0].rawValue);
+              }
+            }
+          } catch (_) {}
+          rafId = requestAnimationFrame(loopScan);
+        };
+        rafId = requestAnimationFrame(loopScan);
+      } else {
+        videoEl.style.display = 'none';
+        fbEl.style.display = 'block';
+        const Html5Qrcode = await muatHtml5Qrcode();
+        html5Scanner = new Html5Qrcode('fallbackScanHitung');
+        await html5Scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 250, height: 140 } },
+          (decodedText) => prosesHasilBarcode(decodedText),
+          () => {}
+        );
+        statusEl.textContent = trScan('ready');
+      }
+    } catch (err) {
+      statusEl.style.background = '#fee2e2';
+      statusEl.style.color = '#991b1b';
+      statusEl.textContent = trScan('camErr', err.message || trScan('camDenied'));
+    }
+  }
+
+  function pasangTombolScanHitungStok() {
+    const cari = document.getElementById('cariHitungStok');
+    if (!cari) return;
+
+    let btn = document.getElementById('btnScanBarcodeHitung');
+    if (!btn) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;';
+      cari.parentNode.insertBefore(wrap, cari);
+      cari.style.flex = '1';
+      cari.style.marginBottom = '0';
+      wrap.appendChild(cari);
+
+      btn = document.createElement('button');
+      btn.id = 'btnScanBarcodeHitung';
+      btn.type = 'button';
+      btn.style.cssText = 'flex-shrink:0;padding:10px 14px;border:none;border-radius:8px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;';
+      btn.onclick = bukaModalScanHitungStok;
+      wrap.appendChild(btn);
+
+      cari.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && cari.value.trim()) {
+          const barang = cariBarangByBarcode(cari.value.trim());
+          if (barang) {
+            e.preventDefault();
+            prosesHasilBarcode(cari.value.trim());
+            cari.value = '';
+            cari.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+    }
+
+    const labelBtn = trScan('btnScan');
+    if (btn.textContent !== labelBtn) btn.textContent = labelBtn;
+  }
+
+  const obs = new MutationObserver(() => pasangTombolScanHitungStok());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+    pasangTombolScanHitungStok();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      obs.observe(document.body, { childList: true, subtree: true });
+      pasangTombolScanHitungStok();
+    });
+  }
+})();
