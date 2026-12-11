@@ -1588,7 +1588,7 @@ function cetakNotaGabunganServisByData(listData, groupId, dpGroup = 0) {
   <div class="c b">NOTA SERVIS GABUNGAN</div><hr>
   <div>Pelanggan: ${esc(customer)}</div>
   <div>No HP: ${esc(telp)}</div>
-  <div>Tgl: ${new Date().toLocaleString('id-ID')}</div><hr>
+  <div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div><hr>
   <div class="b">Daftar Barang (${listData.length} item):</div>
   ${itemsHTML}<hr>
   <table style="width:100%">
@@ -2983,7 +2983,7 @@ function cetakNotaGabunganServis(groupId) {
 
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
   ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c b">NOTA SERVIS GABUNGAN</div><hr>
-  <div>Pelanggan: ${esc(list[0].customer)}</div><div>No HP: ${esc(list[0].telp)}</div><div>Tgl: ${new Date().toLocaleString('id-ID')}</div><hr>
+  <div>Pelanggan: ${esc(list[0].customer)}</div><div>No HP: ${esc(list[0].telp)}</div><div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div><hr>
   <div class="b">Daftar Barang (${list.length} item):</div>${itemsHTML}<hr>
   <table><tr><td class="b">TOTAL BIAYA</td><td class="b" style="text-align:right">Rp ${totalBiaya.toLocaleString('id-ID')}</td></tr>
   <tr><td class="b">SISA TAGIHAN</td><td class="b" style="text-align:right">Rp ${totalSisa.toLocaleString('id-ID')}</td></tr></table><hr>
@@ -4556,7 +4556,7 @@ function cetakSemuaStok() {
     th,td{border:1px solid #333;padding:6px} th{background:#eee}
   </style></head><body>
     <h2>${esc(toko.nama)} — DAFTAR SEMUA STOK & HARGA</h2>
-    <div>Dicetak: ${new Date().toLocaleString('id-ID')} | Total Nilai Modal: <b>${rp(totalModal)}</b> | Total Nilai Jual: <b>${rp(totalJual)}</b></div>
+    <div>Dicetak: ${new Date().toLocaleString(getDateLocale())} | Total Nilai Modal: <b>${rp(totalModal)}</b> | Total Nilai Jual: <b>${rp(totalJual)}</b></div>
     <table><thead><tr><th>No</th><th>Tipe</th><th>Nama Barang</th><th>Stok</th><th>Harga Beli</th><th>Harga Jual</th></tr></thead><tbody>${rows}</tbody></table>
   </body></html>`);
 }
@@ -4647,7 +4647,7 @@ function cetakKartuAudit() {
   </style></head><body>
     <div class="hdr">
       <h2 style="margin:0">KARTU AUDIT STOK — ${esc(toko.nama)}</h2>
-      <div>Periode: <b>${labelPeriode}</b> | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
+      <div>Periode: <b>${labelPeriode}</b> | Dicetak: ${new Date().toLocaleString(getDateLocale())}</div>
     </div>
     <div class="box">
       <div>Total Item Diaudit<br><b>${list.length} item</b></div>
@@ -4851,7 +4851,7 @@ function cetakStrukBateraiEceran(tipe, qty, harga, total, metode) {
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
   ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div>
   <div class="c">${esc(toko.alamat)}</div><div class="c b">STRUK BATERAI ECERAN</div><hr>
-  <div>Tgl: ${new Date().toLocaleString('id-ID')}</div>
+  <div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div>
   <div>Kasir: ${esc(sessionStorage.getItem('ta_user') || 'Admin')}</div><hr>
   <table>
     <tr><td>Baterai ${esc(tipe)}<br>${qty} x ${harga.toLocaleString('id-ID')}</td><td style="text-align:right">${total.toLocaleString('id-ID')}</td></tr>
@@ -5090,7 +5090,7 @@ async function simpanShiftClosing(cetak = false, kirimWA = false) {
       cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
         ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div>
         <div class="c b">LAPORAN TUTUP KASIR</div><hr>
-        <div>Tgl: ${new Date().toLocaleString('id-ID')}</div>
+        <div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div>
         <div>Kasir: ${esc(user)}</div><hr>
         <table>
           <tr><td>Tunai Masuk</td><td style="text-align:right">${rp(d.tunaiMasuk)}</td></tr>
@@ -5124,7 +5124,7 @@ async function simpanShiftClosing(cetak = false, kirimWA = false) {
         const totalOmzet = omzetJual + omzetSrv + omzetBat;
         const teks = `*LAPORAN TUTUP TOKO & PENJUALAN HARIAN*
 ${toko.nama}
-Tgl: ${new Date().toLocaleString('id-ID')}
+Tgl: ${new Date().toLocaleString(getDateLocale())}
 Kasir: *${user}*
 =========================
 *OMZET HARI INI*
@@ -5317,7 +5317,7 @@ async function btPrintText(text) {
 
 async function btTestPrint() {
   const toko = getToko();
-  const teks = `${toko.nama}\n${toko.alamat}\n================================\nTES CETAK PRINTER BLUETOOTH\nTgl: ${new Date().toLocaleString('id-ID')}\nStatus: BERHASIL TERHUBUNG!\n================================`;
+  const teks = `${toko.nama}\n${toko.alamat}\n================================\nTES CETAK PRINTER BLUETOOTH\nTgl: ${new Date().toLocaleString(getDateLocale())}\nStatus: BERHASIL TERHUBUNG!\n================================`;
   if (localStorage.getItem('ta_rawbt_aktif') === '1' && !btCharacteristic) {
     cetakViaRawBT(`<div>${teks.replace(/\n/g, '<br>')}</div>`);
     return;
@@ -5373,7 +5373,7 @@ async function simpanWaApiConfig() {
 async function tesWaApi() {
   const toko = getToko();
   if (!toko.telp) return flash('Isi No WA Toko di Identitas Toko dulu', 'err');
-  await openWA(toko.telp, `Tes koneksi WA API dari *${toko.nama}* berhasil! (${new Date().toLocaleString('id-ID')})`);
+  await openWA(toko.telp, `Tes koneksi WA API dari *${toko.nama}* berhasil! (${new Date().toLocaleString(getDateLocale())})`);
 }
 
 // 4. FORECASTING STOK (PREDIKSI STOK HABIS 30 HARI TERAKHIR)
@@ -6037,7 +6037,7 @@ async function tesTgBot() {
     const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: `✈️ Tes koneksi Telegram Bot dari ${toko.nama} BERHASIL! (${new Date().toLocaleString('id-ID')})` })
+      body: JSON.stringify({ chat_id: chatId, text: `✈️ Tes koneksi Telegram Bot dari ${toko.nama} BERHASIL! (${new Date().toLocaleString(getDateLocale())})` })
     });
     if (res.ok) flash('✅ Pesan tes berhasil terkirim ke Telegram!');
     else flash('Gagal kirim Telegram. Cek Bot Token & Chat ID.', 'err');
