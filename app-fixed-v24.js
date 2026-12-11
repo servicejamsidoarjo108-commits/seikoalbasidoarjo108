@@ -4279,9 +4279,17 @@ async function bayarBebanTetap(id) {
   if (!isAdmin()) return flash('Akses ditolak.', 'err');
   const b = (db.bebanTetap || []).find(x => x.id === id); if (!b) return;
   const res = await pilihPembayaranModal({
-    judul: `Bayar ${b.nama} (${periodeSekarang()})`,
-    defaultNominal: b.nominal,
-    labelNominal: 'Nominal Dibayar (Rp) — ubah bila tagihan berbeda'
+    judul: t3(
+  `Bayar ${b.nama} (${periodeSekarang()})`,
+  `Pay ${b.nama} (${periodeSekarang()})`,
+  `支付 ${b.nama} (${periodeSekarang()})`
+),
+defaultNominal: b.nominal,
+labelNominal: t3(
+  'Nominal Dibayar (Rp) — ubah bila tagihan berbeda',
+  'Amount Paid (Rp) — edit if bill differs',
+  '支付金额 (Rp) — 如账单有变动请修改'
+)
   });
   if (!res) return;
   try {
