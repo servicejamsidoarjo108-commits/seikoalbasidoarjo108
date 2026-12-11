@@ -8086,8 +8086,25 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   document.addEventListener('DOMContentLoaded', () => syncTombolMainMenu('home'));
 })();
 
-// Pindahkan tombol Catalog Promo & WA Promo Blast (khusus Owner) ke atas menu Pelanggan
+// === 1. ANTI-KEDIP & PINDAHKAN TOMBOL PROMO KE ATAS MENU PELANGGAN (OWNER) ===
 (function () {
+  if (window._promoBarAntiFlashLoaded) return;
+  window._promoBarAntiFlashLoaded = true;
+
+  // Sembunyikan paksa selama tombol masih menempel langsung di <body> (anti-flash saat reload)
+  if (!document.getElementById('antiFlashPromoBtnStyle')) {
+    const st = document.createElement('style');
+    st.id = 'antiFlashPromoBtnStyle';
+    st.textContent = `
+      body > #btnMenuKelolaPromo,
+      body > #btnMenuBlastWaPromo {
+        display: none !important;
+        visibility: hidden !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
   function pindahkanTombolPromoKePelanggan() {
     const secPelanggan = document.getElementById('pelanggan');
     if (!secPelanggan) return;
@@ -8120,11 +8137,91 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       { el: btnBlast, bg: '#15803d' }
     ].forEach(({ el, bg }) => {
       if (!el) return;
-      el.style.cssText = `position:static;right:auto;bottom:auto;z-index:auto;padding:8px 14px;border-radius:8px;border:none;background:${bg};color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.12);`;
+      el.style.cssText = `display:inline-flex;align-items:center;gap:6px;position:static;right:auto;bottom:auto;z-index:auto;padding:8px 14px;border-radius:8px;border:none;background:${bg};color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.12);`;
       if (el.parentElement !== bar) bar.appendChild(el);
     });
   }
 
-  setInterval(pindahkanTombolPromoKePelanggan, 1000);
+  // Pantau langsung perubahan di <body> agar pemindahan terjadi seketika (tanpa tunggu interval)
+  const obs = new MutationObserver(() => pindahkanTombolPromoKePelanggan());
+  if (document.body) {
+    obs.observe(document.body, { childList: true });
+    pindahkanTombolPromoKePelanggan();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      obs.observe(document.body, { childList: true });
+      pindahkanTombolPromoKePelanggan();
+    });
+  }
 })();
 
+// === 2. SINKRONKAN TOTAL COST VALUE (COGS) DI ALL STOCK DENGAN FIFO (NERACA) ===
+(function () {
+  if (window._allStockFifoSyncLoaded) return;
+  window._allStockFifoSyncLoaded = true;
+
+  function cariElemenNilaiKartu(sec, polaLabel) {
+    const semua = sec.querySelectorAll('div, span, small, p, h4');
+    for (const el of semua) {
+      if (el.children.length > 0) continue;
+      const teks = (el.textContent || '').trim();
+      if (polaLabel.test(teks)) {
+        const next = el.nextElementSibling;
+        if (next) return next;
+      }
+    }
+    return null;
+  }
+
+  function hitungNilaiJualMaster() {
+    if (typeof db === 'undefined') return 0;
+    const sum = (arr) => (arr || []).reduce((s, x) => s + (Math.max(0, Number(x.stok || 0)) * Number(x.harga_jual || 0)), 0);
+    return sum(db.produk) + sum(db.sparePart) + sum(db.stokBaterai);
+  }
+
+  async function syncAllStockFifo() {
+    if (typeof isPemilik !== 'function' || !isPemilik() || typeof supabaseClient === 'undefined') return;
+    const sec = document.getElementById('semua_stok');
+    if (!sec) return;
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('stok_batch')
+        .select('qty_sisa, harga_beli')
+        .gt('qty_sisa', 0);
+
+      if (error || !Array.isArray(data)) return;
+
+      const totalFifo = data.reduce((s, b) => s + (Number(b.qty_sisa || 0) * Number(b.harga_beli || 0)), 0);
+      const totalJual = hitungNilaiJualMaster();
+      const potensiLaba = totalJual - totalFifo;
+
+      const elModal = cariElemenNilaiKartu(sec, /total\s*(nilai\s*modal|cost\s*value)|总成本/i);
+      const elLaba = cariElemenNilaiKartu(sec, /potensi\s*laba|potential\s*profit|潜在利润/i);
+
+      if (elModal && typeof rp === 'function') elModal.textContent = rp(totalFifo);
+      if (elLaba && typeof rp === 'function') elLaba.textContent = rp(potensiLaba);
+    } catch (e) {
+      console.warn('All Stock FIFO sync fallback:', e.message);
+    }
+  }
+
+  // Hook renderSemuaStok & bukaMenu agar otomatis terpanggil setiap halaman dibuka/diperbarui
+  if (typeof window.renderSemuaStok === 'function') {
+    const _origRender = window.renderSemuaStok;
+    window.renderSemuaStok = function () {
+      const res = _origRender.apply(this, arguments);
+      syncAllStockFifo();
+      return res;
+    };
+  }
+
+  if (typeof window.bukaMenu === 'function') {
+    const _origBuka = window.bukaMenu;
+    window.bukaMenu = function (menu) {
+      const res = _origBuka.apply(this, arguments);
+      if (menu === 'semua_stok') setTimeout(syncAllStockFifo, 80);
+      return res;
+    };
+  }
+})();
