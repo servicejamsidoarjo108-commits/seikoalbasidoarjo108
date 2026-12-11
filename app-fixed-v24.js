@@ -452,7 +452,7 @@ async function muatProfilDanToko(userId) {
   if (toko.aktif === false) throw new Error('Akses toko sedang dinonaktifkan. Hubungi pengelola.');
 
   if (toko.masa_aktif_sampai && new Date(toko.masa_aktif_sampai) < new Date()) {
-    const tglExp = new Date(toko.masa_aktif_sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const tglExp = new Date(toko.masa_aktif_sampai).toLocaleDateString(getDateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
     throw new Error('Masa langganan toko (' + toko.nama_toko + ') berakhir pada ' + tglExp + '. Silakan perpanjang langganan.');
   }
 
@@ -2042,7 +2042,7 @@ function cekKlaimBaterai(nama) {
   let pesan, warna, warnaTeks;
   if (sudahPernahKlaim) {
     statusKlaimAktif = { multiplier: 1, tipe: 'Normal' };
-    pesan = `❌ SUDAH PERNAH KLAIM (${terakhir.jenis_klaim || 'Gratis'} pada ${new Date(terakhir.tgl_ganti).toLocaleDateString('id-ID')}). Klaim baterai hanya 1x & harga khusus tidak berlaku. Biaya: Full`;
+    pesan = `❌ SUDAH PERNAH KLAIM (${terakhir.jenis_klaim || 'Gratis'} pada ${new Date(terakhir.tgl_ganti).toLocaleDateString(getDateLocale())}). Klaim baterai hanya 1x & harga khusus tidak berlaku. Biaya: Full`;
     warna = '#fee2e2'; warnaTeks = '#7f1d1d';
   } else if (selisih <= getRules().batPenuh) {
     statusKlaimAktif = { multiplier: 0, tipe: 'Garansi (Gratis)' };
@@ -2712,19 +2712,19 @@ async function generateDigitalWarranty(id, tipe) {
   if (typeof html2canvas === 'undefined') return flash('Library html2canvas belum dimuat', 'err');
   const toko = getToko();
   let expiryDate, title, customer, productName, serviceId, startDate;
-  const fmt = d => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmt = d => new Date(d).toLocaleDateString(getDateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
   if (tipe === 'servis') {
     const data = db.servis.find(x => x.id === id);
     if (!data || !data.tgl_garansi_servis_sampai) return flash('Garansi servis tidak valid', 'err');
     expiryDate = fmt(data.tgl_garansi_servis_sampai);
-    startDate = new Date(data.tgl_selesai || data.waktu).toLocaleDateString('id-ID');
+    startDate = new Date(data.tgl_selesai || data.waktu).toLocaleDateString(getDateLocale());
     title = data.is_klaim ? 'KLAIM GARANSI SERVIS' : 'GARANSI SERVIS';
     customer = data.customer; productName = data.produk; serviceId = data.id;
   } else {
     const data = db.baterai.find(x => x.id === id);
     if (!data) return flash('Data baterai tidak valid', 'err');
     expiryDate = fmt(data.tgl_expired);
-    startDate = new Date(data.tgl_ganti).toLocaleDateString('id-ID');
+    startDate = new Date(data.tgl_ganti).toLocaleDateString(getDateLocale());
     title = 'GARANSI BATERAI'; customer = data.customer; productName = data.produk; serviceId = data.id;
   }
   const cardHTML = `<div class="warranty-card" id="warrantyCardRender"><div class="wc-header"><div><h3 class="wc-title">${esc(title)}</h3><div style="font-size:16px;font-weight:700;margin-top:4px;color:#fff;">${esc(toko.nama)}</div></div><div class="wc-id">${esc(serviceId)}</div></div><div class="wc-body"><div class="wc-row"><span class="wc-label">Pelanggan</span><span class="wc-value">${esc(customer)}</span></div><div class="wc-row"><span class="wc-label">Produk / Jam</span><span class="wc-value">${esc(productName)}</span></div><div class="wc-row"><span class="wc-label">Tanggal Mulai</span><span class="wc-value">${esc(startDate)}</span></div><div class="wc-expiry"><div class="wc-expiry-label">Berlaku Sampai</div><div class="wc-expiry-date">${esc(expiryDate)}</div></div></div><div class="wc-footer"><div>${esc(toko.alamat)}</div><div>WA: ${esc(toko.telp)}</div></div></div>`;
@@ -2999,10 +2999,10 @@ function cetakStrukGabunganBaterai(listData, nama, telp, totalBiaya) {
         <td style="font-size:10px;text-align:right;">${(b.biaya || 0).toLocaleString('id-ID')}</td></tr>`).join('');
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
   ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c b">STRUK BATERAI</div><hr>
-  <div>Pelanggan: ${esc(nama)}</div><div>Tgl: ${new Date().toLocaleDateString('id-ID')}</div><hr>
+  <div>Pelanggan: ${esc(nama)}</div><div>Tgl: ${new Date().toLocaleDateString(getDateLocale())}</div><hr>
   <table><tr><th style="text-align:left;font-size:10px">Jam</th><th style="font-size:10px">Baterai</th><th style="text-align:right;font-size:10px">Harga</th></tr>${itemsHTML}</table><hr>
   <table><tr><td class="b">TOTAL (${listData.length} item)</td><td class="b" style="text-align:right">Rp ${totalBiaya.toLocaleString('id-ID')}</td></tr></table><hr>
-  <div class="c" style="font-size:9px;">Garansi baterai s/d ${new Date(listData[0].tgl_expired).toLocaleDateString('id-ID')}<br><br>${esc(toko.footer)}</div></body></html>`);
+  <div class="c" style="font-size:9px;">Garansi baterai s/d ${new Date(listData[0].tgl_expired).toLocaleDateString(getDateLocale())}<br><br>${esc(toko.footer)}</div></body></html>`);
 }
 
 function cetakKartuBaterai(id) {
@@ -3011,7 +3011,7 @@ function cetakKartuBaterai(id) {
   const toko = getToko();
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}body{text-align:center}</style></head><body>
   ${headerLogo(toko)}<div class="b" style="font-size:12px">KARTU GARANSI BATERAI</div><div class="b">${esc(toko.nama)}</div><hr>
-  <div style="text-align:left">No: ${esc(b.id)}<br>Pelanggan: ${esc(b.customer)}<br>Jam: ${esc(b.produk)}<br>Baterai: ${esc(b.tipe)}<br>Tgl Ganti: ${new Date(b.tgl_ganti).toLocaleDateString('id-ID')}<br><span class="b">Garansi s/d: ${new Date(b.tgl_expired).toLocaleDateString('id-ID')}</span></div><hr>
+  <div style="text-align:left">No: ${esc(b.id)}<br>Pelanggan: ${esc(b.customer)}<br>Jam: ${esc(b.produk)}<br>Baterai: ${esc(b.tipe)}<br>Tgl Ganti: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())}<br><span class="b">Garansi s/d: ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}</span></div><hr>
   <div class="b">Simpan kartu ini</div></body></html>`);
 }
 
@@ -3021,7 +3021,7 @@ function cetakKartuGaransiServis(id) {
   const toko = getToko();
   cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}body{text-align:center}</style></head><body>
   ${headerLogo(toko)}<div class="b" style="font-size:12px">KARTU GARANSI SERVIS</div><div class="b">${esc(toko.nama)}</div><hr>
-  <div style="text-align:left">No: ${esc(s.id)}<br>Pelanggan: ${esc(s.customer)}<br>Jam: ${esc(s.produk)}<br>Selesai: ${new Date(s.tgl_selesai || s.waktu).toLocaleDateString('id-ID')}<br><span class="b">Garansi s/d: ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString('id-ID')}</span></div><hr>
+  <div style="text-align:left">No: ${esc(s.id)}<br>Pelanggan: ${esc(s.customer)}<br>Jam: ${esc(s.produk)}<br>Selesai: ${new Date(s.tgl_selesai || s.waktu).toLocaleDateString(getDateLocale())}<br><span class="b">Garansi s/d: ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(getDateLocale())}</span></div><hr>
   <div class="b">Simpan kartu ini</div></body></html>`);
 }
 
@@ -3456,7 +3456,7 @@ function render() {
       <p><b style="color:#0f1f3d;">${esc(s.produk)}</b>${s.keluhan ? ' · ' + _t.keluhan + ': ' + esc(s.keluhan) : ''}</p>
       ${s.kondisi_fisik && s.kondisi_fisik !== '-' ? `<p style="color:#dc2626; font-size:11px; margin-top:2px;"><b>⚠️ ${_t.kondisi}:</b> ${esc(s.kondisi_fisik)}</p>` : ''}
       <p>${_t.total}: ${rp(s.biaya_pelanggan)} ${s.paid ? `<span class="badge ok">${_t.lunas}</span>` : `<span class="badge warn">${_t.sisa} ${rp(s.sisa)}</span>`}</p>
-      ${s.tgl_garansi_servis_sampai ? `<p style="font-size:11px;color:#64748b">${_t.garansi} ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString('id-ID')} 23:59</p>` : ''}
+      ${s.tgl_garansi_servis_sampai ? `<p style="font-size:11px;color:#64748b">${_t.garansi} ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(getDateLocale())} 23:59</p>` : ''}
       ${s.tgl_diambil ? `<p style="font-size:11px;color:#15803d;font-weight:700;">✅ ${_t.diambil}: ${new Date(s.tgl_diambil).toLocaleString('id-ID')} (${esc(s.diambil_oleh || s.customer)})</p>` : ''}
       ${Array.isArray(s.foto_kondisi) && s.foto_kondisi.length ? `<div style="display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap;">${s.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;" alt="Foto kondisi">`).join('')}</div>` : ''}
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
@@ -3485,7 +3485,7 @@ function render() {
     const id = esc(b.id);
     return `<div class="bat-item ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(b.customer)}</strong><span class="badge ${cls}">${label}${sisa >= 0 ? ' (' + sisa + ' hr)' : ''}</span></div>
-      <div style="font-size:12px;color:#475569;margin-top:2px">Barang: ${esc(b.produk)} - Baterai: ${esc(b.tipe)}<br>Tgl: ${new Date(b.tgl_ganti).toLocaleDateString('id-ID')} s/d ${new Date(b.tgl_expired).toLocaleDateString('id-ID')}<br>Biaya: ${rp(b.biaya)} ${b.telp ? '- Telp: ' + esc(b.telp) : ''}</div>
+      <div style="font-size:12px;color:#475569;margin-top:2px">Barang: ${esc(b.produk)} - Baterai: ${esc(b.tipe)}<br>Tgl: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())} s/d ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}<br>Biaya: ${rp(b.biaya)} ${b.telp ? '- Telp: ' + esc(b.telp) : ''}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         ${b.telp ? `<button class="btn-sm warn" onclick="waReminderBaterai('${id}')">WA</button>` : ''}
         <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">Kartu</button>
@@ -3569,7 +3569,7 @@ function render() {
   if (qKas) kasList = kasList.filter(k => (k.keterangan || '').toLowerCase().includes(qKas) || (k.metode || '').toLowerCase().includes(qKas) || (k.sumber || '').toLowerCase().includes(qKas));
   setHTML('listKas', kasList.slice(0, 50).map(k => `<div style="font-size:13px;border-bottom:1px solid #e2e8f0;padding:8px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
     <div style="min-width:0;flex:1;word-break:break-word;">
-      <div style="font-size:11px;color:#64748b;">${new Date(k.waktu).toLocaleDateString('id-ID')} · ${esc(labelMetode(k.metode || 'tunai'))}</div>
+      <div style="font-size:11px;color:#64748b;">${new Date(k.waktu).toLocaleDateString(getDateLocale())} · ${esc(labelMetode(k.metode || 'tunai'))}</div>
       <div style="color:#0f172a;font-weight:600;">${esc(k.keterangan)}</div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
@@ -3624,12 +3624,12 @@ function render() {
     ? `<div style="margin-bottom:10px;font-weight:800;font-size:15px;">Total Hutang Usaha: <span style="color:#dc2626">${rp(totalHutang)}</span> (${hutang.length} faktur)</div>` +
       hutang.map(p => {
         const telat = p.jatuh_tempo && p.jatuh_tempo < hariIniStr;
-        const tempo = p.jatuh_tempo ? `<div style="font-size:12px;font-weight:700;color:${telat ? '#dc2626' : '#64748b'};">${telat ? '⚠️ TERLAMBAT — ' : 'Jatuh tempo: '}${new Date(p.jatuh_tempo + 'T00:00:00').toLocaleDateString('id-ID')}</div>` : '';
+        const tempo = p.jatuh_tempo ? `<div style="font-size:12px;font-weight:700;color:${telat ? '#dc2626' : '#64748b'};">${telat ? '⚠️ TERLAMBAT — ' : 'Jatuh tempo: '}${new Date(p.jatuh_tempo + 'T00:00:00').toLocaleDateString(getDateLocale())}</div>` : '';
         return `<div class="item-card ${telat ? 'low-stock' : ''}">
           <div class="ic-head" style="margin-bottom:6px;">
             <div>
               <div class="ic-title">${esc(p.supplier_nama)}</div>
-              <div style="font-size:12px;color:#475569;">Faktur: ${esc(p.no_faktur || p.id)} · ${new Date(p.waktu).toLocaleDateString('id-ID')}</div>
+              <div style="font-size:12px;color:#475569;">Faktur: ${esc(p.no_faktur || p.id)} · ${new Date(p.waktu).toLocaleDateString(getDateLocale())}</div>
               ${tempo}
             </div>
             <div style="font-size:16px;font-weight:900;color:#b91c1c;white-space:nowrap;">${rp(p.total)}</div>
@@ -3717,7 +3717,7 @@ function render() {
   if (elAudit) {
     elAudit.innerHTML = (db.auditBarang || []).slice(0, 15).map(a => `
       <div style="font-size:12px; border-bottom:1px solid #eee; padding:8px 0;">
-        <div style="display:flex; justify-content:space-between;"><b>${new Date(a.waktu).toLocaleDateString('id-ID')}</b>
+        <div style="display:flex; justify-content:space-between;"><b>${new Date(a.waktu).toLocaleDateString(getDateLocale())}</b>
         <span class="badge ${a.user_name === 'admin' || a.user_name === 'pemilik' ? 'danger' : 'proses'}">${esc((a.user_name || 'user').toUpperCase())}</span></div>
         ${esc(a.tipe ? a.tipe.toUpperCase() : 'ITEM')} - ${esc(a.nama_produk)}<br>
         Sistem: ${a.stok_sistem} | Fisik: ${a.stok_fisik} | <span style="color:${a.selisih < 0 ? '#dc2626' : '#16a34a'};font-weight:bold;">Selisih: ${a.selisih} Qty</span><br>
@@ -3854,7 +3854,7 @@ function renderCekGaransi() {
     const st = statusGaransiServis(s), id = esc(s.id);
     const klaimInfo = s.klaim_count > 0 ? ` - ${s.klaim_count}x klaim` : '';
     return `<div class="bat-item ${st.cls}" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(s.customer)}</strong><span class="badge ${st.cls}">${st.label}</span></div>
-      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(s.produk)} <span style="color:#94a3b8">(garansi servis)</span><br>Selesai: ${new Date(s.tgl_selesai || s.waktu).toLocaleDateString('id-ID')} - <b>Garansi s/d: ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString('id-ID')}</b>${klaimInfo}<br>Telp: ${esc(s.telp || '-')}</div>
+      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(s.produk)} <span style="color:#94a3b8">(garansi servis)</span><br>Selesai: ${new Date(s.tgl_selesai || s.waktu).toLocaleDateString(getDateLocale())} - <b>Garansi s/d: ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(getDateLocale())}</b>${klaimInfo}<br>Telp: ${esc(s.telp || '-')}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn-sm blue" onclick="cetakKartuGaransiServis('${id}')">Kartu</button><button class="btn-sm ok" onclick="generateDigitalWarranty('${id}', 'servis')">📸 E-Warranty</button>${s.telp ? `<button class="btn-sm warn" onclick="waServisSelesai('${id}')">WA</button>` : ''}</div></div>`;
   }).join('');
 
@@ -3866,7 +3866,7 @@ function renderCekGaransi() {
     const namaBarang = (j.items || []).map(i => i.nama).join(', ') || '-';
     const btnKlaim = bisaKlaimGaransiProduk(j) ? `<button class="btn-sm warn" onclick="mulaiKlaimGaransiProduk('${id}')">Klaim Garansi Produk (${getRules().maxKlaim - klaimTerpakai}x)</button>` : (klaimTerpakai >= getRules().maxKlaim ? `<span class="badge danger">Kuota klaim habis</span>` : '');
     return `<div class="bat-item ${st.cls}" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(j.cust_nama || '-')}</strong><span class="badge ${st.cls}">${st.label}</span></div>
-      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(namaBarang)} <span style="color:#94a3b8">(garansi produk)</span><br>Tgl beli: ${new Date(j.waktu).toLocaleDateString('id-ID')} - <b>Garansi s/d: ${st.exp.toLocaleDateString('id-ID')}</b>${klaimTerpakai > 0 ? ` - ${klaimTerpakai}x klaim` : ''}<br>Telp: ${esc(j.cust_hp || '-')}</div>
+      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(namaBarang)} <span style="color:#94a3b8">(garansi produk)</span><br>Tgl beli: ${new Date(j.waktu).toLocaleDateString(getDateLocale())} - <b>Garansi s/d: ${st.exp.toLocaleDateString(getDateLocale())}</b>${klaimTerpakai > 0 ? ` - ${klaimTerpakai}x klaim` : ''}<br>Telp: ${esc(j.cust_hp || '-')}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${btnKlaim}</div></div>`;
   }).join('');
 
@@ -4214,7 +4214,7 @@ function renderBebanTetap() {
     const selisih = Math.round((tempo - hariIni) / 86400000);
     let status;
     totalRencana += b.nominal;
-    if (bayar) { totalSudah += bayar.nominal; status = `<span style="color:#15803d;font-weight:700">✅ Sudah dibayar (${rp(bayar.nominal)} · ${new Date(bayar.waktu).toLocaleDateString('id-ID')})</span>`; }
+    if (bayar) { totalSudah += bayar.nominal; status = `<span style="color:#15803d;font-weight:700">✅ Sudah dibayar (${rp(bayar.nominal)} · ${new Date(bayar.waktu).toLocaleDateString(getDateLocale())})</span>`; }
     else if (selisih < 0) status = `<span style="color:#b91c1c;font-weight:700">⚠️ TERLAMBAT ${Math.abs(selisih)} hari (tgl ${b.tgl_jatuh_tempo})</span>`;
     else if (selisih <= 3) status = `<span style="color:#b45309;font-weight:700">⏳ ${selisih === 0 ? 'Jatuh tempo HARI INI' : 'Jatuh tempo ' + selisih + ' hari lagi'} (tgl ${b.tgl_jatuh_tempo})</span>`;
     else status = `<span style="color:#64748b">Belum dibayar · Jatuh tempo tgl ${b.tgl_jatuh_tempo}</span>`;
@@ -4598,7 +4598,7 @@ function renderLaporanAuditRingkas() {
       <div class="item-card ${minus ? 'audit-minus' : 'audit-plus'}">
         <div class="ic-head">
           <div>
-            <div style="font-size:12px;color:#475569;font-weight:600;">${new Date(a.waktu).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            <div style="font-size:12px;color:#475569;font-weight:600;">${new Date(a.waktu).toLocaleDateString(getDateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</div>
             <div class="ic-title">${esc(a.nama_produk)}</div>
           </div>
           <span class="badge ${a.user_name === 'admin' || a.user_name === 'pemilik' ? 'danger' : 'proses'}">${esc((a.user_name || '-').toUpperCase())}</span>
@@ -4626,7 +4626,7 @@ function cetakKartuAudit() {
 
   const rows = list.length ? list.map((a, i) => `<tr>
     <td>${i + 1}</td>
-    <td>${new Date(a.waktu).toLocaleDateString('id-ID')}</td>
+    <td>${new Date(a.waktu).toLocaleDateString(getDateLocale())}</td>
     <td>${esc(a.nama_produk)}</td>
     <td style="text-align:center">${a.stok_sistem}</td>
     <td style="text-align:center">${a.stok_fisik}</td>
@@ -4872,7 +4872,7 @@ function cetakStrukBateraiEceran(tipe, qty, harga, total, metode) {
 function updateLiveClock() {
   const el = $('liveClock'); if (!el) return;
   const now = new Date();
-  const tgl = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const tgl = now.toLocaleDateString(getDateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const jamStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   el.textContent = `${tgl} • ${jamStr} WIB`;
 }
@@ -5023,7 +5023,7 @@ function bukaShiftClosing() {
         <button type="button" class="btn-sm ghost" onclick="$('modalShiftClosing').remove()">✕</button>
       </div>
       <div style="font-size:13px;color:#475569;margin-bottom:10px;">
-        <span>Kasir</span>: <b>${esc(sessionStorage.getItem('ta_user') || '-')}</b> · <span>Tanggal</span>: <b>${new Date().toLocaleDateString('id-ID')}</b><br>
+        <span>Kasir</span>: <b>${esc(sessionStorage.getItem('ta_user') || '-')}</b> · <span>Tanggal</span>: <b>${new Date().toLocaleDateString(getDateLocale())}</b><br>
         <span>Transaksi Hari Ini</span>: <b>${d.jmlJual}</b> <span>Jual</span> · <b>${d.jmlSrv}</b> <span>Servis</span> · <b>${d.jmlBat}</b> <span>Baterai</span>
       </div>
       <div class="checkout-summary" style="margin-bottom:12px;">
@@ -6531,7 +6531,7 @@ function renderKaryawan() {
   setHTML('listKomisi', komView.length ? komView.slice(0, 30).map(k => `
     <div style="font-size:13px;border-bottom:1px solid #e2e8f0;padding:8px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <div>
-        <div style="font-size:11px;color:#64748b;">${new Date(k.waktu).toLocaleDateString('id-ID')} · <b>${esc(k.user_name)}</b> · ${esc((k.tipe || '').toUpperCase())}</div>
+        <div style="font-size:11px;color:#64748b;">${new Date(k.waktu).toLocaleDateString(getDateLocale())} · <b>${esc(k.user_name)}</b> · ${esc((k.tipe || '').toUpperCase())}</div>
         <div style="color:#0f172a;font-weight:600;">${esc(k.keterangan || '-')}</div>
       </div>
       <b style="color:#15803d;white-space:nowrap;">+${rp(k.nominal_komisi)}</b>
