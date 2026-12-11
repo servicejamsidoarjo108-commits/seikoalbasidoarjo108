@@ -8556,23 +8556,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const labelBtn = trScan('btnScan');
     if (btn.textContent !== labelBtn) btn.textContent = labelBtn;
   }
-   
-  cari.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && cari.value.trim()) {
-          const barang = cariBarangByBarcode(cari.value.trim());
-          if (barang) {
-            e.preventDefault();
-            prosesHasilBarcode(cari.value.trim());
-            cari.value = '';
-            cari.dispatchEvent(new Event('input', { bubbles: true }));
-          }
-        }
-      });
-    }
-
-    const labelBtn = trScan('btnScan');
-    if (btn.textContent !== labelBtn) btn.textContent = labelBtn;
-  }
 
   const obs = new MutationObserver(() => pasangTombolScanHitungStok());
   if (document.body) {
