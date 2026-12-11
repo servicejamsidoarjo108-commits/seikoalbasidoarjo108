@@ -1725,9 +1725,10 @@ function mulaiKlaimGaransi(id) {
   $('sGaransi').value = 'luar'; $('sGaransi').disabled = true;
   $('sJasa').value = 0; $('sJasa').readOnly = true; $('sParentId').value = s.id;
   const banner = $('klaimBanner');
-  if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>MODE KLAIM GARANSI</b> - Dari: ${esc(s.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransi()">Batal Klaim</button>`; }
-  bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();
-}
+  if (banner) { banner.style.display = 'block'; if (banner) {
+  banner.style.display = 'block';
+  banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI', 'WARRANTY CLAIM MODE', '维修保修索赔模式')}</b> - ${t3('Dari', 'From', '来自')}: ${esc(s.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransi()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`;}
+  bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();}
 
 function batalKlaimGaransi() {
   resetModeKlaim();
