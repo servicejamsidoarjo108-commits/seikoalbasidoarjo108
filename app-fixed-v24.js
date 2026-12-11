@@ -1624,10 +1624,14 @@ labelNominal: t3('Nominal Bayar (Rp)', 'Payment Amount (Rp)', '支付金额 (Rp)
       p_id: id, p_nominal: res.nominal, p_metode: res.metode, p_bank_id: res.bankId
     });
     if (error) throw error;
-    flash(data?.paid ? t3('LUNAS', 'PAID', '已付清') : t3(\Sisa ${rp(data?.sisa ?? 0)}`, `Balance ${rp(data?.sisa ?? 0)}`, `余款 ${rp(data?.sisa ?? 0)}`));`)
+        flash(data?.paid ? t3('LUNAS', 'PAID', '已付清') : t3(`Sisa ${rp(data?.sisa ?? 0)}`, `Balance ${rp(data?.sisa ?? 0)}`, `余款 ${rp(data?.sisa ?? 0)}`));
     await tarikSemuaData();
     if (data?.paid && s.status === 'selesai') {
-      if (confirm('Tagihan sudah LUNAS!\n\nApakah pelanggan langsung mengambil jam sekarang? (Lanjut ke Tanda Tangan Pengambilan)')) {
+      if (confirm(t3(
+        'Tagihan sudah LUNAS!\n\nApakah pelanggan langsung mengambil jam sekarang? (Lanjut ke Tanda Tangan Pengambilan)',
+        'Bill is PAID!\n\nIs the customer picking up the watch now? (Proceed to Pickup Signature)',
+        '账单已付清！\n\n客户现在取表吗？（继续前往取件签名）'
+      ))) {
         bukaModalAmbilServis(id);
       }
     }
