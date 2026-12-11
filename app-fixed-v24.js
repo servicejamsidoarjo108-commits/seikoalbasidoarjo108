@@ -2403,7 +2403,7 @@ function renderAuditLog() {
   el.innerHTML = list.length ? list.map(l => `
     <div style="font-size:12px; border-bottom:1px solid #eee; padding:8px;">
       <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-        <strong>${new Date(l.waktu).toLocaleString('id-ID')}</strong>
+        <strong>${new Date(l.waktu).toLocaleString(getDateLocale())}</strong>
         <span class="badge ${l.role === 'admin' || l.role === 'pemilik' ? 'danger' : 'proses'}">${esc(l.user_name)} (${esc(l.role)})</span>
       </div>
       <span style="color:#0284c7; font-weight:bold;">${esc(l.aksi)}</span>: ${esc(l.detail)}
