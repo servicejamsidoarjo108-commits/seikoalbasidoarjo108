@@ -3780,8 +3780,8 @@ function toggleBankBaterai() { toggleWrap('wrapBankBaterai', 'metodeBaterai', ['
 function statusGaransiServis(s) {
   if (!s.tgl_garansi_servis_sampai) return null;
   const sisa = Math.ceil((new Date(s.tgl_garansi_servis_sampai + 'T23:59:59') - new Date()) / 86400000);
-  if (sisa < 0) return { cls: 'danger', label: 'GARANSI HABIS', sisa };
-  if (sisa <= 14) return { cls: 'warn', label: `GARANSI ${sisa}hr`, sisa };
+  if (sisa < 0) return { cls: 'danger', label: t3('GARANSI HABIS', 'WARRANTY EXPIRED', '保修已过期'), sisa };
+  if (sisa <= 14) return { cls: 'warn', label: t3(`GARANSI ${sisa}hr`, `WARRANTY ${sisa}d`, `保修剩余 ${sisa}天`), sisa };
   return { cls: 'ok', label: `GARANSI ${sisa}hr`, sisa };
 }
 
