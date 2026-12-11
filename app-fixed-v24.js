@@ -953,7 +953,7 @@ async function simpanProduk() {
       if (isPemilik()) {
         await simpanModal('produk', id, hargaBeli);
         const selisihStok = stokInput - (lama?.stok || 0);
-        if (selisihStok > 0) await catatBatchFifo(id, selisihStok, hargaBeli || lama?.harga_beli || 0, 'EDIT_STOK_PRODUK');
+        //if (selisihStok > 0) await catatBatchFifo(id, selisihStok, hargaBeli || lama?.harga_beli || 0, 'EDIT_STOK_PRODUK');
       }
       flash('Produk diperbarui');
     } else if (existing) {
@@ -966,7 +966,7 @@ async function simpanProduk() {
       await dbOk(supabaseClient.from('produk').update(data).eq('id', existing.id));
       if (isPemilik()) {
         await simpanModal('produk', existing.id, hppBaru);
-        await catatBatchFifo(existing.id, stokInput, hargaBeli, 'TAMBAH_STOK_PRODUK');
+        //await catatBatchFifo(existing.id, stokInput, hargaBeli, 'TAMBAH_STOK_PRODUK');
       }
       flash(`Stok ${nama} berhasil ditambahkan (Total: ${totalStok})`);
     } else {
