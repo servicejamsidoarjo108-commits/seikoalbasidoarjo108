@@ -8085,3 +8085,46 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   }
   document.addEventListener('DOMContentLoaded', () => syncTombolMainMenu('home'));
 })();
+
+// Pindahkan tombol Catalog Promo & WA Promo Blast (khusus Owner) ke atas menu Pelanggan
+(function () {
+  function pindahkanTombolPromoKePelanggan() {
+    const secPelanggan = document.getElementById('pelanggan');
+    if (!secPelanggan) return;
+
+    const btnPromo = document.getElementById('btnMenuKelolaPromo');
+    const btnBlast = document.getElementById('btnMenuBlastWaPromo');
+
+    let bar = document.getElementById('ownerPromoBarPelanggan');
+    if (!btnPromo && !btnBlast) {
+      if (bar) bar.style.display = 'none';
+      return;
+    }
+
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'ownerPromoBarPelanggan';
+      bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px 0;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;align-items:center;';
+      const judul = secPelanggan.querySelector('h1, h2, h3');
+      if (judul && judul.parentElement === secPelanggan) {
+        judul.insertAdjacentElement('afterend', bar);
+      } else {
+        secPelanggan.prepend(bar);
+      }
+    }
+
+    bar.style.display = 'flex';
+
+    [
+      { el: btnPromo, bg: '#dc2626' },
+      { el: btnBlast, bg: '#15803d' }
+    ].forEach(({ el, bg }) => {
+      if (!el) return;
+      el.style.cssText = `position:static;right:auto;bottom:auto;z-index:auto;padding:8px 14px;border-radius:8px;border:none;background:${bg};color:#fff;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.12);`;
+      if (el.parentElement !== bar) bar.appendChild(el);
+    });
+  }
+
+  setInterval(pindahkanTombolPromoKePelanggan, 1000);
+})();
+
