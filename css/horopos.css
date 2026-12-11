@@ -459,3 +459,36 @@ th { background: #e2e8f0; font-size: 13px; text-transform: uppercase; color: #1e
 .wc-expiry-label { font-size: 10px; color: #f59e0b; text-transform: uppercase; letter-spacing: 1px; }
 .wc-expiry-date { font-size: 18px; font-weight: 700; color: #f59e0b; margin-top: 4px; }
 .wc-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 10px; color: #64748b; border-top: 1px solid #334155; padding-top: 12px; }
+
+/* === FIX POPUP PHYSICAL STOCK COUNT (ANTI-TERPOTONG DI TABLET LANDSCAPE) === */
+#overlayHitungStok {
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+#overlayHitungStok > div {
+  max-height: calc(100dvh - 24px) !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+#overlayHitungStok > div > * {
+  flex-shrink: 0;
+}
+
+/* Hanya area daftar barang yang di-scroll di tengah */
+#overlayHitungStok #listHitungStok,
+#overlayHitungStok [id*="listHitung" i],
+#overlayHitungStok [id*="hitungStokList" i] {
+  flex: 1 1 auto !important;
+  min-height: 140px !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 10px !important;
+}
