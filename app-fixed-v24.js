@@ -1609,10 +1609,13 @@ async function bayarSisaServis(id) {
   if (!s || s.sisa <= 0) return;
 
   const res = await pilihPembayaranModal({
-    judul: `Pelunasan Servis ${s.id} (Sisa: ${rp(s.sisa)})`,
-    defaultNominal: s.sisa,
-    maxNominal: s.sisa,
-    labelNominal: 'Nominal Bayar (Rp)'
+    judul: t3(
+  `Pelunasan Servis ${s.id} (Sisa: ${rp(s.sisa)})`,
+  `Service Balance Payment ${s.id} (Balance: ${rp(s.sisa)})`,
+  `维修余款结算 ${s.id} (余款: ${rp(s.sisa)})`
+),
+defaultNominal: s.sisa,
+labelNominal: t3('Nominal Bayar (Rp)', 'Payment Amount (Rp)', '支付金额 (Rp)')
   });
   if (!res) return;
 
