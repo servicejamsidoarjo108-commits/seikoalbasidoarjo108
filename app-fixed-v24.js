@@ -3831,7 +3831,7 @@ function mulaiKlaimGaransiProduk(jualId) {
   $('sJasa').value = 0; $('sJasa').readOnly = true;
   modeKlaimProdukJualId = j.id;
   const banner = $('klaimBanner');
-  if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>MODE KLAIM GARANSI PRODUK</b> - Dari nota: ${esc(j.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransiProduk()">Batal Klaim</button>`; }
+  if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI PRODUK', 'PRODUCT WARRANTY CLAIM MODE', '商品保修索赔模式')}</b> - ${t3('Dari nota', 'From receipt', '来自单据')}: ${esc(j.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransiProduk()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`; }
   bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();
   flash('Mode klaim garansi produk aktif. Isi keluhan lalu "Tambah Jam Ini ke List".');
 }
