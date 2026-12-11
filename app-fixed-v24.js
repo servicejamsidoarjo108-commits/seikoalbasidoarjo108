@@ -1302,7 +1302,7 @@ function cetakStruk(trxId) {
     ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div>
     <div class="c">${esc(toko.alamat)}</div><hr>
     <div>No: ${esc(t.id)}</div>
-    <div>Tgl: ${new Date(t.waktu).toLocaleString('id-ID')}</div>
+    <div>Tgl: ${new Date(t.waktu).toLocaleString(getDateLocale())}</div>
     <div>Kasir: ${esc(sessionStorage.getItem('ta_user') || 'Admin')}</div>
     <div>Pembeli: ${esc(t.cust_nama || '-')}</div><hr>
     <table>${itemsHTML}</table><hr>
