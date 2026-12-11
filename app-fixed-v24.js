@@ -1723,16 +1723,22 @@ function resetModeKlaim() {
 
 function mulaiKlaimGaransi(id) {
   const s = db.servis.find(x => x.id === id);
-  if (!s || !bisaKlaimGaransi(s)) return flash('Tidak bisa diklaim', 'err');
-  if (!confirm(`KLAIM GARANSI\n\nPelanggan: ${s.customer}\nSisa kuota: ${getRules().maxKlaim - (s.klaim_count || 0)}x\n\nLanjut?`)) return;
+  if (!s || !bisaKlaimGaransi(s)) return flash(t3('Tidak bisa diklaim', 'Cannot be claimed', '无法索赔'), 'err');
+  if (!confirm(t3(
+    `KLAIM GARANSI\n\nPelanggan: ${s.customer}\nSisa kuota: ${getRules().maxKlaim - (s.klaim_count || 0)}x\n\nLanjut?`,
+    `WARRANTY CLAIM\n\nCustomer: ${s.customer}\nRemaining quota: ${getRules().maxKlaim - (s.klaim_count || 0)}x\n\nContinue?`,
+    `保修索赔\n\n客户: ${s.customer}\n剩余次数: ${getRules().maxKlaim - (s.klaim_count || 0)}次\n\n继续？`
+  ))) return;
   $('sNama').value = s.customer; $('sHp').value = s.telp || ''; $('sProduk').value = s.produk;
   $('sGaransi').value = 'luar'; $('sGaransi').disabled = true;
   $('sJasa').value = 0; $('sJasa').readOnly = true; $('sParentId').value = s.id;
   const banner = $('klaimBanner');
-  if (banner) { banner.style.display = 'block'; if (banner) {
-  banner.style.display = 'block';
-  banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI', 'WARRANTY CLAIM MODE', '维修保修索赔模式')}</b> - ${t3('Dari', 'From', '来自')}: ${esc(s.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransi()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`;}
-  bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();}
+  if (banner) {
+    banner.style.display = 'block';
+    banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI', 'WARRANTY CLAIM MODE', '维修保修索赔模式')}</b> - ${t3('Dari', 'From', '来自')}: ${esc(s.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransi()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`;
+  }
+  bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();
+}
 
 function batalKlaimGaransi() {
   resetModeKlaim();
