@@ -3793,8 +3793,8 @@ function tglExpiredJual(j) {
 function statusGaransiProduk(j) {
   const exp = tglExpiredJual(j); if (!exp) return null;
   const sisa = Math.ceil((exp - new Date()) / 86400000);
-  if (sisa < 0) return { cls: 'danger', label: 'GARANSI HABIS', sisa, exp };
-  if (sisa <= 3) return { cls: 'warn', label: `GARANSI ${sisa}hr`, sisa, exp };
+  if (sisa < 0) return { cls: 'danger', label: t3('GARANSI HABIS', 'WARRANTY EXPIRED', '保修已过期'), sisa, exp };
+  if (sisa <= 3) return { cls: 'warn', label: t3(`GARANSI ${sisa}hr`, `WARRANTY ${sisa}d`, `保修剩余 ${sisa}天`), sisa, exp };
   return { cls: 'ok', label: `GARANSI ${sisa}hr`, sisa, exp };
 }
 function bisaKlaimGaransiProduk(j) {
