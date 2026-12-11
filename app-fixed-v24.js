@@ -8508,27 +8508,56 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   }
 
-  function pasangTombolScanHitungStok() {
+    function pasangTombolScanHitungStok() {
     const cari = document.getElementById('cariHitungStok');
     if (!cari) return;
 
+    let wrap = document.getElementById('wrapCariScanHitung');
     let btn = document.getElementById('btnScanBarcodeHitung');
-    if (!btn) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;';
+
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'wrapCariScanHitung';
+      wrap.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;width:100%;';
       cari.parentNode.insertBefore(wrap, cari);
-      cari.style.flex = '1';
-      cari.style.marginBottom = '0';
       wrap.appendChild(cari);
 
+      cari.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && cari.value.trim()) {
+          const barang = cariBarangByBarcode(cari.value.trim());
+          if (barang) {
+            e.preventDefault();
+            prosesHasilBarcode(cari.value.trim());
+            cari.value = '';
+            cari.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+    }
+
+    // Pastikan kotak pencarian selalu lebar penuh
+    cari.style.cssText = 'flex:1 1 auto;min-width:0;width:100%;margin:0;box-sizing:border-box;';
+
+    if (!btn) {
       btn = document.createElement('button');
       btn.id = 'btnScanBarcodeHitung';
       btn.type = 'button';
-      btn.style.cssText = 'flex-shrink:0;padding:10px 14px;border:none;border-radius:8px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;';
+      btn.style.cssText = 'flex:0 0 auto;width:auto;min-height:auto;padding:10px 14px;border:none;border-radius:8px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;margin:0;';
       btn.onclick = bukaModalScanHitungStok;
       wrap.appendChild(btn);
+    }
 
-      cari.addEventListener('keydown', (e) => {
+    // Keluarkan bar filter ke bawah baris pencarian + Scan agar tidak menggencet input
+    const filterBar = document.getElementById('filterBarStokFisik');
+    if (filterBar && filterBar.parentElement === wrap) {
+      wrap.insertAdjacentElement('afterend', filterBar);
+    }
+
+    const labelBtn = trScan('btnScan');
+    if (btn.textContent !== labelBtn) btn.textContent = labelBtn;
+  }
+   
+  cari.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && cari.value.trim()) {
           const barang = cariBarangByBarcode(cari.value.trim());
           if (barang) {
