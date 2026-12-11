@@ -8066,3 +8066,22 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   }
 })();
+
+// Sembunyikan tombol "Main Menu" saat berada di halaman Dashboard (home)
+(function () {
+  function syncTombolMainMenu(menuAktif) {
+    const isHome = menuAktif === 'home';
+    document.querySelectorAll('button[onclick*="bukaMenu(\'home\')"]').forEach(btn => {
+      btn.style.display = isHome ? 'none' : '';
+    });
+  }
+  const _origBukaMenu = window.bukaMenu;
+  if (typeof _origBukaMenu === 'function') {
+    window.bukaMenu = function (m, ...args) {
+      const res = _origBukaMenu.call(this, m, ...args);
+      syncTombolMainMenu(m);
+      return res;
+    };
+  }
+  document.addEventListener('DOMContentLoaded', () => syncTombolMainMenu('home'));
+})();
