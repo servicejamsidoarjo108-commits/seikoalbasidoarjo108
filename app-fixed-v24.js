@@ -72,6 +72,7 @@ function getDateLocale() {
   const l = getLangAktif();
   return l === 'zh' ? 'zh-CN' : (l === 'en' ? 'en-US' : 'id-ID');
 }
+function _getWaLang() { return getLangAktif(); }
 
 // === HELPER UMUM ===
 const $ = id => document.getElementById(id);
