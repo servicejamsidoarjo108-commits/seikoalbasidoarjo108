@@ -3480,7 +3480,7 @@ function render() {
   setHTML('listBaterai', listB.length ? listB.map(b => {
     const sisa = Math.ceil((new Date(b.tgl_expired + 'T23:59:59') - new Date()) / 86400000);
     let cls = 'ok', label = 'AKTIF';
-    if (sisa < 0) { cls = 'danger'; label = 'EXPIRED'; } else if (sisa <= 30) { cls = 'warn'; label = 'HAMPIR HABIS'; }
+    if (sisa < 0) {cls = 'danger';label = t3('EXPIRED', 'EXPIRED', '已过期');} else if (sisa <= 30) {cls = 'warn';label = t3('HAMPIR HABIS', 'EXPIRING SOON', '即将到期');}
     const id = esc(b.id);
     return `<div class="bat-item ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(b.customer)}</strong><span class="badge ${cls}">${label}${sisa >= 0 ? ' (' + sisa + ' hr)' : ''}</span></div>
