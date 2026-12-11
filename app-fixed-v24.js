@@ -52,6 +52,27 @@ const MENU_BY_ROLE = {
   pemilik: SEMUA_MENU
 };
 
+// Helper ambil bahasa aktif & locale tanggal (ID / EN / ZH)
+function getLangAktif() {
+  const l = (typeof window.getLang === 'function' ? window.getLang() : null)
+    || (typeof langAktif !== 'undefined' ? langAktif : null)
+    || localStorage.getItem('horopos_lang')
+    || localStorage.getItem('ta_lang')
+    || document.documentElement.lang
+    || 'id';
+  return l.startsWith('zh') ? 'zh' : (l.startsWith('en') ? 'en' : 'id');
+}
+
+function t3(id, en, zh) {
+  const l = getLangAktif();
+  return l === 'zh' ? zh : (l === 'en' ? en : id);
+}
+
+function getDateLocale() {
+  const l = getLangAktif();
+  return l === 'zh' ? 'zh-CN' : (l === 'en' ? 'en-US' : 'id-ID');
+}
+
 // === HELPER UMUM ===
 const $ = id => document.getElementById(id);
 const num = id => +($(id)?.value) || 0;
