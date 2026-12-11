@@ -802,6 +802,13 @@ const I18N_DICT = {
   'Baterai masuk keranjang': { en: 'Battery added to cart', zh: '电池已加入购物车' },
   'Otomatis terbit kartu garansi': { en: 'Warranty card issued automatically', zh: '自动生成保修卡' },
 
+  // === SCAN BARCODE PHYSICAL STOCK COUNT ===
+  'Scan': { en: 'Scan', zh: '扫码' },
+  '📷 Scan': { en: '📷 Scan', zh: '📷 扫码' },
+  'Scan Barcode Stock Count': { en: 'Scan Barcode Stock Count', zh: '扫码盘点库存' },
+  '📷 Scan Barcode Stock Count': { en: '📷 Scan Barcode Stock Count', zh: '📷 扫码盘点库存' },
+  'Selesai': { en: 'Done', zh: '完成' },
+
 };
 
 // Kamus khusus Struk / Nota Cetak (Browser & Bluetooth Thermal)
