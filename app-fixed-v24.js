@@ -3053,7 +3053,7 @@ function showCustomerHistoryById(id) {
 const cocokPelanggan = (hp, nama, telp, namaCari) => (hp && telp && telp !== '-' && hp === telp) || (nama && nama.toLowerCase() === (namaCari || '').toLowerCase());
 
 function showCustomerHistory(nama, telp) {
-  $('modalCustName').textContent = `Riwayat: ${nama}`;
+  $('modalCustName').textContent = t3(`Riwayat: ${nama}`, `History: ${nama}`, `消费记录: ${nama}`);
   const el = $('modalCustContent');
   const allTrx = [
     ...db.jual.filter(t => cocokPelanggan(t.cust_hp, t.cust_nama, telp, nama)).map(t => ({ tgl: t.waktu, tipe: 'Jual', ket: `${(t.items || []).length} item`, total: t.total })),
@@ -3061,7 +3061,8 @@ function showCustomerHistory(nama, telp) {
     ...db.baterai.filter(t => cocokPelanggan(t.telp, t.customer, telp, nama)).map(t => ({ tgl: t.waktu, tipe: 'Baterai', ket: t.produk, total: t.biaya }))
   ].sort((a, b) => new Date(b.tgl) - new Date(a.tgl));
   el.innerHTML = allTrx.length
-    ? `<table><thead><tr><th>Tanggal</th><th>Transaksi</th><th>Total</th></tr></thead><tbody>` + allTrx.map(t => `<tr><td>${new Date(t.tgl).toLocaleDateString('id-ID')}</td><td><b>${t.tipe}</b><br><small>${esc(t.ket)}</small></td><td>${rp(t.total)}</td></tr>`).join('') + '</tbody></table>'
+    ? `<table><thead><tr><th>${t3('Tanggal', 'Date', '日期')}</th><th>${t3('Transaksi', 'Transaction', '交易')}</th><th>${t3('Total', 'Total', '总计')}</th></tr></thead><tbody>`
+  + allTrx.map(t => `<tr><td>${new Date(t.tgl).toLocaleDateString(getDateLocale())}</td><td><b>${t.tipe}</b><br><small>${esc(t.ket)}</small></td><td>${rp(t.total)}</td></tr>`).join('') + '</tbody></table>'
     : '<div class="empty">Belum ada riwayat.</div>';
   $('customerModal').style.display = 'block';
 }
