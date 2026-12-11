@@ -2893,7 +2893,7 @@ function waAdminLaporan() {
   const lang = _getWaLang();
   const locale = lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en-US' : 'id-ID');
   const tgl = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const jam = new Date().toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' });
   const garis = '=========================', tipis = '-------------------------';
 
   const T = {
@@ -3320,7 +3320,7 @@ function setSelect(id, html) {
 }
 const setHTML = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
 const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
-const jam = w => new Date(w).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const jam = w => new Date(w).toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' });
 
 function render() {
   if (!$('selProduk')) return;
@@ -4873,7 +4873,7 @@ function updateLiveClock() {
   const el = $('liveClock'); if (!el) return;
   const now = new Date();
   const tgl = now.toLocaleDateString(getDateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const jamStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const jamStr = now.toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' });
   el.textContent = `${tgl} • ${jamStr} WIB`;
 }
 updateLiveClock();
