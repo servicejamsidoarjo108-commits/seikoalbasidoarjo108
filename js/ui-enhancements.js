@@ -280,7 +280,8 @@
 
   function getHargaKhusus(sb) {
     if (!sb) return 0;
-    return Number(mapHargaKhusus[sb.id] || sb.harga_khusus || 0);
+    if ('harga_khusus' in sb) return Number(sb.harga_khusus || 0);
+    return Number(mapHargaKhusus[sb.id] || 0);
   }
 
   function updateInfoTriggerKhusus() {
