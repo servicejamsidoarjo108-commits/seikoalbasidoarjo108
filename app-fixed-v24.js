@@ -7757,7 +7757,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
       await catatLog('MASTER_HARGA', `Tambah master ${tipe}: ${nama} (Modal ${rp(beli)}, Jual ${rp(jual)})`);
-      ['mhNewNama', 'mhNewBeli', 'mhNewJual'].forEach(id => { if ($(id)) $(id).value = ''; });
+      ['mhNewNama', 'mhNewBeli', 'mhNewJual', 'mhNewKhusus'].forEach(id => { if ($(id)) $(id).value = ''; });
       flash(`Master "${nama}" berhasil ditambahkan!`);
       tarikSemuaData();
       if ($('mhNewMerek')) $('mhNewMerek').value = '';
@@ -7807,6 +7807,11 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         el.innerHTML = semua.map(x => {
       const key = `${x.tipe}_${x.id}`;
       const margin = x.jual > 0 ? Math.round(((x.jual - x.beli) / x.jual) * 100) + '%' : '-';
+      const inputKhusus = x.tipe === 'stok_baterai' ? `
+      <div style="flex:1;min-width:0;">
+      <p style="margin:0 0 2px 0;font-size:10px;color:#d97706;font-weight:600;">Harga Khusus</p>
+      <input type="number" min="0" id="mhKhusus_${esc(key)}" value="${x.khusus ?? ''}" placeholder="Opsional" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
+      </div>` : '';
       return `<div style="padding:10px 12px;border-bottom:1px solid #e2e8f0;background:#fff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
         <div style="min-width:0;">
@@ -7824,10 +7829,11 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         </div>
         <div style="flex:1;min-width:0;">
         <p style="margin:0 0 2px 0;font-size:10px;color:#64748b;font-weight:600;">Harga Jual</p>
-        <input type="number" min="0" id="mhJual_${esc(key)}" value="${x.jual}" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
+        <input type="number" min="0" id="mhJual_${esc(key)}" value="${x.jual}" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">  
         </div>
-        <button class="btn-sm ok" onclick="simpanSatuMasterHarga('${x.tipe}','${esc(x.id)}')" style="height:34px;padding:0 12px;white-space:nowrap;">Simpan</button>
-        <button class="btn-sm" onclick="hapusSatuMasterHarga('${x.tipe}','${esc(x.id)}','${esc(x.nama)}')" title="Hapus" style="height:34px;padding:0 10px;background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;">🗑️</button>
+        ${inputKhusus}
+        <button class="btn-sm ok" onclick="simpanSatuMasterHarga('${x.tipe}','${esc(x.id)}')" style="height:34px;padding:0 12px;white-...
+        <button class="btn-sm" onclick="hapusSatuMasterHarga('${x.tipe}','${esc(x.id)}','${esc(x.nama)}')" title="Hapus" style="height...
         </div>
         </div>`;
     }).join('');
