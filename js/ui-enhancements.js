@@ -2914,14 +2914,6 @@ window.auditSistem = async function () {
     };
   }
 
-    // 4. Pantau perubahan DOM otomatis dengan debounce ringan (tidak bikin berat)
-  let timer = null;
-  const obs = new MutationObserver(() => {
-    if (sedangJalan) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => sapuRoot(document.body), 60);
-  });
-
   function mulai() {
     pasangHookFlash();
     sapuRoot(document.body);
