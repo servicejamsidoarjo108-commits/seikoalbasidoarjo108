@@ -128,6 +128,7 @@
 
     const totalNilai = list.reduce((s, b) => s + (b.qty_sisa * b.harga_beli), 0);
     const totalQty = list.reduce((s, b) => s + b.qty_sisa, 0);
+    const sedangFokusCari = document.activeElement && document.activeElement.id === 'inputCariBatchFifo';
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
@@ -139,7 +140,7 @@
         <span>•</span>
         <span>${T.nilai}: <b>${rp(totalNilai)}</b></span>
       </div>
-      <input type="text" value="${esc(cari)}" placeholder="${T.cari}" oninput="renderPanelBatchFifo(this.value)" style="width:100%;padding:7px 10px;font-size:12px;margin-bottom:8px;box-sizing:border-box;">
+      <input id="inputCariBatchFifo" type="text" value="${esc(cari)}" placeholder="${T.cari}" oninput="renderPanelBatchFifo(this.value)" style="width:100%;padding:7px 10px;font-size:12px;margin-bottom:8px;box-sizing:border-box;">
       <div style="max-height:320px;overflow-y:auto;">
         ${list.length ? list.map(b => {
           const tgl = new Date(b.tgl_masuk).toLocaleDateString(T.locale, { day: '2-digit', month: 'short', year: '2-digit' });
@@ -161,6 +162,13 @@
         }).join('') : `<div style="text-align:center;color:#64748b;font-size:12px;padding:16px;">${T.kosong}</div>`}
       </div>
     `;
+  if (sedangFokusCari) {
+  const inpCari = document.getElementById('inputCariBatchFifo');
+  if (inpCari) {
+  inpCari.focus();
+  inpCari.setSelectionRange(inpCari.value.length, inpCari.value.length);
+  }
+  }
   };
 
   // =========================================================================
