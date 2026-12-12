@@ -54,9 +54,9 @@
     for (const el of badges) {
       if (el.children.length > 0) continue;
       const t = (el.textContent || '').trim().toLowerCase();
-      if (/^(watch|jam|produk|手表)$/.test(t)) return 'watch';
-      if (/^(part|spare\s*part|sparepart|配件)$/.test(t)) return 'part';
-      if (/^(bat|baterai|battery|电池)$/.test(t)) return 'battery';
+      if (/^(watch|watches|jam|produk|product|手表)$/.test(t)) return 'watch';
+if (/^(part|parts|spare\s*part|spare\s*parts|sparepart|配件)$/.test(t)) return 'part';
+if (/^(bat|batt|baterai|battery|batteries|电池)$/.test(t)) return 'battery';
     }
     return 'other';
   }
