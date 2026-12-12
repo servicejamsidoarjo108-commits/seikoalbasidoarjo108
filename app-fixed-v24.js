@@ -7741,12 +7741,19 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         newId = genId('SP');
         data = { id: newId, nama, kategori: 'Lainnya', harga_jual: jual, stok: 0, min_stok: 2, updated_at: nowISO() };
       } else {
-        const tipeBat = nama.toUpperCase();
-        if ((db.stokBaterai || []).some(b => b.tipe.toUpperCase() === tipeBat)) return flash('Tipe Baterai ini sudah ada di Master Harga', 'err');
-        newId = genId('SB');
-        data = { id: newId, tipe: tipeBat, harga_jual: jual, stok: 0, min_stok: 5 };
+      const tipeBat = nama.toUpperCase();
+      if ((db.stokBaterai || []).some(b => b.tipe.toUpperCase() === tipeBat)) return flash('Tipe Baterai ini sudah ada di Master Harga', 'err');
+      const khusus = Math.max(0, num('mhNewKhusus'));
+      newId = genId('SB');
+      data = {
+      id: newId,
+      tipe: tipeBat,
+      harga_jual: jual,
+      harga_khusus: khusus > 0 ? khusus : null,
+      stok: 0,
+      min_stok: 5
+      };
       }
-
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
       await catatLog('MASTER_HARGA', `Tambah master ${tipe}: ${nama} (Modal ${rp(beli)}, Jual ${rp(jual)})`);
@@ -7831,10 +7838,18 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const key = `${tipe}_${id}`;
     const beli = Math.max(0, +($(`mhBeli_${key}`)?.value) || 0);
     const jual = Math.max(0, +($(`mhJual_${key}`)?.value) || 0);
-    try {
-      await dbOk(supabaseClient.from(tipe).update({ harga_jual: jual, updated_at: nowISO() }).eq('id', id));
-      await simpanModal(tipe, id, beli);
-      await catatLog('MASTER_HARGA', `Update ${tipe} (${id}): Modal ${rp(beli)}, Jual ${rp(jual)}`);
+    try {const payload = { harga_jual: jual, updated_at: nowISO() };
+    let logExtra = '';
+    if (tipe === 'stok_baterai') {
+    const khususRaw = $(`mhKhusus_${key}`)?.value;
+    const khusus = khususRaw !== '' && khususRaw != null ? Math.max(0, +khususRaw || 0) : 0;
+    payload.harga_khusus = khusus > 0 ? khusus : null;
+    if (khusus > 0) logExtra = `, Khusus ${rp(khusus)}`;
+    }
+    await dbOk(supabaseClient.from(tipe).update(payload).eq('id', id));
+    await simpanModal(tipe, id, beli);
+    await catatLog('MASTER_HARGA', `Update ${tipe} (${id}): Modal ${rp(beli)}, Jual ${rp(jual)}${logExtra}`);
+
       flash('Master harga diperbarui!');
       tarikSemuaData();
     } catch (e) {
