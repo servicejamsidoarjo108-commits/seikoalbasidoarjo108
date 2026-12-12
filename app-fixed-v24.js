@@ -684,7 +684,7 @@ async function tarikSemuaData(muatFoto = false) {
       ? 'id,nama,merek,barcode,harga_jual,stok,foto,diskon_persen,harga_promo,promo_sampai,updated_at'
       : 'id,nama,merek,barcode,harga_jual,stok,diskon_persen,harga_promo,promo_sampai,updated_at';
     const KOLOM_SPAREPART = 'id,nama,kategori,harga_jual,stok,min_stok,updated_at';
-    const KOLOM_BATERAI = 'id,tipe,harga_jual,stok,min_stok,updated_at';
+    const KOLOM_BATERAI = 'id,tipe,harga_jual,harga_khusus,stok,min_stok,updated_at';
     const hasil = await Promise.all([
       supabaseClient.from('settings').select('*').eq('id', 'toko').maybeSingle(),
       ambilSemuaHalaman('produk', KOLOM_PRODUK, 'nama'),
