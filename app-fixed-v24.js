@@ -7545,6 +7545,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="number" min="0" id="mhNewBeli" placeholder="Harga Modal (Rp)" style="flex:1;min-width:130px;">
           <input type="number" min="0" id="mhNewJual" placeholder="Harga Jual (Rp)" style="flex:1;min-width:130px;">
+          <div id="mhWrapKhusus" style="display:none;flex:1;min-width:150px;">
+          <input type="number" min="0" id="mhNewKhusus" placeholder="Harga Khusus (Jam Biasa)" style="width:100%;box-sizing:border-box;">
+          </div>
           <input id="mhNewMerek" placeholder="Merek (khusus Jam)" style="width:150px;">
           <input id="mhNewBarcode" placeholder="Barcode / Serial" style="width:150px;">
           <input id="mhNewStok" type="number" min="0" placeholder="Stok Awal (0)" style="width:120px;">
@@ -7776,6 +7779,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     if ($('mhNewMerek')) $('mhNewMerek').style.display = isProduk ? '' : 'none';
     if ($('mhNewBarcode')) $('mhNewBarcode').style.display = isProduk ? '' : 'none';
     if ($('mhFotoWrap')) $('mhFotoWrap').style.display = isProduk ? 'inline-flex' : 'none';
+    const wrapKhusus = $('mhWrapKhusus');
+    if (wrapKhusus) wrapKhusus.style.display = ($('mhNewTipe')?.value === 'stok_baterai') ? 'block' : 'none';
   };
 
   window.renderMasterHarga = function () {
