@@ -125,6 +125,12 @@ const I18N_DICT = {
   'Mengunggah...': { en: 'Uploading...', zh: '上传中...' },
   '✅ Foto Siap': { en: '✅ Photo Ready', zh: '✅ 照片已就绪' },
   'Foto produk siap disimpan': { en: 'Product photo ready to save', zh: '产品照片已准备好保存' },
+  'Master harga diperbarui!': { en: 'Price Master updated!', zh: '价格主档已更新！' },
+  'Hanya Pemilik yang dapat mengubah Master Harga.': { en: 'Only the Owner can edit Price Master.', zh: '仅店主可修改价格主档。' },
+  'Hanya Pemilik yang dapat menambah Master Harga.': { en: 'Only the Owner can add to Price Master.', zh: '仅店主可添加价格主档。' },
+  'Nama barang / tipe baterai wajib diisi': { en: 'Item name / battery type is required', zh: '商品名称 / 电池型号必填' },
+  'Tipe Baterai ini sudah ada di Master Harga': { en: 'This battery type already exists in Price Master', zh: '该电池型号已存在于价格主档中' },
+
 
   // Tab Setting & Laporan
   'Identitas': { en: 'Identity', zh: '店铺信息' },
