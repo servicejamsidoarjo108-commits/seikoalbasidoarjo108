@@ -81,9 +81,11 @@ if (/^(bat|batt|baterai|battery|batteries|电池)$/.test(t)) return 'battery';
 
   function pasangFilterStokFisik() {
     const searchInput = Array.from(document.querySelectorAll('input')).find(el => {
-      const ph = (el.placeholder || '').toLowerCase();
-      return /search item name|cari nama barang|搜索商品名称/.test(ph) && el.offsetParent !== null;
+    if (el.id === 'cariMasterHarga') return false;
+    const ph = (el.placeholder || '').toLowerCase();
+    return /search item name|cari nama barang|搜索商品名称/.test(ph) && el.offsetParent !== null;
     });
+
     if (!searchInput) return;
 
     const modal = cariContainerModal(searchInput);
