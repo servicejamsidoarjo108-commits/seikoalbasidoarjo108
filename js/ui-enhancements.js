@@ -2834,22 +2834,29 @@ window.auditSistem = async function () {
     return teks;
   }
 
-  let sedangJalan = false;
+    let sedangJalan = false;
+  let timer = null;
+  const obs = new MutationObserver(() => {
+    if (sedangJalan) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => sapuRoot(document.body), 80);
+  });
 
   function sapuRoot(root) {
     if (sedangJalan || !root) return;
     sedangJalan = true;
+    obs.disconnect(); // Hentikan pantauan sementara saat menyapu agar tidak loop
     try {
       const lang = getLang();
 
-      // 1. Sapu semua Text Node (label, tombol, badge, <option>, dll.)
+      // 1. Sapu semua Text Node
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
       let node;
       while ((node = walker.nextNode())) {
         const p = node.parentElement;
         if (!p) continue;
         if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE'].includes(p.tagName)) continue;
-        if (p.closest('[id^="btnLang_"], [contenteditable="true"]')) continue;
+        if (p.closest('[id^="btnLang_"], [contenteditable="true"], .psc-filter-bar')) continue;
 
         if (node._i18nAutoBase === undefined) {
           node._i18nAutoBase = node.nodeValue;
@@ -2870,10 +2877,10 @@ window.auditSistem = async function () {
         }
       }
 
-      // 2. Sapu atribut placeholder & title pada input/tombol
+      // 2. Sapu atribut placeholder & title
       const els = root.querySelectorAll ? root.querySelectorAll('[placeholder], [title]') : [];
       els.forEach(el => {
-        if (el.closest('[id^="btnLang_"]')) return;
+        if (el.closest('[id^="btnLang_"], .psc-filter-bar')) return;
 
         if (el.hasAttribute('placeholder')) {
           if (el.dataset.i18nPh === undefined) el.dataset.i18nPh = el.getAttribute('placeholder') || '';
@@ -2891,6 +2898,7 @@ window.auditSistem = async function () {
       });
     } finally {
       sedangJalan = false;
+      obs.observe(document.body, { childList: true, subtree: true }); // Aktifkan lagi setelah selesai
     }
   }
 
