@@ -2809,3 +2809,125 @@ window.auditSistem = async function () {
   setInterval(pasangTombolPromo, 1500);
 })();
 
+// === AUTO-I18N OBSERVER (OTOMATIS TERJEMAHKAN DOM DINAMIS, PLACEHOLDER & FLASH) ===
+(function () {
+  if (window._autoI18nObserverInit) return;
+  window._autoI18nObserverInit = true;
+
+  function getLang() {
+    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    return raw.startsWith('zh') ? 'zh' : (raw.startsWith('en') ? 'en' : 'id');
+  }
+
+  function cariTerjemahan(teks, lang) {
+    if (!teks || lang === 'id') return teks;
+    const trimmed = String(teks).trim();
+    if (!trimmed) return teks;
+    if (typeof window.terjemahkanTeks === 'function') {
+      return window.terjemahkanTeks(trimmed, lang);
+    }
+    if (typeof I18N_DICT !== 'undefined' && I18N_DICT[trimmed]?.[lang]) {
+      return I18N_DICT[trimmed][lang];
+    }
+    return teks;
+  }
+
+  let sedangJalan = false;
+
+  function sapuRoot(root) {
+    if (sedangJalan || !root) return;
+    sedangJalan = true;
+    try {
+      const lang = getLang();
+
+      // 1. Sapu semua Text Node (label, tombol, badge, <option>, dll.)
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        const p = node.parentElement;
+        if (!p) continue;
+        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE'].includes(p.tagName)) continue;
+        if (p.closest('[id^="btnLang_"], [contenteditable="true"]')) continue;
+
+        if (node._i18nAutoBase === undefined) {
+          node._i18nAutoBase = node.nodeValue;
+        }
+        const base = node._i18nAutoBase;
+        const trimmed = base.trim();
+        if (!trimmed) continue;
+
+        if (lang === 'id') {
+          if (node.nodeValue !== base) node.nodeValue = base;
+          continue;
+        }
+
+        const hasil = cariTerjemahan(trimmed, lang);
+        if (hasil && hasil !== trimmed) {
+          const baru = base.replace(trimmed, hasil);
+          if (node.nodeValue !== baru) node.nodeValue = baru;
+        }
+      }
+
+      // 2. Sapu atribut placeholder & title pada input/tombol
+      const els = root.querySelectorAll ? root.querySelectorAll('[placeholder], [title]') : [];
+      els.forEach(el => {
+        if (el.closest('[id^="btnLang_"]')) return;
+
+        if (el.hasAttribute('placeholder')) {
+          if (el.dataset.i18nPh === undefined) el.dataset.i18nPh = el.getAttribute('placeholder') || '';
+          const origPh = el.dataset.i18nPh;
+          const targetPh = lang === 'id' ? origPh : cariTerjemahan(origPh, lang);
+          if (el.getAttribute('placeholder') !== targetPh) el.setAttribute('placeholder', targetPh);
+        }
+
+        if (el.hasAttribute('title')) {
+          if (el.dataset.i18nTitle === undefined) el.dataset.i18nTitle = el.getAttribute('title') || '';
+          const origT = el.dataset.i18nTitle;
+          const targetT = lang === 'id' ? origT : cariTerjemahan(origT, lang);
+          if (el.getAttribute('title') !== targetT) el.setAttribute('title', targetT);
+        }
+      });
+    } finally {
+      sedangJalan = false;
+    }
+  }
+
+  // 3. Otomatis terjemahkan pop-up window.flash() dari I18N_DICT
+  function pasangHookFlash() {
+    if (typeof window.flash !== 'function' || window._flashAutoI18nHooked) return;
+    window._flashAutoI18nHooked = true;
+    const _origFlash = window.flash;
+    window.flash = function (msg, tipe) {
+      const lang = getLang();
+      const teks = lang === 'id' ? msg : cariTerjemahan(String(msg || ''), lang);
+      return _origFlash.call(this, teks, tipe);
+    };
+  }
+
+  // 4. Pantau perubahan DOM otomatis dengan debounce ringan (tidak bikin berat)
+  let timer = null;
+  const obs = new MutationObserver(() => {
+    if (sedangJalan) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => sapuRoot(document.body), 60);
+  });
+
+  function mulai() {
+    pasangHookFlash();
+    sapuRoot(document.body);
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mulai);
+  } else {
+    mulai();
+  }
+
+  // Jalankan ulang saat ganti bahasa
+  document.addEventListener('click', e => {
+    if (e.target && e.target.closest('[id^="btnLang_"]')) {
+      setTimeout(() => sapuRoot(document.body), 80);
+    }
+  });
+})();
