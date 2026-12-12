@@ -801,6 +801,11 @@ const I18N_DICT = {
   'Baterai + Garansi masuk keranjang': { en: 'Battery + Warranty added to cart', zh: '电池 + 保修已加入购物车' },
   'Baterai masuk keranjang': { en: 'Battery added to cart', zh: '电池已加入购物车' },
   'Otomatis terbit kartu garansi': { en: 'Warranty card issued automatically', zh: '自动生成保修卡' },
+  'Harga Khusus': { en: 'Special Price', zh: '特价' },
+  'Opsional': { en: 'Optional', zh: '选填' },
+  'Harga Khusus (Jam Biasa)': { en: 'Special Price (Regular Watch)', zh: '特价 (普通手表)' },
+  'Kosongkan jika tidak ada': { en: 'Leave blank if none', zh: '如无请留空' },
+
 
   // === SCAN BARCODE PHYSICAL STOCK COUNT ===
   'Scan': { en: 'Scan', zh: '扫码' },
