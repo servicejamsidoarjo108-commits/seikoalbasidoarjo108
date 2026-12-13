@@ -376,7 +376,7 @@ if (/^(bat|batt|baterai|battery|batteries|电池)$/.test(t)) return 'battery';
   }, 1500);
 })();
 
-// === AUDIT SISTEM V2 (3 BAHASA + CEK MODUL JS & TABEL FIFO/EMKM) ===
+// === AUDIT SISTEM V3 (3 BAHASA + CEK MODUL JS, TABEL FIFO/EMKM, & KEAMANAN SERVER) ===
 window.auditSistem = async function () {
   const rawLang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
   const lang = rawLang.startsWith('zh') ? 'zh' : (rawLang.startsWith('en') ? 'en' : 'id');
@@ -388,7 +388,10 @@ window.auditSistem = async function () {
       fungsi: 'Fungsi inti hilang',
       html: 'Elemen HTML hilang',
       tabel: 'Tabel Supabase error',
-      ok: '✅ Semua sistem berjalan normal!',
+      keamanan: 'Keamanan Token (Server)',
+      aman: '🔒 Aman (Supabase Secrets)',
+      bocor: '⚠️ Sisa token di browser',
+      ok: '✅ Semua sistem & keamanan berjalan normal!',
       detail: 'Buka Console (F12) untuk detail.',
       gagal: 'Gagal akses'
     },
@@ -398,7 +401,10 @@ window.auditSistem = async function () {
       fungsi: 'Missing core functions',
       html: 'Missing HTML elements',
       tabel: 'Supabase table errors',
-      ok: '✅ All systems are healthy!',
+      keamanan: 'Token Security (Server)',
+      aman: '🔒 Secure (Supabase Secrets)',
+      bocor: '⚠️ Token left in browser',
+      ok: '✅ All systems & security are healthy!',
       detail: 'Open Console (F12) for details.',
       gagal: 'Access failed'
     },
@@ -408,13 +414,16 @@ window.auditSistem = async function () {
       fungsi: '缺失的核心函数',
       html: '缺失的 HTML 元素',
       tabel: 'Supabase 数据表错误',
-      ok: '✅ 所有系统运行正常！',
+      keamanan: '令牌安全 (服务器)',
+      aman: '🔒 安全 (Supabase Secrets)',
+      bocor: '⚠️ 浏览器仍有残留令牌',
+      ok: '✅ 所有系统与安全状态正常！',
       detail: '请打开控制台 (F12) 查看详情。',
       gagal: '访问失败'
     }
   }[lang];
 
-  const laporan = { modulHilang: [], fungsiHilang: [], htmlHilang: [], tabelError: [] };
+  const laporan = { modulHilang: [], fungsiHilang: [], htmlHilang: [], tabelError: [], keamananToken: 'AMAN' };
 
   // 1. Cek Modul JS Eksternal
   const modulCek = [
@@ -430,7 +439,8 @@ window.auditSistem = async function () {
   const fungsiWajib = [
     'login', 'logout', 'bukaMenu', 'render', 'prosesBayar',
     'simpanSemuaServis', 'simpanBaterai', 'simpanProduk',
-    'hitungLaporanKeuangan', 'terapkanBahasa', 'simpanAuditGlobal'
+    'hitungLaporanKeuangan', 'terapkanBahasa', 'simpanAuditGlobal',
+    'openWA', 'kirimTelegram'
   ];
   fungsiWajib.forEach(fn => { if (typeof window[fn] !== 'function') laporan.fungsiHilang.push(fn); });
 
@@ -467,35 +477,32 @@ window.auditSistem = async function () {
     }
   }
 
+  // 5. Cek Keamanan Token (Pastikan tidak ada token WA/Telegram tertinggal di browser)
+  const adaTokenLokal = !!(
+    (localStorage.getItem('ta_wa_api_token') || '').trim() ||
+    (localStorage.getItem('ta_tg_token') || '').trim()
+  );
+  if (adaTokenLokal) laporan.keamananToken = 'BOCOR_LOKAL';
+
   console.log(T.judul, laporan);
 
   const totalMasalah =
     laporan.modulHilang.length +
     laporan.fungsiHilang.length +
     laporan.htmlHilang.length +
-    laporan.tabelError.length;
+    laporan.tabelError.length +
+    (adaTokenLokal ? 1 : 0);
 
   alert(
     `${T.judul}\n\n` +
     `${T.modul}: ${laporan.modulHilang.length}\n` +
     `${T.fungsi}: ${laporan.fungsiHilang.length}\n` +
     `${T.html}: ${laporan.htmlHilang.length}\n` +
-    `${T.tabel}: ${laporan.tabelError.length}\n\n` +
+    `${T.tabel}: ${laporan.tabelError.length}\n` +
+    `${T.keamanan}: ${adaTokenLokal ? T.bocor : T.aman}\n\n` +
     (totalMasalah === 0 ? T.ok : T.detail)
   );
 };
-
-  const modulCek = [
-    ['kamus-bahasa.js', typeof I18N_DICT !== 'undefined' && typeof terjemahkanTeks === 'function'],
-    ['ui-enhancements.js', !!window._horoposUiEnhancementsLoaded],
-    ['booking-online.js', !!window._horoposBookingOnlineLoaded],
-    ['foto-servis.js', !!window._horoposFotoServisLoaded],
-    ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded],
-    ['quote-approval.js', !!window._horoposQuoteApprovalLoaded],
-    ['laporan-emkm.js', !!window._horoposLaporanEmkmLoaded],
-    ['auto-translate.js', !!window._horoposAutoTranslateLoaded],
-    ['timegrapher.js', !!window._horoposTimegrapherLoaded]
-  ];
 
 // === STATUS KUOTA DATABASE SUPABASE (KHUSUS PEMILIK DI SETTING → SISTEM & AUDIT) ===
 (function () {
