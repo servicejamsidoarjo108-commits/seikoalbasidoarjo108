@@ -5367,18 +5367,17 @@ function muatPrefApiSetting() {
 }
 
 async function simpanWaApiConfig() {
-  const url = txt('waApiUrl'), token = txt('waApiToken'), aktif = !!$('waApiAktif')?.checked;
-  localStorage.setItem('ta_wa_api_url', url);
-  localStorage.setItem('ta_wa_api_token', token);
+  const aktif = !!$('waApiAktif')?.checked;
+  localStorage.removeItem('ta_wa_api_token');
   localStorage.setItem('ta_wa_api_aktif', aktif ? '1' : '0');
   if (currentTenant.toko_id && isAdmin()) {
     try {
       await dbOk(supabaseClient.from('pengaturan_toko').upsert({
-        toko_id: currentTenant.toko_id, wa_api_url: url, wa_api_token: token, wa_api_aktif: aktif, updated_at: nowISO()
+        toko_id: currentTenant.toko_id, wa_api_token: '', wa_api_aktif: aktif, updated_at: nowISO()
       }, { onConflict: 'toko_id' }));
     } catch (e) { console.warn('Gagal sinkron WA API ke cloud:', e.message); }
   }
-  flash('Pengaturan WhatsApp API disimpan & disinkronkan!');
+  flash('Status WhatsApp API (Server Aman) disimpan!');
 }
 
 async function tesWaApi() {
@@ -6003,37 +6002,31 @@ function gantiTabSetting(tab) {
 }
 
 async function simpanTgConfig() {
-  const token = txt('tgBotToken'), chatId = txt('tgChatId'), aktif = !!$('tgAktif')?.checked;
-  localStorage.setItem('ta_tg_token', token);
-  localStorage.setItem('ta_tg_chat_id', chatId);
+  const aktif = !!$('tgAktif')?.checked;
+  localStorage.removeItem('ta_tg_token');
   localStorage.setItem('ta_tg_aktif', aktif ? '1' : '0');
   if (currentTenant.toko_id && isAdmin()) {
     try {
       await dbOk(supabaseClient.from('pengaturan_toko').upsert({
-        toko_id: currentTenant.toko_id, tg_bot_token: token, tg_chat_id: chatId, tg_aktif: aktif, updated_at: nowISO()
+        toko_id: currentTenant.toko_id, tg_bot_token: '', tg_aktif: aktif, updated_at: nowISO()
       }, { onConflict: 'toko_id' }));
     } catch (e) { console.warn('Gagal sinkron Telegram ke cloud:', e.message); }
   }
-  flash('Pengaturan Telegram Bot disimpan!');
+  flash('Status Telegram Bot (Server Aman) disimpan!');
 }
 
 async function kirimTelegram(text) {
   const aktif = localStorage.getItem('ta_tg_aktif') === '1';
-  const token = (localStorage.getItem('ta_tg_token') || '').trim();
-  const chatId = (localStorage.getItem('ta_tg_chat_id') || '').trim();
-  if (!aktif || !token || !chatId || !text) return false;
+  if (!aktif || !text) return false;
 
-  // Terjemahkan teks otomatis sesuai bahasa aktif (jika fungsi penerjemah tersedia)
   const cleanText = text.replace(/\*/g, '');
   const finalText = typeof terjemahkanTeks === 'function' ? terjemahkanTeks(cleanText) : cleanText;
 
   try {
-    const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: finalText })
+    const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
+      body: { channel: 'telegram', message: finalText }
     });
-    return res.ok;
+    return !error && !!data?.ok;
   } catch (e) {
     console.warn('Telegram gagal:', e);
     return false;
@@ -6045,15 +6038,18 @@ async function tesTgBot() {
   if (!token || !chatId) return flash('Isi Bot Token dan Chat ID terlebih dahulu', 'err');
   const toko = getToko();
   try {
-    const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: `✈️ Tes koneksi Telegram Bot dari ${toko.nama} BERHASIL! (${new Date().toLocaleString(getDateLocale())})` })
+    flash('📤 Menguji koneksi Telegram via Server...', 'ok');
+    const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
+      body: {
+        channel: 'telegram',
+        message: `✈️ Tes koneksi Telegram Bot (Server Aman) dari ${toko.nama} BERHASIL! (${new Date().toLocaleString(getDateLocale())})`
+      }
     });
-    if (res.ok) flash('✅ Pesan tes berhasil terkirim ke Telegram!');
-    else flash('Gagal kirim Telegram. Cek Bot Token & Chat ID.', 'err');
+    if (!error && data?.ok) flash('✅ Pesan tes berhasil terkirim ke Telegram!');
+    else flash('Gagal kirim Telegram. Cek Secrets di Supabase.', 'err');
   } catch (e) { flash('Error Telegram: ' + e.message, 'err'); }
 }
+
 
 async function setBahasa(lang) {
   if (!['id', 'en', 'zh'].includes(lang)) return;
