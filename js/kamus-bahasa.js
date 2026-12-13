@@ -820,6 +820,13 @@ const I18N_DICT = {
   '📷 Scan Barcode Stock Count': { en: '📷 Scan Barcode Stock Count', zh: '📷 扫码盘点库存' },
   'Selesai': { en: 'Done', zh: '完成' },
 
+  '📤 Mengirim pesan WA via Server Aman...': { en: '📤 Sending WA message via Secure Server...', zh: '📤 正在通过安全服务器发送 WhatsApp 消息...' },
+  '✅ Pesan WA terkirim otomatis via Server!': { en: '✅ WA message sent automatically via Server!', zh: '✅ WhatsApp 消息已通过服务器自动发送！' },
+  '📤 Menguji koneksi Telegram via Server...': { en: '📤 Testing Telegram connection via Server...', zh: '📤 正在通过服务器测试 Telegram 连接...' },
+  'Gagal kirim Telegram. Cek Secrets di Supabase.': { en: 'Failed to send Telegram. Check Secrets in Supabase.', zh: 'Telegram 发送失败，请检查 Supabase Secrets。' },
+  'Status WhatsApp API (Server Aman) disimpan!': { en: 'WhatsApp API (Secure Server) status saved!', zh: 'WhatsApp API（安全服务器）状态已保存！' },
+  'Status Telegram Bot (Server Aman) disimpan!': { en: 'Telegram Bot (Secure Server) status saved!', zh: 'Telegram 机器人（安全服务器）状态已保存！' },
+  
 };
 
 // Kamus khusus Struk / Nota Cetak (Browser & Bluetooth Thermal)
