@@ -7087,9 +7087,10 @@ async function simpanAksesMenu() {
 
     let activeFilter = 'ALL';
 
-    function applyFilter() {
+        function applyFilter() {
       const cards = [...container.children].filter(el => !el.classList.contains('empty'));
       cards.forEach(card => {
+        if (card.querySelector('input[type="checkbox"]') && /select all|pilih semua|全选|barcode/i.test(card.textContent || '')) return;
         const txt = (card.textContent || '').trim();
         let show = true;
         if (activeFilter === 'LOW') {
@@ -7109,8 +7110,9 @@ async function simpanAksesMenu() {
       const counts = {};
       let lowCount = 0;
       cards.forEach(card => {
+        if (card.querySelector('input[type="checkbox"]') && /select all|pilih semua|全选|barcode/i.test(card.textContent || '')) return;
         const txt = (card.textContent || '').replace(/[^\w\s-]/g, ' ').trim();
-        const words = txt.split(/\s+/).filter(w => w.length >= 2 && !/^(BATT|PART|JAM|RP|STOCK|STOK|MIN|SELLING|PRICE|COST|PROFIT|PILIH|SELECT|BARCODE|BARCODES|CETAK|PRINT|SEMUA|ALL|PROMO|DISKON|DISCOUNT)$/i.test(w));
+        const words = txt.split(/\s+/).filter(w => w.length >= 2 && !/^(BATT|PART|JAM|RP|STOCK|STOK|MIN|SELLING|PRICE|COST|PROFIT|PILIH|SELECT|SELECTED|TERPILIH|PRINT|CETAK|BARCODE|BARCODES|ALL|SEMUA)$/i.test(w));
         const key = (words[0] || '').toUpperCase();
         if (key) counts[key] = (counts[key] || 0) + 1;
         if (/⚠️|tipis|habis|low/i.test(card.textContent || '')) lowCount++;
