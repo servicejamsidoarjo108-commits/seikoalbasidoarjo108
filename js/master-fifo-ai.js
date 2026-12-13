@@ -549,3 +549,175 @@
     sembunyikanTombolScanAiProduk();
   }, 1000);
 })();
+
+// === MODUL CROSS-CHECK NILAI MODAL (HOROPOS vs DATABASE) — MULTI-BAHASA ===
+(function () {
+  if (window._crossCheckModalInit) return;
+  window._crossCheckModalInit = true;
+
+  function getLangCC() {
+    const ls = (localStorage.getItem('horopos_lang') || localStorage.getItem('lang') || '').toLowerCase();
+    if (ls.startsWith('zh')) return 'zh';
+    if (ls.startsWith('en')) return 'en';
+    if (ls.startsWith('id')) return 'id';
+    const txt = document.body.innerText.slice(0, 400);
+    if (/查看|库存|批次|退出/.test(txt)) return 'zh';
+    if (/View FIFO|Large Text|OWNER|Logout|All Stock/i.test(txt)) return 'en';
+    return 'id';
+  }
+
+  const DICT_CC = {
+    id: {
+      btn: '🔍 Cek DB',
+      loading: '🔍 Mengecek Sinkronisasi Database...',
+      title: '🔍 Cross-Check Nilai Modal',
+      ok: '✅ 100% KLOP — HoroPOS, Master DB, dan FIFO sama persis.',
+      warn: '⚠️ TERDETEKSI SELISIH — Cek rincian di bawah.',
+      cacheWarn: (diff) => `ℹ️ Memori browser beda <b>${diff}</b> dari DB. Klik <b>Refresh Data</b> untuk menyegarkan tampilan.`,
+      listTitle: (n) => `Item Selisih Master vs FIFO (${n}):`,
+      stokDb: 'Stok DB',
+      lblBrowser: '1. Layar HoroPOS (Browser):',
+      lblMaster: '2. Database Master:',
+      lblFifo: '3. Database FIFO (Neraca):',
+      lblDiff: 'Selisih Master vs FIFO:',
+      btnRefresh: '🔄 Refresh Data',
+      btnClose: 'Tutup',
+      err: 'Gagal Cross-Check:'
+    },
+    en: {
+      btn: '🔍 Check DB',
+      loading: '🔍 Checking Database Sync...',
+      title: '🔍 Cost Value Cross-Check',
+      ok: '✅ 100% MATCHED — HoroPOS, Master DB, and FIFO are identical.',
+      warn: '⚠️ MISMATCH DETECTED — Check details below.',
+      cacheWarn: (diff) => `ℹ️ Browser memory differs by <b>${diff}</b> from DB. Click <b>Refresh Data</b> to sync view.`,
+      listTitle: (n) => `Master vs FIFO Mismatch Items (${n}):`,
+      stokDb: 'DB Stock',
+      lblBrowser: '1. HoroPOS Screen (Browser):',
+      lblMaster: '2. Master Database:',
+      lblFifo: '3. FIFO Database (Balance Sheet):',
+      lblDiff: 'Master vs FIFO Difference:',
+      btnRefresh: '🔄 Refresh Data',
+      btnClose: 'Close',
+      err: 'Cross-Check Failed:'
+    },
+    zh: {
+      btn: '🔍 核对库存',
+      loading: '🔍 正在核对数据库同步...',
+      title: '🔍 成本价值核对 (Cross-Check)',
+      ok: '✅ 100% 一致 — HoroPOS、主数据库与 FIFO 完全匹配。',
+      warn: '⚠️ 检测到差异 — 请查看下方明细。',
+      cacheWarn: (diff) => `ℹ️ 浏览器缓存与数据库相差 <b>${diff}</b>。请点击<b>刷新数据</b>同步显示。`,
+      listTitle: (n) => `主库与 FIFO 差异项目 (${n}):`,
+      stokDb: '主库库存',
+      lblBrowser: '1. HoroPOS 界面 (浏览器):',
+      lblMaster: '2. 主数据库 (Master):',
+      lblFifo: '3. FIFO 数据库 (资产负债表):',
+      lblDiff: '主库与 FIFO 差额:',
+      btnRefresh: '🔄 刷新数据',
+      btnClose: '关闭',
+      err: '核对失败:'
+    }
+  };
+
+  window.bukaCrossCheckModal = async function () {
+    if (typeof isPemilik !== 'function' || !isPemilik()) return;
+    const T = DICT_CC[getLangCC()] || DICT_CC.id;
+
+    let ov = document.getElementById('ovCrossCheckModal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ovCrossCheckModal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+      ov.onclick = (e) => { if (e.target === ov) ov.style.display = 'none'; };
+      document.body.appendChild(ov);
+    }
+
+    ov.style.display = 'flex';
+    ov.innerHTML = `<div style="background:#fff;color:#0f172a;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:sans-serif;">
+      <div style="font-weight:700;font-size:15px;">${T.loading}</div>
+    </div>`;
+
+    try {
+      const sumUI = (arr) => (arr || []).reduce((s, x) => s + (Number(x.stok || 0) * Number(x.harga_beli || 0)), 0);
+      const totalBrowser = sumUI(db.produk) + sumUI(db.sparePart) + sumUI(db.stokBaterai);
+
+      const { data, error } = await supabaseClient.rpc('cek_sinkron_modal_fifo');
+      if (error) throw error;
+
+      const totalMaster = Number(data.total_master || 0);
+      const totalFifo = Number(data.total_fifo || 0);
+      const selisihDB = totalMaster - totalFifo;
+      const selisihUI = totalBrowser - totalMaster;
+      const klopSemua = selisihDB === 0 && selisihUI === 0;
+      const items = Array.isArray(data.detail_selisih) ? data.detail_selisih : [];
+
+      const badge = klopSemua
+        ? `<div style="background:#dcfce7;color:#166534;padding:10px 12px;border-radius:8px;font-weight:700;font-size:13px;margin:10px 0;">${T.ok}</div>`
+        : `<div style="background:#fee2e2;color:#991b1b;padding:10px 12px;border-radius:8px;font-weight:700;font-size:13px;margin:10px 0;">${T.warn}</div>`;
+
+      const cacheWarn = selisihUI !== 0
+        ? `<div style="background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;">${T.cacheWarn(rp(selisihUI))}</div>`
+        : '';
+
+      const listHtml = items.length ? `
+        <div style="margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px;">
+          <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px;">${T.listTitle(items.length)}</div>
+          <div style="max-height:180px;overflow-y:auto;font-size:12px;">
+            ${items.map(it => `
+              <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e2e8f0;">
+                <div><b>${esc(it.nama)}</b><div style="font-size:11px;color:#64748b;">${T.stokDb}: ${it.stok_master} | FIFO: ${it.stok_fifo}</div></div>
+                <div style="font-weight:700;color:#b91c1c;">${rp(it.selisih_nilai)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>` : '';
+
+      ov.innerHTML = `
+        <div style="background:#fff;color:#0f172a;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:15px;">${T.title}</strong>
+            <button onclick="document.getElementById('ovCrossCheckModal').style.display='none'" style="border:none;background:#f1f5f9;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+          </div>
+          ${badge}
+          ${cacheWarn}
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;line-height:1.8;">
+            <div style="display:flex;justify-content:space-between;"><span>${T.lblBrowser}</span><b>${rp(totalBrowser)}</b></div>
+            <div style="display:flex;justify-content:space-between;"><span>${T.lblMaster}</span><b>${rp(totalMaster)}</b></div>
+            <div style="display:flex;justify-content:space-between;"><span>${T.lblFifo}</span><b>${rp(totalFifo)}</b></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;margin-top:4px;padding-top:4px;">
+              <span>${T.lblDiff}</span>
+              <b style="color:${selisihDB === 0 ? '#15803d' : '#b91c1c'};">${rp(selisihDB)}</b>
+            </div>
+          </div>
+          ${listHtml}
+          <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
+            <button onclick="if(typeof tarikSemuaData==='function'){tarikSemuaData();setTimeout(bukaCrossCheckModal,1200);}" style="padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">${T.btnRefresh}</button>
+            <button onclick="document.getElementById('ovCrossCheckModal').style.display='none'" style="padding:8px 14px;border-radius:8px;border:none;background:#0f172a;color:#fff;cursor:pointer;font-size:12px;font-weight:600;">${T.btnClose}</button>
+          </div>
+        </div>`;
+    } catch (e) {
+      ov.innerHTML = `<div style="background:#fff;color:#991b1b;border-radius:12px;max-width:420px;width:100%;padding:18px;">
+        <b>${T.err}</b> ${esc(e.message)}
+        <div style="margin-top:10px;text-align:right;"><button onclick="document.getElementById('ovCrossCheckModal').style.display='none'">${T.btnClose}</button></div>
+      </div>`;
+    }
+  };
+
+  setInterval(() => {
+    const isOwn = typeof isPemilik === 'function' && isPemilik();
+    let btn = document.getElementById('btnCrossCheckModal');
+    if (!isOwn) { if (btn) btn.style.display = 'none'; return; }
+    const T = DICT_CC[getLangCC()] || DICT_CC.id;
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnCrossCheckModal';
+      btn.onclick = window.bukaCrossCheckModal;
+      btn.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:890;padding:8px 12px;border-radius:999px;background:#0f172a;color:#fff;border:1px solid #334155;font-weight:700;font-size:12px;box-shadow:0 4px 10px rgba(0,0,0,.2);cursor:pointer;';
+      document.body.appendChild(btn);
+    }
+    if (btn.textContent !== T.btn) btn.textContent = T.btn;
+    btn.style.display = 'inline-block';
+  }, 2000);
+})();
+
