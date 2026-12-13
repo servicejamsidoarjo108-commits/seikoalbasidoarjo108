@@ -2296,24 +2296,16 @@ window.auditSistem = async function () {
     return _t('tpl')(nama, namaToko, isi);
   }
 
-  async function kirimViaFonnte(targetHp, pesan) {
-    const apiUrl = localStorage.getItem('ta_wa_api_url') || 'https://api.fonnte.com/send';
-    const token = localStorage.getItem('ta_wa_api_token') || '';
-    if (!token) throw new Error(_t('errToken'));
+    async function kirimViaFonnte(targetHp, pesan) {
+    const nomor = String(targetHp || '').replace(/\D/g, '');
+    if (nomor.length < 9) throw new Error('Nomor HP tidak valid');
 
-    const fd = new URLSearchParams();
-    fd.append('target', targetHp);
-    fd.append('message', pesan);
-    fd.append('countryCode', '62');
-
-    const res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { Authorization: token },
-      body: fd
+    const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
+      body: { channel: 'wa', target: nomor, message: pesan }
     });
-    const hasil = await res.json();
-    if (!hasil || hasil.status === false) throw new Error(hasil?.reason || 'Fonnte error');
-    return hasil;
+    if (error) throw new Error(error.message || 'Gagal menghubungi Server WA');
+    if (!data || data.ok === false) throw new Error(data?.error || data?.data?.reason || 'Fonnte error');
+    return data;
   }
 
   function buatModalBlast() {
