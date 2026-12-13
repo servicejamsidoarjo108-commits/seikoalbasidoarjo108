@@ -826,7 +826,10 @@ const I18N_DICT = {
   'Gagal kirim Telegram. Cek Secrets di Supabase.': { en: 'Failed to send Telegram. Check Secrets in Supabase.', zh: 'Telegram 发送失败，请检查 Supabase Secrets。' },
   'Status WhatsApp API (Server Aman) disimpan!': { en: 'WhatsApp API (Secure Server) status saved!', zh: 'WhatsApp API（安全服务器）状态已保存！' },
   'Status Telegram Bot (Server Aman) disimpan!': { en: 'Telegram Bot (Secure Server) status saved!', zh: 'Telegram 机器人（安全服务器）状态已保存！' },
-  
+  'Mode Server Aman:': { en: 'Secure Server Mode:', zh: '安全服务器模式：' },
+  'Endpoint & API Token Fonnte tersimpan terenkripsi di Supabase Secrets.': { en: 'Fonnte Endpoint & API Token are encrypted in Supabase Secrets.', zh: 'Fonnte 接口与令牌已加密保存在 Supabase Secrets 中。' },
+  'Bot Token & Chat ID Telegram tersimpan terenkripsi di Supabase Secrets.': { en: 'Telegram Bot Token & Chat ID are encrypted in Supabase Secrets.', zh: 'Telegram 机器人令牌与群组 ID 已加密保存在 Supabase Secrets 中。' },
+
 };
 
 // Kamus khusus Struk / Nota Cetak (Browser & Bluetooth Thermal)
