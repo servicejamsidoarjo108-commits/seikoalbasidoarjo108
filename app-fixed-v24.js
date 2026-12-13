@@ -3283,9 +3283,14 @@ function hitungLaporanKeuangan() {
   const saldoBank = saldoBankTercatat + nonTunaiTanpaBank;
   const noteBank = $('nr_bank_note');
   if (noteBank) {
-    if (nonTunaiTanpaBank !== 0) {
+  if (nonTunaiTanpaBank !== 0) {
       noteBank.style.display = 'block';
-      noteBank.textContent = `⚠️ Termasuk ${rp(nonTunaiTanpaBank)} non-tunai belum terikat rekening`;
+  const _langBank = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+      noteBank.textContent = _langBank.startsWith('zh')
+        ? `⚠️ 包含 ${rp(nonTunaiTanpaBank)} 尚未绑定银行账户的非现金款项`
+        : _langBank.startsWith('en')
+          ? `⚠️ Includes ${rp(nonTunaiTanpaBank)} non-cash not yet linked to a bank account`
+          : `⚠️ Termasuk ${rp(nonTunaiTanpaBank)} non-tunai belum terikat rekening`;
     } else {
       noteBank.style.display = 'none';
     }
