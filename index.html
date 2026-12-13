@@ -950,8 +950,11 @@
         <h3>📲 WhatsApp Gateway API (Fonnte / Custom)</h3>
         <p style="font-size:13px;color:#475569;margin-top:0;">Jika aktif, tombol WA mengirim pesan otomatis di latar belakang. Jika nonaktif, otomatis membuka aplikasi WhatsApp (`wa.me`).</p>
         <div class="row">
-          <div><label>Endpoint API URL</label><input id="waApiUrl" placeholder="https://api.fonnte.com/send"></div>
-          <div><label>API Token / Authorization</label><input id="waApiToken" type="password" placeholder="Masukkan token Fonnte..."></div>
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 12px;border-radius:8px;font-size:13px;margin:10px 0;">
+      🔒 <b>Mode Server Aman:</b> Endpoint &amp; API Token Fonnte tersimpan terenkripsi di Supabase Secrets.
+      </div>
+      <div style="display:none">
+        <!-- biarkan input waApiUrl & waApiToken tetap di dalam sini agar tidak error -->
         </div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
           <input type="checkbox" id="waApiAktif" style="width:22px;height:22px;flex-shrink:0;">
@@ -967,8 +970,11 @@
         <h3 style="color:#0369a1;border-bottom-color:#bae6fd;">✈️ Notifikasi Telegram Bot (Tambahan / Anti-Blokir)</h3>
         <p style="font-size:13px;color:#334155;margin-top:0;">Berjalan berdampingan dengan WA (tidak menggantikan WA). Cocok untuk menerima salinan Laporan Tutup Kasir, Laporan Harian, &amp; Bukti Ambil Servis ke HP/Grup Telegram Pemilik.</p>
         <div class="row">
-          <div><label>Bot Token (dari @BotFather)</label><input id="tgBotToken" type="password" placeholder="123456:ABC-DEF..."></div>
-          <div><label>Chat ID Tujuan (Pemilik / Grup)</label><input id="tgChatId" placeholder="Contoh: 123456789"></div>
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 12px;border-radius:8px;font-size:13px;margin:10px 0;">
+        🔒 <b>Mode Server Aman:</b> Bot Token &amp; Chat ID Telegram tersimpan terenkripsi di Supabase Secrets.
+        </div>
+        <div style="display:none">
+        <!-- biarkan input tgBotToken & tgChatId tetap di dalam sini agar tidak error -->
         </div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
           <input type="checkbox" id="tgAktif" style="width:22px;height:22px;flex-shrink:0;">
