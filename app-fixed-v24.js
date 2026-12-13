@@ -465,13 +465,11 @@ async function muatProfilDanToko(userId) {
 
   currentTenant = { toko_id: profil.toko_id, toko, profil, pengaturan: peng || null };
   if (peng) {
-    if (peng.wa_api_url) localStorage.setItem('ta_wa_api_url', peng.wa_api_url);
-    if (peng.wa_api_token !== undefined && peng.wa_api_token !== null) localStorage.setItem('ta_wa_api_token', peng.wa_api_token);
-    localStorage.setItem('ta_wa_api_aktif', peng.wa_api_aktif ? '1' : '0');
-    if (peng.tg_bot_token !== undefined && peng.tg_bot_token !== null) localStorage.setItem('ta_tg_token', peng.tg_bot_token);
-    if (peng.tg_chat_id !== undefined && peng.tg_chat_id !== null) localStorage.setItem('ta_tg_chat_id', peng.tg_chat_id);
-    localStorage.setItem('ta_tg_aktif', peng.tg_aktif ? '1' : '0');
-  }
+  localStorage.removeItem('ta_wa_api_token');
+  localStorage.removeItem('ta_tg_token');
+  localStorage.setItem('ta_wa_api_aktif', peng.wa_api_aktif ? '1' : '0');
+  localStorage.setItem('ta_tg_aktif', peng.tg_aktif ? '1' : '0');
+}
   terapkanIdentitasToko();
   return currentTenant;
 }
@@ -2761,21 +2759,19 @@ async function openWA(hp, text, noFallback = false) {
   if (phone.startsWith('8')) phone = '62' + phone;
   if (!phone || phone === '62' || phone.length < 9) return alert('Nomor HP tidak valid.');
 
-  // Jika WhatsApp Gateway API (Fonnte/Custom) aktif & token terisi, kirim otomatis di latar belakang
+    // Kirim WA otomatis lewat Supabase Edge Function (token aman di server)
   const apiAktif = localStorage.getItem('ta_wa_api_aktif') === '1';
-  const apiUrl = (localStorage.getItem('ta_wa_api_url') || '').trim();
-  const apiToken = (localStorage.getItem('ta_wa_api_token') || '').trim();
-  if (apiAktif && apiUrl && apiToken && text) {
+  if (apiAktif && text) {
     try {
-      flash('📤 Mengirim pesan WA via API...', 'ok');
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Authorization': apiToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ target: phone, message: text })
+      flash('📤 Mengirim pesan WA via Server Aman...', 'ok');
+      const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
+        body: { channel: 'wa', target: phone, message: text }
       });
-      if (res.ok) {
-        flash('✅ Pesan WA terkirim otomatis via API!');
+      if (!error && data?.ok) {
+        flash('✅ Pesan WA terkirim otomatis via Server!');
         return;
+      }
+      console.warn('WA Edge Function gagal:', error || data);
       }
     } catch (e) {
       console.warn('WA API gagal, fallback ke wa.me:', e);
