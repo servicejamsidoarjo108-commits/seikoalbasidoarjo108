@@ -2772,7 +2772,6 @@ async function openWA(hp, text, noFallback = false) {
         return;
       }
       console.warn('WA Edge Function gagal:', error || data);
-      }
     } catch (e) {
       console.warn('WA API gagal, fallback ke wa.me:', e);
     }
