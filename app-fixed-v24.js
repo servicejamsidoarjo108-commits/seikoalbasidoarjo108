@@ -6029,8 +6029,6 @@ async function kirimTelegram(text) {
 }
 
 async function tesTgBot() {
-  const token = txt('tgBotToken'), chatId = txt('tgChatId');
-  if (!token || !chatId) return flash('Isi Bot Token dan Chat ID terlebih dahulu', 'err');
   const toko = getToko();
   try {
     flash('📤 Menguji koneksi Telegram via Server...', 'ok');
