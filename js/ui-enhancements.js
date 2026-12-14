@@ -2932,3 +2932,173 @@ window.auditSistem = async function () {
     }
   });
 })();
+
+// === STATUS KUOTA WHATSAPP (FONNTE) — KHUSUS PEMILIK DI SETTING → SISTEM & AUDIT ===
+(function () {
+  if (window._kuotaFonnteLoaded) return;
+  window._kuotaFonnteLoaded = true;
+
+  function teksFnt() {
+    const lang = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (lang.startsWith('zh')) {
+      return {
+        judul: '📲 WhatsApp 额度状态 (Fonnte)',
+        btn: '🔄 检查额度',
+        loading: '正在读取...',
+        belum: '点击“检查额度”查看 Fonnte 剩余消息额度与设备连接状态。',
+        sisa: '剩余消息额度',
+        pesan: '条消息',
+        konek: '🟢 已连接',
+        putus: '🔴 未连接',
+        nomor: '绑定号码',
+        paket: '当前套餐',
+        terkirim: '已发消息',
+        exp: '有效期至',
+        dicek: '最后检查',
+        gagal: '检查失败：'
+      };
+    }
+    if (lang.startsWith('en')) {
+      return {
+        judul: '📲 WhatsApp Gateway Quota (Fonnte)',
+        btn: '🔄 Check Quota',
+        loading: 'Checking...',
+        belum: 'Tap "Check Quota" to view live Fonnte message quota & device connection status.',
+        sisa: 'Remaining Quota',
+        pesan: 'messages',
+        konek: '🟢 Connected',
+        putus: '🔴 Disconnected',
+        nomor: 'Device Number',
+        paket: 'Package',
+        terkirim: 'Messages Sent',
+        exp: 'Valid Until',
+        dicek: 'Last checked',
+        gagal: 'Failed to check: '
+      };
+    }
+    return {
+      judul: '📲 Status Kuota WhatsApp (Fonnte)',
+      btn: '🔄 Cek Kuota',
+      loading: 'Mengambil data...',
+      belum: 'Klik "Cek Kuota" untuk melihat sisa kuota pesan & status koneksi WA Fonnte secara langsung.',
+      sisa: 'Sisa Kuota',
+      pesan: 'pesan',
+      konek: '🟢 Terhubung',
+      putus: '🔴 Terputus',
+      nomor: 'Nomor WA',
+      paket: 'Paket',
+      terkirim: 'Pesan Terkirim',
+      exp: 'Masa Aktif',
+      dicek: 'Terakhir dicek',
+      gagal: 'Gagal cek kuota: '
+    };
+  }
+
+  window.cekKuotaFonnte = async function () {
+    const body = document.getElementById('isiKuotaFonnte');
+    const btn = document.getElementById('btnCekKuotaFnt');
+    if (!body) return;
+    if (typeof isPemilik !== 'function' || !isPemilik()) return;
+
+    const t = teksFnt();
+    if (btn) { btn.disabled = true; btn.textContent = t.loading; }
+
+    try {
+      const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
+        body: { channel: 'fonnte_status' }
+      });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || data?.data?.reason || 'Token tidak valid');
+
+      const d = data.data || {};
+      const isConn = String(d.device_status || '').toLowerCase() === 'connect';
+      const rawQuota = d.quota;
+      const numQuota = Number(rawQuota);
+      const isNum = rawQuota !== '' && rawQuota !== null && rawQuota !== undefined && !isNaN(numQuota);
+      const quotaTxt = isNum ? numQuota.toLocaleString('id-ID') : (rawQuota || '-');
+      const sentTxt = Number(d.messages || 0).toLocaleString('id-ID');
+      const waktu = data.checked_at
+        ? new Date(data.checked_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '-';
+
+      const badgeBg = isConn ? '#dcfce7' : '#fee2e2';
+      const badgeTxt = isConn ? '#166534' : '#991b1b';
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11.5px;color:#64748b;font-weight:600;">${t.sisa}</div>
+            <span style="font-size:24px;font-weight:800;color:${isNum && numQuota < 50 ? '#dc2626' : '#0f172a'};">${quotaTxt}</span>
+            ${isNum ? `<span style="font-size:13px;color:#475569;"> ${t.pesan}</span>` : ''}
+          </div>
+          <span style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${badgeBg};color:${badgeTxt};">
+            ${isConn ? t.konek : t.putus}
+          </span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+          ${[
+            [t.nomor, d.device || '-'],
+            [t.paket, d.package || '-'],
+            [t.terkirim, sentTxt],
+            [t.exp, d.expired || '-']
+          ].map(([lbl, val]) => `
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;">
+              <div style="font-size:11px;color:#64748b;font-weight:600;">${lbl}</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:2px;word-break:break-word;">${val}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="font-size:11.5px;color:#64748b;">
+          ${d.name ? `Device: <b>${d.name}</b> • ` : ''}${t.dicek}: <b>${waktu}</b>
+        </div>
+      `;
+    } catch (err) {
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = t.btn; }
+    }
+  };
+
+  function pasangKartuKuotaFonnte() {
+    const pemilik = typeof isPemilik === 'function' && isPemilik();
+    let card = document.getElementById('cardKuotaFonnte');
+
+    if (!pemilik) {
+      if (card) card.style.display = 'none';
+      return;
+    }
+
+    const cldCard = document.getElementById('cardKuotaCloudinary');
+    const supaCard = document.getElementById('cardKuotaSupabase');
+    const anchor = cldCard || supaCard || document.getElementById('cardAuditTrail');
+    if (!anchor) return;
+
+    const t = teksFnt();
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'cardKuotaFonnte';
+      card.className = 'card';
+      card.style.cssText = 'background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 id="judulKuotaFnt" style="margin:0;color:#0f172a;">${t.judul}</h3>
+          <button id="btnCekKuotaFnt" type="button" class="btn blue" onclick="cekKuotaFonnte()" style="width:auto;padding:7px 14px;font-size:13px;">${t.btn}</button>
+        </div>
+        <div id="isiKuotaFonnte" style="font-size:13px;color:#475569;">${t.belum}</div>
+      `;
+      if (cldCard || supaCard) anchor.insertAdjacentElement('afterend', card);
+      else anchor.parentElement.insertBefore(card, anchor);
+    } else {
+      card.style.display = '';
+      const j = document.getElementById('judulKuotaFnt');
+      const b = document.getElementById('btnCekKuotaFnt');
+      if (j && j.textContent !== t.judul) j.textContent = t.judul;
+      if (b && !b.disabled && b.textContent !== t.btn) b.textContent = t.btn;
+    }
+  }
+
+  setInterval(pasangKartuKuotaFonnte, 800);
+})();
+
