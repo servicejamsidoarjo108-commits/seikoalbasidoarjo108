@@ -1221,6 +1221,7 @@ async function prosesBayar() {
       id: data.id, waktu: nowISO(), subtotal: data.subtotal, diskon: data.diskon, total: data.total,
       bayar: metode === 'tunai' ? bayar : data.total, kembali: metode === 'tunai' ? (bayar - data.total) : 0,
       metode, cust_nama: cNama, cust_hp: cHp, poin_dipakai: h.tukarPoin, poin_didapat: data.poin_didapat,
+      garansi_hari: Number(data.garansi_hari ?? $('garansiHari')?.value ?? 0),
       items: data.items.map(i => ({ jual_id: data.id, produk_id: i.produk_id, nama: i.nama, harga: i.harga, qty: i.qty }))
     };
     db.jual.unshift(trxHeader);
@@ -2783,14 +2784,55 @@ window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text || '')}`, '_b
 function shareStrukDigital(trxId) {
   const t = db.jual.find(x => x.id === trxId); if (!t) return;
   const toko = getToko(), garis = '=========================';
-  let text = `*${toko.nama.toUpperCase()}*\n${toko.alamat}\nTelp: ${toko.telp}\n${garis}\n*NOTA PENJUALAN*\n${garis}\n*No:* ${t.id}\nTanggal: ${new Date(t.waktu).toLocaleString('id-ID')}\nPembeli: ${t.cust_nama || '-'}\n${garis}\n*DAFTAR BELANJA*\n`;
+  const lang = (typeof _getWaLang === 'function') ? _getWaLang() : (localStorage.getItem('ta_lang') || 'id');
+  const locale = lang === 'zh' ? 'zh-CN' : (lang === 'en' ? 'en-US' : 'id-ID');
+
+  const T = {
+    id: {
+      judul: 'NOTA PENJUALAN', no: 'No', tgl: 'Tanggal', pembeli: 'Pembeli', daftar: 'DAFTAR BELANJA',
+      sub: 'Subtotal', disc: 'Diskon', poin: 'Tukar Poin', tot: 'TOTAL', byr: 'Bayar', kmb: 'Kembali',
+      garJudul: 'GARANSI PRODUK', garDur: 'Masa Garansi', garExp: 'Berlaku s/d',
+      sk: 'SYARAT & KETENTUAN:',
+      note: 'Simpan pesan ini sebagai bukti pembelian',
+      noteGar: 'Simpan pesan ini sebagai bukti pembelian & garansi',
+      dur: (h) => h === 730 ? '2 Tahun (730 hari)' : h === 365 ? '1 Tahun (365 hari)' : h === 180 ? '6 Bulan (180 hari)' : `${h} hari`
+    },
+    en: {
+      judul: 'SALES RECEIPT', no: 'No', tgl: 'Date', pembeli: 'Customer', daftar: 'ITEMS',
+      sub: 'Subtotal', disc: 'Discount', poin: 'Points Used', tot: 'TOTAL', byr: 'Paid', kmb: 'Change',
+      garJudul: 'PRODUCT WARRANTY', garDur: 'Duration', garExp: 'Valid until',
+      sk: 'TERMS & CONDITIONS:',
+      note: 'Please keep this message as proof of purchase',
+      noteGar: 'Please keep this message as proof of purchase & warranty',
+      dur: (h) => h === 730 ? '2 Years (730 days)' : h === 365 ? '1 Year (365 days)' : h === 180 ? '6 Months (180 days)' : `${h} days`
+    },
+    zh: {
+      judul: '销售单据', no: '单号', tgl: '日期', pembeli: '客户', daftar: '购物清单',
+      sub: '小计', disc: '折扣', poin: '积分抵扣', tot: '总计', byr: '实付', kmb: '找零',
+      garJudul: '产品保修', garDur: '保修期限', garExp: '有效期至',
+      sk: '条款与细则：',
+      note: '请保留此消息作为购买凭证',
+      noteGar: '请保留此消息作为购买及保修凭证',
+      dur: (h) => h === 730 ? '2年 (730天)' : h === 365 ? '1年 (365天)' : h === 180 ? '6个月 (180天)' : `${h}天`
+    }
+  }[lang] || {};
+
+  let text = `*${toko.nama.toUpperCase()}*\n${toko.alamat}\nTelp: ${toko.telp}\n${garis}\n*${T.judul}*\n${garis}\n*${T.no}:* ${t.id}\n${T.tgl}: ${new Date(t.waktu).toLocaleString(locale)}\n${T.pembeli}: ${t.cust_nama || '-'}\n${garis}\n*${T.daftar}*\n`;
   (t.items || []).forEach(i => { text += `- ${i.nama}\n  ${i.qty} x ${rp(i.harga)} = ${rp(i.qty * i.harga)}\n`; });
-  text += `${garis}\nSubtotal : ${rp(t.subtotal)}\n`;
-  if (t.diskon > 0) text += `Diskon   : -${rp(t.diskon)}\n`;
-  if (t.poin_dipakai > 0) text += `Tukar Poin: -${rp(t.poin_dipakai * NILAI_POIN)}\n`;
-  text += `*TOTAL    : ${rp(t.total)}*\nBayar    : ${rp(t.bayar)}\nKembali  : ${rp(t.kembali)}\n${garis}\n`;
-  if (toko.syarat_singkat) text += `*SYARAT & KETENTUAN:*\n${toko.syarat_singkat}\n${garis}\n`;
-  text += `${toko.footer}\n_Simpan pesan ini sebagai bukti pembelian_`;
+  text += `${garis}\n${T.sub} : ${rp(t.subtotal)}\n`;
+  if (t.diskon > 0) text += `${T.disc}   : -${rp(t.diskon)}\n`;
+  if (t.poin_dipakai > 0) text += `${T.poin}: -${rp(t.poin_dipakai * NILAI_POIN)}\n`;
+  text += `*${T.tot}    : ${rp(t.total)}*\n${T.byr}    : ${rp(t.bayar)}\n${T.kmb}  : ${rp(t.kembali)}\n${garis}\n`;
+
+  const garHari = Number(t.garansi_hari || 0);
+  if (garHari > 0) {
+    const tglExp = new Date(new Date(t.waktu || Date.now()).getTime() + garHari * 86400000)
+      .toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+    text += `🛡️ *${T.garJudul}*\n${T.garDur} : ${T.dur(garHari)}\n${T.garExp} : *${tglExp}*\n${garis}\n`;
+  }
+
+  if (toko.syarat_singkat) text += `*${T.sk}*\n${toko.syarat_singkat}\n${garis}\n`;
+  text += `${toko.footer}\n_${garHari > 0 ? T.noteGar : T.note}_`;
   openWA(t.cust_hp, text);
 }
 
