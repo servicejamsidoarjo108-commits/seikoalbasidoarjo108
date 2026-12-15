@@ -2991,17 +2991,10 @@ function cetakNotaGabunganServis(groupId) {
 }
 
 function cetakStrukGabunganBaterai(listData, nama, telp, totalBiaya) {
-  const toko = getToko();
-  const itemsHTML = listData.map((b, idx) => `<tr>
-        <td style="font-size:10px;padding:2px 0;">${idx + 1}. ${esc(b.produk)}</td>
-        <td style="font-size:10px;text-align:center;">${esc(b.tipe)}</td>
-        <td style="font-size:10px;text-align:right;">${(b.biaya || 0).toLocaleString('id-ID')}</td></tr>`).join('');
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
-  ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c b">STRUK BATERAI</div><hr>
-  <div>Pelanggan: ${esc(nama)}</div><div>Tgl: ${new Date().toLocaleDateString(getDateLocale())}</div><hr>
-  <table><tr><th style="text-align:left;font-size:10px">Jam</th><th style="font-size:10px">Baterai</th><th style="text-align:right;font-size:10px">Harga</th></tr>${itemsHTML}</table><hr>
-  <table><tr><td class="b">TOTAL (${listData.length} item)</td><td class="b" style="text-align:right">Rp ${totalBiaya.toLocaleString('id-ID')}</td></tr></table><hr>
-  <div class="c" style="font-size:9px;">Garansi baterai s/d ${new Date(listData[0].tgl_expired).toLocaleDateString(getDateLocale())}<br><br>${esc(toko.footer)}</div></body></html>`);
+  const first = Array.isArray(listData) ? listData[0] : listData;
+  const notaId = first?.group_id || first?.id;
+  if (!notaId) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(notaId)}`, '_blank', 'noopener');
 }
 
 function cetakKartuBaterai(id) {
