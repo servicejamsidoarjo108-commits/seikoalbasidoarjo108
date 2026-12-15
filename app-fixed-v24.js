@@ -1239,13 +1239,18 @@ async function prosesBayar() {
           });
           daftarKode.push(`• ${item.produk}: *${kode}* (Exp: ${item.tgl_expired || '-'})`);
         }
-        if (daftarKode.length) {
+          if (daftarKode.length) {
           const namaWa = cNama || 'Pelanggan';
           const langWa = (typeof _getWaLang === 'function') ? _getWaLang() : (localStorage.getItem('ta_lang') || 'id');
+          const notaBatId = data.baterai_garansi[0]?.group_id || data.baterai_garansi[0]?.id || '';
+          const linkNotaBat = notaBatId ? `\n\n📄 *Kartu E-Warranty & PDF:*\nhttps://horopos.com/nota/?id=${encodeURIComponent(notaBatId)}` : '';
+          const linkNotaEn  = notaBatId ? `\n\n📄 *E-Warranty Card & PDF:*\nhttps://horopos.com/nota/?id=${encodeURIComponent(notaBatId)}` : '';
+          const linkNotaZh  = notaBatId ? `\n\n📄 *电子保修卡 / PDF:*\nhttps://horopos.com/nota/?id=${encodeURIComponent(notaBatId)}` : '';
+
           const pesanWA = {
-            id: `Halo ${namaWa},\nTerima kasih telah mengganti baterai jam tangan Anda.\n\n*E-WARRANTY & KODE KLAIM*\n${daftarKode.join('\n')}\n\nSimpan pesan ini. Tunjukkan kode di atas saat melakukan klaim garansi.`,
-            en: `Hello ${namaWa},\nThank you for replacing your watch battery with us.\n\n*E-WARRANTY & CLAIM CODE*\n${daftarKode.join('\n')}\n\nPlease save this message and show the code above when claiming your warranty.`,
-            zh: `您好 ${namaWa}，\n感谢您在本店更换手表电池。\n\n*电子保修单与索赔码*\n${daftarKode.join('\n')}\n\n请保存此消息，申请保修时请出示上方索赔码。`
+            id: `Halo ${namaWa},\nTerima kasih telah mengganti baterai jam tangan Anda.\n\n*E-WARRANTY & KODE KLAIM*\n${daftarKode.join('\n')}\n\nSimpan pesan ini. Tunjukkan kode di atas saat melakukan klaim garansi.${linkNotaBat}`,
+            en: `Hello ${namaWa},\nThank you for replacing your watch battery with us.\n\n*E-WARRANTY & CLAIM CODE*\n${daftarKode.join('\n')}\n\nPlease save this message and show the code above when claiming your warranty.${linkNotaEn}`,
+            zh: `您好 ${namaWa}，\n感谢您在本店更换手表电池。\n\n*电子保修单与索赔码*\n${daftarKode.join('\n')}\n\n请保存此消息，申请保修时请出示上方索赔码。${linkNotaZh}`
           };
           openWA(cHp, pesanWA[langWa] || pesanWA.id, true);
         }
