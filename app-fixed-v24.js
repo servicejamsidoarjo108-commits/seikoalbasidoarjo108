@@ -2285,19 +2285,6 @@ function hitungMDR(total, metode) {
   }
 }
 
-function cetakViaRawBT(html) {
-  try {
-    const teks = htmlKeTeksStruk(html) + '\n\n\n';
-    const b64 = btoa(unescape(encodeURIComponent(teks)));
-    window.location.href = 'rawbt:base64,' + b64;
-    flash('🖨️ Mengirim struk ke Printer Bluetooth (RawBT)...');
-    return true;
-  } catch (e) {
-    flash('Gagal mengirim ke RawBT: ' + e.message, 'err');
-    return false;
-  }
-}
-
 function cetakHTML(html) {
   if (typeof trStruk === 'function') {
     const _imgs = [];
@@ -2308,20 +2295,7 @@ function cetakHTML(html) {
     html = trStruk(html);
     html = html.replace(/__IMG_SAFE_(\d+)__/g, (_, i) => _imgs[i]);
   }
-  // 1. Jika mode Bluetooth Web aktif & terhubung (Chrome)
-  if (localStorage.getItem('ta_bt_aktif') === '1' && btCharacteristic) {
-    const teks = htmlKeTeksStruk(html);
-    btPrintText(teks).then(ok => {
-      if (ok) flash('🖨️ Struk dicetak via Bluetooth');
-      else cetakViaBrowser(html);
-    }).catch(() => cetakViaBrowser(html));
-    return;
-  }
-  // 2. Jika mode RawBT APK aktif (Android WebView)
-  if (localStorage.getItem('ta_rawbt_aktif') === '1') {
-    cetakViaRawBT(html);
-    return;
-  }
+ 
   // 3. Tampilkan Modal Preview Struk (aman di APK & Browser, selalu ada tombol Kembali)
   cetakViaBrowser(html);
 }
@@ -2342,7 +2316,6 @@ function cetakViaBrowser(html) {
       </div>
       <iframe id="framePreviewStruk" style="width:100%;flex:1;min-height:360px;border:none;background:#fff;"></iframe>
       <div style="padding:10px 12px;background:#f8fafc;border-top:1.5px solid #cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" onclick="cetakViaRawBT(__lastPrintHTML)" style="background:#15803d;color:#fff;border:none;border-radius:10px;padding:12px;font-weight:800;font-size:14px;">🖨️ Bluetooth (RawBT)</button>
         <button type="button" onclick="printIframeStruk()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:12px;font-weight:800;font-size:14px;">🖨️ Print Browser</button>
       </div>
     </div>`;
@@ -2363,7 +2336,7 @@ function printIframeStruk() {
       fr.contentWindow.print();
     }
   } catch (e) {
-    flash('Print sistem tidak tersedia di perangkat ini. Gunakan tombol Bluetooth (RawBT).', 'err');
+    flash('Fitur simpan PDF tidak didukung langsung di perangkat ini. Gunakan tautan Nota Digital via WA.', 'err');
   }
 }
 
