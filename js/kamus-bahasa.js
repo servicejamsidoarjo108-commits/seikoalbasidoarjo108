@@ -840,6 +840,12 @@ const I18N_DICT = {
   'Buka Nota PDF': { en: 'Open PDF Receipt', zh: '打开 PDF 收据' },
   'Unduh PDF': { en: 'Download PDF', zh: '下载 PDF' },
   'Mode Nota Digital PDF AKTIF': { en: 'Digital PDF Receipt Mode ACTIVE', zh: '电子 PDF 收据模式已启用' },
+  'Seluruh nota penjualan, servis, dan baterai kini menggunakan format Nota Digital & PDF (tanpa printer thermal Bluetooth). Tautan nota otomatis disertakan saat kirim WhatsApp ke pelanggan.': {
+    en: 'All sales, service, and battery receipts now use Digital Receipt & PDF format (no Bluetooth thermal printer). Receipt links are automatically included via WhatsApp.',
+    zh: '所有销售、维修和电池单据现均采用电子收据与 PDF 格式（无需蓝牙热敏打印机），链接将通过 WhatsApp 自动发送给客户。'},
+  'Simpan / Cetak PDF': { en: 'Save / Print PDF', zh: '保存 / 打印 PDF' },
+  'Nota Resmi & Simpan PDF': { en: 'Digital Receipt & Save PDF', zh: '电子收据 / 下载 PDF' },
+  '📄 PDF': { en: '📄 PDF', zh: '📄 PDF' },
 
 };
 
