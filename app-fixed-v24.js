@@ -1288,34 +1288,9 @@ async function prosesBayar() {
   }
 }
 
-
 function cetakStruk(trxId) {
-  const t = db.jual.find(x => x.id === trxId);
-  if (!t) return;
-  const toko = getToko();
-  const itemsHTML = (t.items || []).map(i => `<tr>
-      <td style="font-size:10px">${esc(i.nama)}<br>${i.qty} x ${(i.harga || 0).toLocaleString('id-ID')}</td>
-      <td style="text-align:right; font-size:10px">${(i.qty * i.harga).toLocaleString('id-ID')}</td></tr>`).join('');
-  const poinRow = t.poin_dipakai > 0 ? `<tr><td>Tukar Poin (${t.poin_dipakai})</td><td style="text-align:right">-${(t.poin_dipakai * NILAI_POIN).toLocaleString('id-ID')}</td></tr>` : '';
-
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>@page{margin:0}body{font-family:'Courier New',monospace;font-size:11px;width:58mm;margin:auto;padding:4px}.c{text-align:center}.b{font-weight:bold}hr{border:none;border-top:1px dashed #000;margin:4px 0}table{width:100%}</style></head><body>
-    ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div>
-    <div class="c">${esc(toko.alamat)}</div><hr>
-    <div>No: ${esc(t.id)}</div>
-    <div>Tgl: ${new Date(t.waktu).toLocaleString(getDateLocale())}</div>
-    <div>Kasir: ${esc(sessionStorage.getItem('ta_user') || 'Admin')}</div>
-    <div>Pembeli: ${esc(t.cust_nama || '-')}</div><hr>
-    <table>${itemsHTML}</table><hr>
-    <table>
-      <tr><td>Subtotal</td><td style="text-align:right">${(t.subtotal || 0).toLocaleString('id-ID')}</td></tr>
-      <tr><td>Diskon</td><td style="text-align:right">-${(t.diskon || 0).toLocaleString('id-ID')}</td></tr>
-      ${poinRow}
-      <tr><td class="b">TOTAL</td><td class="b" style="text-align:right">${(t.total || 0).toLocaleString('id-ID')}</td></tr>
-      <tr><td>Bayar (${esc(labelMetode(t.metode))})</td><td style="text-align:right">${(t.bayar || 0).toLocaleString('id-ID')}</td></tr>
-      <tr><td>Kembali</td><td style="text-align:right">${(t.kembali || 0).toLocaleString('id-ID')}</td></tr>
-    </table><hr>
-    <div class="c" style="font-size:9px;">${esc(toko.footer)}</div>
-  </body></html>`);
+  if (!trxId) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(trxId)}`, '_blank', 'noopener');
 }
 
 function cekPoinPelanggan(nama) {
