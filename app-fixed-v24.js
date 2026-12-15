@@ -4366,7 +4366,7 @@ function pasangUILogoSetting() {
       <button class="btn" onclick="simpanLogoToko()">Simpan Logo</button>
       <button class="btn-sm danger" onclick="hapusLogoToko()">Hapus Logo</button>
     </div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Disarankan logo berlatar transparan (PNG) atau putih agar tampil rapi di Nota Digital & PDF.</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Disarankan logo berlatar transparan (PNG) atau putih agar tampil rapi di Nota Digital & PDF.</div>`;
   kartuIdentitas.parentElement.insertBefore(kartu, kartuIdentitas);
 }
 function renderPreviewLogo() {
