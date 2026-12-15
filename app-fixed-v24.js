@@ -5274,14 +5274,6 @@ function pilihMetodeBaterai(metode) {
   toggleBankBaterai(); updateTotalBaterai();
 }
 
-// 2. WEB BLUETOOTH THERMAL PRINTER (58mm ESC/POS)
-let btDevice = null, btCharacteristic = null;
-const BT_SERVICE_UUIDS = [
-  '000018f0-0000-1000-8000-00805f9b34fb',
-  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
-  '49535343-fe7d-4ae5-8fa9-9fafd205e455'
-];
-
 function updateBtStatus(teks, ok = false) {
   const _lang = localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id';
   if (_lang !== 'id' && typeof teks === 'string') {
