@@ -49,12 +49,19 @@
     .sk { margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); font-size:11.5px; color:var(--muted); line-height:1.5; white-space:pre-line; }
     .foot { text-align:center; margin-top:16px; font-size:12px; color:var(--muted); }
     .state { background:#fff; border-radius:14px; padding:28px 20px; text-align:center; color:var(--muted); border:1px solid var(--line); }
+    
+    .btn-kartu {
+      margin-top:8px; background:#0f172a; color:#fbbf24; border:1px solid #334155;
+      border-radius:8px; padding:7px 12px; font-size:12px; font-weight:700; cursor:pointer;
+      display:inline-flex; align-items:center; gap:6px;
+    }
 
     @media print {
       body { background:#fff; padding:0; }
       .bar { display:none !important; }
       .nota { box-shadow:none; border:none; padding:8px 0; }
       .garansi { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      .no-print { display:none !important; }
     }
   </style>
 </head>
@@ -76,6 +83,115 @@
     const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     const durLabel = h => h === 730 ? '2 Tahun (730 hari)' : h === 365 ? '1 Tahun (365 hari)' : h === 180 ? '6 Bulan (180 hari)' : `${h} hari`;
 
+        let __kartuList = [];
+
+    function unduhKartuGaransi(idx) {
+      const d = __kartuList[idx];
+      if (!d) return;
+      const c = document.createElement('canvas');
+      c.width = 900; c.height = 760;
+      const ctx = c.getContext('2d');
+
+      const rRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
+      const potong = (teks, maxW) => {
+        let s = String(teks || '-');
+        if (ctx.measureText(s).width <= maxW) return s;
+        while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+        return s + '…';
+      };
+
+      // Background gelap + efek cahaya emas kanan atas
+      rRect(0, 0, 900, 760, 28);
+      ctx.save(); ctx.clip();
+      const bg = ctx.createLinearGradient(0, 0, 900, 760);
+      bg.addColorStop(0, '#0b1526'); bg.addColorStop(1, '#16253d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 900, 760);
+      const glow = ctx.createRadialGradient(840, 40, 10, 840, 40, 320);
+      glow.addColorStop(0, 'rgba(245,158,11,0.32)'); glow.addColorStop(1, 'rgba(245,158,11,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, 900, 760);
+
+      // Header judul & ID
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '700 28px system-ui, sans-serif';
+      ctx.fillText(d.judul, 52, 82);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 24px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(d.id, 848, 122);
+      const idW = ctx.measureText(d.id).width;
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(52, 110, Math.max(80, 780 - idW), 4);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 38px system-ui, sans-serif';
+      ctx.fillText(potong(d.tokoNama, 796), 52, 178);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(52, 224); ctx.lineTo(848, 224); ctx.stroke();
+
+      // Baris detail
+      const rows = [
+        ['Pelanggan', d.pelanggan],
+        ['Produk / Jam', d.produk],
+        ['Tanggal Mulai', d.tglMulai]
+      ];
+      rows.forEach(([lbl, val], i) => {
+        const y = 288 + i * 64;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 28px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(lbl, 52, y);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 28px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(potong(val, 520), 848, y);
+      });
+
+      // Kotak masa berlaku emas putus-putus
+      rRect(52, 470, 796, 172, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d97706';
+      ctx.font = '700 22px system-ui, sans-serif';
+      ctx.fillText('BERLAKU SAMPAI', 450, 528);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '800 44px system-ui, sans-serif';
+      ctx.fillText(d.tglSampai || '-', 450, 594);
+
+      // Footer alamat & WA
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 21px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(potong(d.tokoAlamat, 540), 52, 708);
+      ctx.textAlign = 'right';
+      if (d.tokoTelp) ctx.fillText('WA: ' + d.tokoTelp, 848, 708);
+      ctx.restore();
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `Kartu-Garansi-${d.id}.png`;
+      a.click();
+    }
+    
     async function muatNota() {
       const box = document.getElementById('content');
       const id = new URLSearchParams(location.search).get('id')?.trim();
