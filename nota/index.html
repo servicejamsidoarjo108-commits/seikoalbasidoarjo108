@@ -192,7 +192,7 @@
       a.click();
     }
     
-        async function muatNota() {
+      async function muatNota() {
       const box = document.getElementById('content');
       const id = new URLSearchParams(location.search).get('id')?.trim();
       if (!id) {
@@ -211,7 +211,8 @@
         __kartuList = [];
         const { toko, trx, items, tipe } = data;
         const isBat = tipe === 'baterai';
-        document.title = `${isBat ? 'E-Warranty Baterai' : 'Nota'} ${trx.id} — ${toko.nama}`;
+        const isSrv = tipe === 'servis';
+        document.title = `${isBat ? 'E-Warranty Baterai' : (isSrv ? 'Nota Servis' : 'Nota')} ${trx.id} — ${toko.nama}`;
 
         const tgl = new Date(trx.waktu).toLocaleString('id-ID', {
           day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -220,6 +221,7 @@
         let itemRows = '';
         let sumHtml = '';
         let garHtml = '';
+        let extraHtml = '';
 
         if (isBat) {
           itemRows = (items || []).map(i => `
@@ -271,6 +273,90 @@
                 </div>
               </div>`;
           }
+        } else if (isSrv) {
+          itemRows = (items || []).map((i, idx) => {
+            const rincian = [];
+            if (Number(i.jasa) > 0) rincian.push(`Jasa: ${rp(i.jasa)}`);
+            (i.parts || []).forEach(p => rincian.push(`${p.nama} x${p.qty} (${rp(Number(p.harga) * Number(p.qty))})`));
+            (i.baterai || []).forEach(b => rincian.push(`Baterai ${b.nama} x${b.qty} (${rp(Number(b.harga) * Number(b.qty))})`));
+            const kondisi = (i.kondisi_fisik && i.kondisi_fisik !== '-') ? `<div class="sub-item">Kondisi Awal: ${esc(i.kondisi_fisik)}</div>` : '';
+            const detailBiaya = rincian.length ? `<div class="sub-item">${rincian.map(esc).join(' · ')}</div>` : '';
+            return `
+              <tr>
+                <td>
+                  <div><b>${(items.length > 1 ? `${idx + 1}. ` : '') + esc(i.produk)}</b></div>
+                  <div class="sub-item">No: ${esc(i.id)} · Keluhan: ${esc(i.keluhan || '-')}</div>
+                  ${kondisi}${detailBiaya}
+                </td>
+                <td><b>${rp(i.biaya_pelanggan)}</b></td>
+              </tr>`;
+          }).join('');
+
+          sumHtml = `
+            <div class="sum">
+              <div class="row total"><span>TOTAL BIAYA</span><span>${rp(trx.total)}</span></div>
+              ${Number(trx.dp) > 0 ? `<div class="row"><span>DP (Sudah Dibayar)</span><span>${rp(trx.dp)}</span></div>` : ''}
+              ${Number(trx.sisa) > 0 ? `<div class="row"><span><b>SISA TAGIHAN</b></span><span><b>${rp(trx.sisa)}</b></span></div>` : ''}
+              <div class="row"><span>Status Bayar</span><span><b>${trx.paid ? 'LUNAS' : 'BELUM LUNAS'}</b></span></div>
+            </div>`;
+
+          // Kartu Garansi Servis (jika sudah selesai & bergaransi)
+          const listGarSrv = (items || []).filter(i => i.tgl_garansi_servis_sampai);
+          if (listGarSrv.length) {
+            const barisGar = listGarSrv.map(i => {
+              const expTxt = new Date(i.tgl_garansi_servis_sampai).toLocaleDateString('id-ID', {
+                day: '2-digit', month: 'long', year: 'numeric'
+              });
+              const kIdx = __kartuList.push({
+                judul: 'GARANSI SERVIS',
+                id: i.id || trx.id,
+                tokoNama: toko.nama,
+                tokoAlamat: toko.alamat,
+                tokoTelp: toko.telp,
+                pelanggan: trx.cust_nama,
+                produk: i.produk,
+                tglMulai: new Date(i.tgl_selesai || trx.waktu).toLocaleDateString('id-ID'),
+                tglSampai: expTxt
+              }) - 1;
+              return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
+                <b>${esc(i.produk)}</b> (${esc(i.id)})<br>
+                Berlaku s/d: <b>${esc(expTxt)}</b><br>
+                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
+              </div>`;
+            }).join('');
+            garHtml = `
+              <div class="garansi">
+                <b class="ttl">🛠️ KARTU GARANSI SERVIS</b>
+                ${barisGar}
+              </div>`;
+          }
+
+          // Bukti pengambilan & tanda tangan (jika unit sudah diambil)
+          const diambil = (items || []).find(i => i.tgl_diambil || i.ttd_ambil);
+          let ambilHtml = '';
+          if (diambil) {
+            const tglAmbil = diambil.tgl_diambil ? new Date(diambil.tgl_diambil).toLocaleString('id-ID') : '-';
+            const ttdValid = diambil.ttd_ambil && /^(data:image\/|https?:\/\/)/i.test(diambil.ttd_ambil);
+            ambilHtml = `
+              <div style="margin-top:14px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:12px;color:#334155;">
+                <b>Bukti Pengambilan Unit</b><br>
+                Diambil: ${esc(tglAmbil)} · Penerima: <b>${esc(diambil.diambil_oleh || trx.cust_nama)}</b>
+                ${ttdValid ? `<div style="margin-top:8px;"><img src="${esc(diambil.ttd_ambil)}" alt="TTD" style="max-width:180px;max-height:70px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;"></div>` : ''}
+              </div>`;
+          }
+
+          // QR & tombol lacak status servis
+          const trackUrl = `https://horopos.com/track.html?${trx.is_group ? 'group_id' : 'id'}=${encodeURIComponent(trx.id)}`;
+          const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(trackUrl)}`;
+          extraHtml = `
+            ${ambilHtml}
+            <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;text-align:center;">
+              <div style="font-size:12px;color:#475569;margin-bottom:8px;">Scan QR untuk lacak progres &amp; garansi servis:</div>
+              <img src="${qrSrc}" alt="QR Lacak Servis" width="110" height="110" style="border:1px solid #e2e8f0;border-radius:8px;padding:4px;background:#fff;">
+              <div class="no-print" style="margin-top:8px;">
+                <a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="display:inline-block;padding:7px 14px;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">🔍 Buka Halaman Lacak Servis</a>
+              </div>
+            </div>`;
         } else {
           itemRows = (items || []).map(i => `
             <tr>
@@ -316,29 +402,38 @@
           }
         }
 
+        const badgeText = isBat
+          ? 'NOTA & E-WARRANTY BATERAI'
+          : (isSrv ? ((items || []).length > 1 ? 'NOTA SERVIS GABUNGAN' : 'NOTA SERVIS RESMI') : 'NOTA PENJUALAN RESMI');
+        const meta4Label = isSrv ? 'Status' : 'Pembayaran';
+        const meta4Val = isSrv ? (trx.paid ? 'LUNAS' : String(trx.status || 'ANTRI').toUpperCase()) : String(trx.metode || '-').toUpperCase();
+        const thKiri = isBat ? 'Jam & Baterai' : (isSrv ? 'Unit & Rincian Servis' : 'Item');
+        const thKanan = (isBat || isSrv) ? 'Biaya' : 'Jumlah';
+
         box.innerHTML = `
           <div class="nota">
             <div class="head">
               ${toko.logo ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
               <h1 class="toko-nama">${esc(toko.nama)}</h1>
               <p class="toko-info">${esc(toko.alamat)}${toko.telp ? `<br>Telp/WA: ${esc(toko.telp)}` : ''}</p>
-              <span class="badge">${isBat ? 'NOTA & E-WARRANTY BATERAI' : 'NOTA PENJUALAN RESMI'}</span>
+              <span class="badge">${badgeText}</span>
             </div>
 
             <div class="meta">
-              <div><span>${isBat ? 'No. Nota' : 'No. Transaksi'}</span><b>${esc(trx.id)}</b></div>
+              <div><span>${(isBat || isSrv) ? 'No. Nota' : 'No. Transaksi'}</span><b>${esc(trx.id)}</b></div>
               <div><span>Tanggal</span><b>${esc(tgl)}</b></div>
               <div><span>Pelanggan</span><b>${esc(trx.cust_nama)}</b></div>
-              <div><span>Pembayaran</span><b>${esc(String(trx.metode || '-').toUpperCase())}</b></div>
+              <div><span>${meta4Label}</span><b>${esc(meta4Val)}</b></div>
             </div>
 
             <table>
-              <thead><tr><th>${isBat ? 'Jam & Baterai' : 'Item'}</th><th>${isBat ? 'Biaya' : 'Jumlah'}</th></tr></thead>
+              <thead><tr><th>${thKiri}</th><th>${thKanan}</th></tr></thead>
               <tbody>${itemRows}</tbody>
             </table>
 
             ${sumHtml}
             ${garHtml}
+            ${extraHtml}
             ${toko.syarat_singkat ? `<div class="sk"><b>Syarat & Ketentuan:</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
             <div class="foot">${esc(toko.footer)}<br><small>Dokumen digital sah dari ${esc(toko.nama)}</small></div>
           </div>`;
@@ -355,6 +450,7 @@
       }
     }
     muatNota();
+
   </script>
 </body>
 </html>
