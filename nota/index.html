@@ -192,7 +192,7 @@
       a.click();
     }
     
-    async function muatNota() {
+        async function muatNota() {
       const box = document.getElementById('content');
       const id = new URLSearchParams(location.search).get('id')?.trim();
       if (!id) {
@@ -208,6 +208,7 @@
           return;
         }
 
+        __kartuList = [];
         const { toko, trx, items, tipe } = data;
         const isBat = tipe === 'baterai';
         document.title = `${isBat ? 'E-Warranty Baterai' : 'Nota'} ${trx.id} — ${toko.nama}`;
@@ -243,11 +244,24 @@
               const expTxt = i.tgl_expired
                 ? new Date(i.tgl_expired).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
                 : '-';
+              const kIdx = __kartuList.push({
+                judul: 'GARANSI BATERAI',
+                id: i.id || trx.id,
+                tokoNama: toko.nama,
+                tokoAlamat: toko.alamat,
+                tokoTelp: toko.telp,
+                pelanggan: trx.cust_nama,
+                produk: i.produk + (i.tipe ? ` (${i.tipe})` : ''),
+                tglMulai: new Date(i.tgl_ganti || trx.waktu).toLocaleDateString('id-ID'),
+                tglSampai: expTxt
+              }) - 1;
               return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
                 <b>${esc(i.produk)}</b> (${esc(i.tipe)})<br>
-                Garansi: <b>${i.garansi_bulan} Bulan</b> · Berlaku s/d: <b>${esc(expTxt)}</b>
+                Garansi: <b>${i.garansi_bulan} Bulan</b> · Berlaku s/d: <b>${esc(expTxt)}</b><br>
+                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
               </div>`;
             }).join('');
+
             garHtml = `
               <div class="garansi">
                 <b class="ttl">🔋 KARTU E-WARRANTY BATERAI</b>
@@ -281,11 +295,23 @@
           if (Number(trx.garansi_hari) > 0) {
             const exp = new Date(new Date(trx.waktu).getTime() + Number(trx.garansi_hari) * 86400000)
               .toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const kIdx = __kartuList.push({
+              judul: 'GARANSI PRODUK',
+              id: trx.id,
+              tokoNama: toko.nama,
+              tokoAlamat: toko.alamat,
+              tokoTelp: toko.telp,
+              pelanggan: trx.cust_nama,
+              produk: (items || []).map(x => x.nama).join(', ') || 'Produk',
+              tglMulai: new Date(trx.waktu).toLocaleDateString('id-ID'),
+              tglSampai: exp
+            }) - 1;
             garHtml = `
               <div class="garansi">
                 <b class="ttl">🛡️ KARTU GARANSI PRODUK</b>
                 Masa Garansi: <b>${durLabel(Number(trx.garansi_hari))}</b><br>
-                Berlaku s/d: <b>${exp}</b>
+                Berlaku s/d: <b>${exp}</b><br>
+                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
               </div>`;
           }
         }
