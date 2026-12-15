@@ -829,6 +829,18 @@ const I18N_DICT = {
   'Mode Server Aman:': { en: 'Secure Server Mode:', zh: '安全服务器模式：' },
   'Endpoint & API Token Fonnte tersimpan terenkripsi di Supabase Secrets.': { en: 'Fonnte Endpoint & API Token are encrypted in Supabase Secrets.', zh: 'Fonnte 接口与令牌已加密保存在 Supabase Secrets 中。' },
   'Bot Token & Chat ID Telegram tersimpan terenkripsi di Supabase Secrets.': { en: 'Telegram Bot Token & Chat ID are encrypted in Supabase Secrets.', zh: 'Telegram 机器人令牌与群组 ID 已加密保存在 Supabase Secrets 中。' },
+  
+  // === NOTA DIGITAL & PDF ===
+  'BAYAR & SIMPAN PDF': { en: 'PAY & SAVE PDF', zh: '付款并保存 PDF' },
+  'SIMPAN & NOTA SERVIS PDF': { en: 'SAVE & SERVICE PDF', zh: '保存并生成维修单 PDF' },
+  'BAYAR & NOTA BATERAI PDF': { en: 'PAY & BATTERY PDF', zh: '付款并生成电池单 PDF' },
+  'Jual Baterai Eceran & Simpan PDF': { en: 'Sell Retail Battery & Save PDF', zh: '零售电池并保存 PDF' },
+  'Simpan / Cetak PDF': { en: 'Save / Print PDF', zh: '保存 / 打印 PDF' },
+  'Nota Digital (PDF)': { en: 'Digital Receipt (PDF)', zh: '电子收据 (PDF)' },
+  'Nota Resmi & Simpan PDF': { en: 'Digital Receipt & Save PDF', zh: '电子收据 / 下载 PDF' },
+  'Buka Nota PDF': { en: 'Open PDF Receipt', zh: '打开 PDF 收据' },
+  'Unduh PDF': { en: 'Download PDF', zh: '下载 PDF' },
+  'Mode Nota Digital PDF AKTIF': { en: 'Digital PDF Receipt Mode ACTIVE', zh: '电子 PDF 收据模式已启用' },
 
 };
 
