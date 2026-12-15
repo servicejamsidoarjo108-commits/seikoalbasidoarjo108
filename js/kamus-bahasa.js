@@ -849,7 +849,7 @@ const I18N_DICT = {
 
 };
 
-// Kamus khusus Struk / Nota Cetak (Browser & Bluetooth Thermal)
+// Kamus khusus Struk / Nota Digital Dan PDF
 const STRUK_DICT = [
   ['NOTA SERVIS GABUNGAN', 'COMBINED SERVICE TICKET', '综合维修单'],
   ['NOTA SERVIS', 'SERVICE TICKET', '维修收据'],
