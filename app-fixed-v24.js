@@ -3564,7 +3564,7 @@ function render() {
         <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(t.total)}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm blue" onclick="cetakStruk('${id}')">🖨️ Cetak</button>
+        <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
         <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
         ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ Hapus</button>` : ''}
       </div>
@@ -4418,7 +4418,7 @@ function pasangUILogoSetting() {
       <button class="btn" onclick="simpanLogoToko()">Simpan Logo</button>
       <button class="btn-sm danger" onclick="hapusLogoToko()">Hapus Logo</button>
     </div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Disarankan logo sederhana hitam-putih. Ukuran otomatis diperkecil agar cocok untuk printer struk 58mm.</div>`;
+    <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Disarankan logo berlatar transparan (PNG) atau putih agar tampil rapi di Nota Digital & PDF.</div>
   kartuIdentitas.parentElement.insertBefore(kartu, kartuIdentitas);
 }
 function renderPreviewLogo() {
