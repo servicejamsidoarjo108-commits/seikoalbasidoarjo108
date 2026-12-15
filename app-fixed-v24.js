@@ -1550,38 +1550,9 @@ async function simpanSemuaServis() {
 
 // 7. Nota gabungan dari data keranjang
 function cetakNotaGabunganServisByData(listData, groupId, dpGroup = 0) {
-  const toko = getToko();
-  const customer = listData[0].customer, telp = listData[0].telp;
-  const totalBiaya = listData.reduce((s, x) => s + x.biayaPelanggan, 0);
-  const totalSisa = listData.reduce((s, x) => s + (x.sisaAlokasi ?? x.biayaPelanggan), 0);
-  const link = linkLacak('group_id', groupId);
-
-  const itemsHTML = listData.map((s, idx) => `
-      <div style="margin-bottom:6px; font-size:10px; border-bottom:1px dotted #ccc; padding-bottom:4px;">
-        <b>${idx + 1}. ${esc(s.produk)}</b><br>
-        Keluhan: ${esc(s.keluhan || '-')}<br>
-        Biaya: Rp ${(s.biayaPelanggan || 0).toLocaleString('id-ID')}
-      </div>`).join('');
-
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>@page{margin:0}body{font-family:'Courier New',monospace;font-size:11px;width:58mm;margin:auto;padding:4px}.c{text-align:center}.b{font-weight:bold}hr{border:none;border-top:1px dashed #000;margin:4px 0}</style></head><body>
-  ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div>
-  <div class="c b">NOTA SERVIS GABUNGAN</div><hr>
-  <div>Pelanggan: ${esc(customer)}</div>
-  <div>No HP: ${esc(telp)}</div>
-  <div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div><hr>
-  <div class="b">Daftar Barang (${listData.length} item):</div>
-  ${itemsHTML}<hr>
-  <table style="width:100%">
-    <tr><td class="b">TOTAL BIAYA</td><td class="b" style="text-align:right">Rp ${totalBiaya.toLocaleString('id-ID')}</td></tr>
-    <tr><td>DP</td><td style="text-align:right">Rp ${dpGroup.toLocaleString('id-ID')}</td></tr>
-    <tr><td class="b">SISA TAGIHAN</td><td class="b" style="text-align:right">Rp ${totalSisa.toLocaleString('id-ID')}</td></tr>
-  </table><hr>
-  <div class="c" style="margin-top: 8px;">
-    <div style="font-size:9px;">Scan untuk lacak status servis:</div>
-    <img src="${qrUrl(link)}" width="80" height="80">
-  </div>
-  <div class="c" style="font-size:9px; margin-top:4px; word-break:break-all;">${esc(link)}</div>
-  <div class="c" style="margin-top:6px">Simpan nota ini</div></body></html>`);
+  const notaId = groupId || listData?.[0]?.srvId || listData?.[0]?.id;
+  if (!notaId) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(notaId)}`, '_blank', 'noopener');
 }
 
 async function bayarSisaServis(id) {
@@ -2961,43 +2932,13 @@ const CSS_STRUK = `@page{margin:0}body{font-family:'Courier New',monospace;font-
 const blokQR = (link, label) => `<div class="c" style="margin-top:8px;"><div style="font-size:9px;margin-bottom:2px;">${label}</div><img src="${qrUrl(link)}" width="80" height="80" alt="QR Code"></div><div class="c" style="font-size:9px;margin-top:5px;word-break:break-all;"><b>${esc(link)}</b></div>`;
 
 function cetakNotaServis(id) {
-  const s = db.servis.find(x => x.id === id); if (!s) return;
-  const toko = getToko();
-  const partsList = [
-    ...(s.parts || []).map(p => `- ${esc(p.nama)} x${p.qty} = ${rp(p.harga * p.qty)}`),
-    ...(s.baterai || []).map(b => `- ${esc(b.nama)} x${b.qty} = ${rp(b.harga * b.qty)}`)
-  ].join('<br>') || '<i>(tanpa spare part)</i>';
-  const kondisiHTML = (s.kondisi_fisik && s.kondisi_fisik !== '-') ? `<div style="font-size:9px;margin:2px 0;"><b>Kondisi Awal:</b> ${esc(s.kondisi_fisik)}</div>` : '';
-
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
-  ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c">${esc(toko.alamat)}</div><div class="c b">NOTA SERVIS</div><hr>
-  <div>No: ${esc(s.id)}</div><div>${new Date(s.waktu).toLocaleString(getDateLocale())}</div><div>Pelanggan: ${esc(s.customer)}</div><hr>
-  <div>Produk: ${esc(s.produk)}</div><div>Keluhan: ${esc(s.keluhan || '-')}</div>${kondisiHTML}<hr>
-  <div class="b">Spare Part:</div><div>${partsList}</div><hr>
-  <table><tr><td>Jasa</td><td style="text-align:right">${rp(s.jasa || 0)}</td></tr><tr><td>Spare part</td><td style="text-align:right">${rp(s.total_parts || 0)}</td></tr><tr><td>Baterai</td><td style="text-align:right">${rp(s.total_baterai || 0)}</td></tr><tr><td class="b">TOTAL</td><td class="b" style="text-align:right">${rp(s.biaya_pelanggan)}</td></tr>${(s.dp||0) > 0 ? `<tr><td>DP (sudah dibayar)</td><td style="text-align:right">${rp(s.dp)}</td></tr><tr><td class="b">SISA</td><td class="b" style="text-align:right">${rp(s.sisa||0)}</td></tr>` : ''}</table><hr>
-  ${blokQR(linkLacak('id', s.id), 'Scan untuk lacak status servis:')}
-  <div class="c" style="margin-top:4px">Simpan nota ini</div></body></html>`);
+  if (!id) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(id)}`, '_blank', 'noopener');
 }
 
 function cetakNotaGabunganServis(groupId) {
-  const toko = getToko();
-  const list = db.servis.filter(s => s.group_id === groupId);
-  if (!list.length) return;
-  const totalBiaya = list.reduce((s, x) => s + (x.biaya_pelanggan || 0), 0);
-  const totalSisa = list.reduce((s, x) => s + (x.sisa || 0), 0);
-  const itemsHTML = list.map((s, idx) => `
-      <div style="margin-bottom:6px;font-size:10px;border-bottom:1px dotted #ccc;padding-bottom:4px;">
-        <b>${idx + 1}. ${esc(s.produk)}</b><br>No: ${esc(s.id)} | Keluhan: ${esc(s.keluhan || '-')}<br>
-        Biaya: Rp ${(s.biaya_pelanggan || 0).toLocaleString('id-ID')}</div>`).join('');
-
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}</style></head><body>
-  ${headerLogo(toko)}<div class="c b" style="font-size:12px">${esc(toko.nama)}</div><div class="c b">NOTA SERVIS GABUNGAN</div><hr>
-  <div>Pelanggan: ${esc(list[0].customer)}</div><div>No HP: ${esc(list[0].telp)}</div><div>Tgl: ${new Date().toLocaleString(getDateLocale())}</div><hr>
-  <div class="b">Daftar Barang (${list.length} item):</div>${itemsHTML}<hr>
-  <table><tr><td class="b">TOTAL BIAYA</td><td class="b" style="text-align:right">Rp ${totalBiaya.toLocaleString('id-ID')}</td></tr>
-  <tr><td class="b">SISA TAGIHAN</td><td class="b" style="text-align:right">Rp ${totalSisa.toLocaleString('id-ID')}</td></tr></table><hr>
-  ${blokQR(linkLacak('group_id', groupId), 'Scan untuk lacak semua servis:')}
-  <div class="c" style="margin-top:6px">Simpan nota ini</div></body></html>`);
+  if (!groupId) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(groupId)}`, '_blank', 'noopener');
 }
 
 function cetakStrukGabunganBaterai(listData, nama, telp, totalBiaya) {
@@ -3015,33 +2956,14 @@ function cetakKartuBaterai(id) {
 }
 
 function cetakKartuGaransiServis(id) {
-  const s = db.servis.find(x => x.id === id);
+  const s = (db.servis || []).find(x => x.id === id);
   if (!s || !s.tgl_garansi_servis_sampai) return flash('Belum ada garansi', 'err');
-  const toko = getToko();
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}body{text-align:center}</style></head><body>
-  ${headerLogo(toko)}<div class="b" style="font-size:12px">KARTU GARANSI SERVIS</div><div class="b">${esc(toko.nama)}</div><hr>
-  <div style="text-align:left">No: ${esc(s.id)}<br>Pelanggan: ${esc(s.customer)}<br>Jam: ${esc(s.produk)}<br>Selesai: ${new Date(s.tgl_selesai || s.waktu).toLocaleDateString(getDateLocale())}<br><span class="b">Garansi s/d: ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(getDateLocale())}</span></div><hr>
-  <div class="b">Simpan kartu ini</div></body></html>`);
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(id)}`, '_blank', 'noopener');
 }
 
 function cetakStrukServis(id) {
-  const s = db.servis.find(x => x.id === id); if (!s) return;
-  const toko = getToko();
-  const partsHTML = [
-    ...(s.parts || []).map(p => `<tr><td>${esc(p.nama)} x${p.qty}</td><td style="text-align:right">${(p.qty * p.harga).toLocaleString('id-ID')}</td></tr>`),
-    ...(s.baterai || []).map(b => `<tr><td>Baterai ${esc(b.nama)} x${b.qty}</td><td style="text-align:right">${(b.qty * b.harga).toLocaleString('id-ID')}</td></tr>`)
-  ].join('') || '<tr><td colspan="2"><i>-</i></td></tr>';
-
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}table{font-size:11px}</style></head><body>
-  ${headerLogo(toko)}<div class="c b">${esc(toko.nama)}</div><div class="c b">STRUK SERVIS</div><hr>
-  <div>No: ${esc(s.id)}</div><div>${new Date(s.waktu).toLocaleString('id-ID')}</div><div>Pelanggan: ${esc(s.customer)}</div><hr>
-  <div>${esc(s.produk)}</div><hr>
-  <table><tr><td>Jasa</td><td style="text-align:right">${(s.jasa || 0).toLocaleString('id-ID')}</td></tr>${partsHTML}</table><hr>
-  <table><tr><td class="b">TOTAL</td><td class="b" style="text-align:right">${(s.biaya_pelanggan || 0).toLocaleString('id-ID')}</td></tr>${(s.dp||0) > 0 ? `<tr><td>DP (sudah dibayar)</td><td style="text-align:right">${(s.dp).toLocaleString('id-ID')}</td></tr>` : ''}<tr><td class="b">SISA</td><td class="b" style="text-align:right">${(s.sisa || 0).toLocaleString('id-ID')}</td></tr></table><hr>
-  ${s.tgl_diambil ? `<div style="font-size:10px;margin:4px 0;"><b>Diambil:</b> ${new Date(s.tgl_diambil).toLocaleString('id-ID')}<br><b>Penerima:</b> ${esc(s.diambil_oleh || s.customer)}</div>` : ''}
-  ${(s.ttd_ambil && LOGO_VALID.test(s.ttd_ambil)) ? `<div class="c" style="margin:4px 0;"><div style="font-size:9px;">Tanda Tangan Penerima:</div><img src="${s.ttd_ambil}" style="max-width:44mm;max-height:18mm;border:1px solid #ccc;background:#fff;margin-top:2px;"></div>` : ''}
-  ${blokQR(linkLacak('id', s.id), 'Scan untuk lacak status & garansi:')}
-  <div class="c" style="margin-top:6px">${s.paid ? 'LUNAS' : 'BELUM LUNAS'}<br><br>${esc(toko.footer)}</div></body></html>`);
+  if (!id) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(id)}`, '_blank', 'noopener');
 }
 
 // === PELANGGAN ===
