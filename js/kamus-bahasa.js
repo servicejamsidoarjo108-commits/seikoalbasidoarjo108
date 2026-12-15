@@ -69,7 +69,7 @@ const I18N_DICT = {
   'WhatsApp Gateway API (Fonnte / Custom)': { en: 'WhatsApp Gateway API (Fonnte / Custom)', zh: 'WhatsApp 网关 API (Fonnte / 自定义)' },
   'Notifikasi Telegram Bot (Tambahan / Anti-Blokir)': { en: 'Telegram Bot Notification (Add-on / Anti-Ban)', zh: 'Telegram 机器人通知 (附加/防封号)' },
   'Bahasa Tampilan (Language / 语言)': { en: 'Display Language (Bahasa / 语言)', zh: '界面语言 (Language / Bahasa)' },
-  'Printer Thermal Bluetooth (58mm ESC/POS)': { en: 'Bluetooth Thermal Printer (58mm ESC/POS)', zh: '蓝牙热敏打印机 (58mm ESC/POS)' },
+  'Nota Digital & Cetak PDF': { en: 'Digital Receipt & PDF', zh: '电子收据与 PDF' },
   'Audit Sistem Otomatis': { en: 'Automatic System Audit', zh: '系统自动检测' },
   'Kelola User (Mode Cloud)': { en: 'User Management (Cloud Mode)', zh: '用户管理 (云端模式)' },
   'Audit Trail (Aktivitas Sistem)': { en: 'Audit Trail (System Activity)', zh: '操作日志 (系统记录)' },
@@ -520,10 +520,9 @@ const I18N_DICT = {
   'Belum ada logo': { en: 'No logo uploaded yet', zh: '尚未上传标志' },
   'Simpan Logo': { en: 'Save Logo', zh: '保存标志' },
   'Hapus Logo': { en: 'Delete Logo', zh: '删除标志' },
-  'Disarankan logo sederhana hitam-putih. Ukuran otomatis diperkecil agar cocok untuk printer struk 58mm.': {
-    en: 'Simple black-and-white logo recommended. Automatically resized for 58mm thermal printers.',
-    zh: '建议使用简洁的黑白标志，系统会自动缩放以适配 58mm 热敏打印机。'
-  },
+  'Disarankan logo berlatar transparan (PNG) atau putih agar tampil rapi di Nota Digital & PDF.': {
+    en: 'Transparent (PNG) or white background logo recommended for Digital Receipts & PDF.',
+    zh: '建议使用透明背景 (PNG) 或白底 Logo，以便在电子收据和 PDF 中清晰显示。'},
   'Garansi Servis Default (bulan)': { en: 'Default Service Warranty (months)', zh: '默认维修保修期 (月)' },
   'Maks. Klaim Garansi Servis (kali)': { en: 'Max Service Warranty Claims (times)', zh: '最多维修保修次数' },
   'Garansi Baterai Gratis Penuh (bulan)': { en: 'Free Battery Warranty (months)', zh: '电池免费保修期 (月)' },
@@ -705,7 +704,7 @@ const I18N_DICT = {
   'Simpan Hak Akses': { en: 'Save Access Rights', zh: '保存权限设置' },
   'Semua Stok & Harga': { en: 'All Stock & Prices', zh: '全部库存与价格' },
   'Laporan & Kartu Audit': { en: 'Reports & Audit Card', zh: '报表与审计卡' },
-  'Setting (Printer/Bahasa)': { en: 'Settings (Printer/Language)', zh: '设置（打印机/语言）' },
+  'Setting (Nota PDF/Bahasa)': { en: 'Settings (PDF Receipt/Language)', zh: '设置（PDF收据/语言）' },
     // --- Judul Hak Akses (Title Case) ---
   'Pengaturan Hak Akses Menu (Khusus Pemilik)': {
     en: 'Menu Access Control (Owner Only)',
