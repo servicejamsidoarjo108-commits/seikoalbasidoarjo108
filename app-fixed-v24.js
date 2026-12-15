@@ -3008,13 +3008,10 @@ function cetakStrukGabunganBaterai(listData, nama, telp, totalBiaya) {
 }
 
 function cetakKartuBaterai(id) {
-  const b = db.baterai.find(x => x.id === id);
-  if (!b) return flash('Data baterai tidak ditemukan', 'err');
-  const toko = getToko();
-  cetakHTML(`<html><head><meta charset="UTF-8"><style>${CSS_STRUK}body{text-align:center}</style></head><body>
-  ${headerLogo(toko)}<div class="b" style="font-size:12px">KARTU GARANSI BATERAI</div><div class="b">${esc(toko.nama)}</div><hr>
-  <div style="text-align:left">No: ${esc(b.id)}<br>Pelanggan: ${esc(b.customer)}<br>Jam: ${esc(b.produk)}<br>Baterai: ${esc(b.tipe)}<br>Tgl Ganti: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())}<br><span class="b">Garansi s/d: ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}</span></div><hr>
-  <div class="b">Simpan kartu ini</div></body></html>`);
+  const b = (db.baterai || []).find(x => x.id === id);
+  const notaId = b?.group_id || id;
+  if (!notaId) return;
+  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(notaId)}`, '_blank', 'noopener');
 }
 
 function cetakKartuGaransiServis(id) {
@@ -3495,9 +3492,8 @@ function render() {
       <div style="font-size:12px;color:#475569;margin-top:2px">Barang: ${esc(b.produk)} - Baterai: ${esc(b.tipe)}<br>Tgl: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())} s/d ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}<br>Biaya: ${rp(b.biaya)} ${b.telp ? '- Telp: ' + esc(b.telp) : ''}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         ${b.telp ? `<button class="btn-sm warn" onclick="waReminderBaterai('${id}')">WA</button>` : ''}
-        <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">Kartu</button>
+        <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">📄 Nota PDF</button>
         <button class="btn-sm warn" onclick="mulaiKlaimBaterai('${id}')">Klaim / Ganti Lagi</button>
-        <button class="btn-sm ok" onclick="generateDigitalWarranty('${id}', 'baterai')">📸 E-Warranty</button>
         ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusBaterai('${id}')">Hapus</button>` : ''}
       </div></div>`;
   }).join('') : '<div class="empty">Belum ada data</div>');
