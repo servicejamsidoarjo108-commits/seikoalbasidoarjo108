@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nota Digital & Garansi</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0f766e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--ink); padding:20px 12px 40px; }
+    .wrap { max-width:480px; margin:0 auto; }
+    .bar { display:flex; gap:8px; margin-bottom:14px; }
+    .btn {
+      flex:1; border:none; border-radius:10px; padding:12px 14px; font-weight:700;
+      font-size:14px; cursor:pointer; text-align:center; text-decoration:none; display:inline-block;
+    }
+    .btn-pdf { background:var(--accent); color:#fff; }
+    .btn-wa { background:#fff; color:var(--ink); border:1px solid #cbd5e1; }
+    .nota {
+      background:var(--card); border:1px solid var(--line); border-radius:16px;
+      padding:24px 20px; box-shadow:0 8px 28px rgba(15,23,42,.06);
+    }
+    .head { text-align:center; border-bottom:1.5px dashed var(--line); padding-bottom:16px; margin-bottom:16px; }
+    .logo { max-height:54px; max-width:180px; object-fit:contain; margin:0 auto 8px; display:none; }
+    .toko-nama { margin:0; font-size:18px; font-weight:800; letter-spacing:.3px; }
+    .toko-info { margin:4px 0 0; font-size:12.5px; color:var(--muted); line-height:1.45; }
+    .badge {
+      display:inline-block; margin-top:10px; padding:4px 12px; border-radius:999px;
+      background:#f0fdfa; color:var(--accent); font-size:11.5px; font-weight:800; letter-spacing:.6px;
+      border:1px solid #ccfbf1;
+    }
+    .meta { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; font-size:12.5px; margin-bottom:16px; }
+    .meta div span { display:block; color:var(--muted); font-size:11px; }
+    .meta div b { font-size:13px; color:var(--ink); }
+    table { width:100%; border-collapse:collapse; margin-bottom:14px; }
+    th { text-align:left; font-size:11px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); padding:6px 0; }
+    th:last-child, td:last-child { text-align:right; }
+    td { padding:9px 0; border-bottom:1px solid #f1f5f9; font-size:13.5px; vertical-align:top; }
+    .sub-item { font-size:11.5px; color:var(--muted); margin-top:2px; }
+    .sum { border-top:1.5px dashed var(--line); padding-top:12px; font-size:13.5px; }
+    .row { display:flex; justify-content:space-between; margin:5px 0; }
+    .row.total { font-size:16.5px; font-weight:800; margin:10px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+    .garansi {
+      margin-top:16px; padding:12px 14px; border-radius:12px;
+      background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; font-size:13px;
+    }
+    .garansi b.ttl { display:block; font-size:13.5px; margin-bottom:4px; }
+    .sk { margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); font-size:11.5px; color:var(--muted); line-height:1.5; white-space:pre-line; }
+    .foot { text-align:center; margin-top:16px; font-size:12px; color:var(--muted); }
+    .state { background:#fff; border-radius:14px; padding:28px 20px; text-align:center; color:var(--muted); border:1px solid var(--line); }
+
+    @media print {
+      body { background:#fff; padding:0; }
+      .bar { display:none !important; }
+      .nota { box-shadow:none; border:none; padding:8px 0; }
+      .garansi { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="actionBar" class="bar" style="display:none;">
+      <button class="btn btn-pdf" onclick="window.print()">📄 Simpan / Cetak PDF</button>
+      <a id="btnWaToko" class="btn btn-wa" href="#" target="_blank" rel="noopener" style="display:none;">💬 Hubungi Toko</a>
+    </div>
+    <div id="content"><div class="state">Memuat nota digital...</div></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
+    const SUPABASE_ANON_KEY = 'ISI_ANON_KEY_DARI_KATALOG';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const durLabel = h => h === 730 ? '2 Tahun (730 hari)' : h === 365 ? '1 Tahun (365 hari)' : h === 180 ? '6 Bulan (180 hari)' : `${h} hari`;
+
+    async function muatNota() {
+      const box = document.getElementById('content');
+      const id = new URLSearchParams(location.search).get('id')?.trim();
+      if (!id) {
+        box.innerHTML = '<div class="state">Nomor nota tidak ditemukan pada tautan.</div>';
+        return;
+      }
+
+      try {
+        const { data, error } = await sb.rpc('get_nota_publik', { p_trx_id: id });
+        if (error) throw error;
+        if (!data || !data.found) {
+          box.innerHTML = '<div class="state">Nota <b>' + esc(id) + '</b> tidak ditemukan.</div>';
+          return;
+        }
+
+        const { toko, trx, items } = data;
+        document.title = `Nota ${trx.id} — ${toko.nama}`;
+
+        const tgl = new Date(trx.waktu).toLocaleString('id-ID', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        let garHtml = '';
+        if (Number(trx.garansi_hari) > 0) {
+          const exp = new Date(new Date(trx.waktu).getTime() + Number(trx.garansi_hari) * 86400000)
+            .toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+          garHtml = `
+            <div class="garansi">
+              <b class="ttl">🛡️ KARTU GARANSI PRODUK</b>
+              Masa Garansi: <b>${durLabel(Number(trx.garansi_hari))}</b><br>
+              Berlaku s/d: <b>${exp}</b>
+            </div>`;
+        }
+
+        const itemRows = (items || []).map(i => `
+          <tr>
+            <td>
+              <div><b>${esc(i.nama)}</b></div>
+              <div class="sub-item">${i.qty} x ${rp(i.harga)}</div>
+            </td>
+            <td><b>${rp(Number(i.qty) * Number(i.harga))}</b></td>
+          </tr>
+        `).join('');
+
+        box.innerHTML = `
+          <div class="nota">
+            <div class="head">
+              ${toko.logo ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
+              <h1 class="toko-nama">${esc(toko.nama)}</h1>
+              <p class="toko-info">${esc(toko.alamat)}${toko.telp ? `<br>Telp/WA: ${esc(toko.telp)}` : ''}</p>
+              <span class="badge">NOTA PENJUALAN RESMI</span>
+            </div>
+
+            <div class="meta">
+              <div><span>No. Transaksi</span><b>${esc(trx.id)}</b></div>
+              <div><span>Tanggal</span><b>${esc(tgl)}</b></div>
+              <div><span>Pelanggan</span><b>${esc(trx.cust_nama)}</b></div>
+              <div><span>Pembayaran</span><b>${esc(String(trx.metode || '-').toUpperCase())}</b></div>
+            </div>
+
+            <table>
+              <thead><tr><th>Item</th><th>Jumlah</th></tr></thead>
+              <tbody>${itemRows}</tbody>
+            </table>
+
+            <div class="sum">
+              <div class="row"><span>Subtotal</span><span>${rp(trx.subtotal)}</span></div>
+              ${trx.diskon > 0 ? `<div class="row"><span>Diskon</span><span>-${rp(trx.diskon)}</span></div>` : ''}
+              ${trx.poin_dipakai > 0 ? `<div class="row"><span>Tukar Poin</span><span>-${rp(trx.poin_dipakai * 100)}</span></div>` : ''}
+              <div class="row total"><span>TOTAL</span><span>${rp(trx.total)}</span></div>
+              <div class="row"><span>Bayar</span><span>${rp(trx.bayar)}</span></div>
+              <div class="row"><span>Kembali</span><span>${rp(trx.kembali)}</span></div>
+            </div>
+
+            ${garHtml}
+            ${toko.syarat_singkat ? `<div class="sk"><b>Syarat & Ketentuan:</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
+            <div class="foot">${esc(toko.footer)}<br><small>Dokumen digital sah dari ${esc(toko.nama)}</small></div>
+          </div>`;
+
+        document.getElementById('actionBar').style.display = 'flex';
+        const cleanWa = String(toko.telp || '').replace(/\D/g, '').replace(/^0/, '62');
+        if (cleanWa.length >= 9) {
+          const btnWa = document.getElementById('btnWaToko');
+          btnWa.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Halo, saya ingin bertanya terkait nota ' + trx.id)}`;
+          btnWa.style.display = 'inline-block';
+        }
+      } catch (e) {
+        box.innerHTML = '<div class="state">Gagal memuat nota: ' + esc(e.message || e) + '</div>';
+      }
+    }
+    muatNota();
+  </script>
+</body>
+</html>
