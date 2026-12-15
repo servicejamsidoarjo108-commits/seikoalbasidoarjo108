@@ -2833,6 +2833,9 @@ function shareStrukDigital(trxId) {
 
   if (toko.syarat_singkat) text += `*${T.sk}*\n${toko.syarat_singkat}\n${garis}\n`;
   text += `${toko.footer}\n_${garHari > 0 ? T.noteGar : T.note}_`;
+  const linkNota = `https://horopos.com/nota/?id=${encodeURIComponent(t.id)}`;
+  const lblPdf = lang === 'zh' ? '电子收据 / 下载 PDF' : (lang === 'en' ? 'Digital Receipt / Save PDF' : 'Nota Resmi & Simpan PDF');
+  text += `\n\n📄 *${lblPdf}:*\n${linkNota}`;
   openWA(t.cust_hp, text);
 }
 
