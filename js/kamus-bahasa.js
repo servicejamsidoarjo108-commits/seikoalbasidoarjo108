@@ -846,6 +846,8 @@ const I18N_DICT = {
   'Simpan / Cetak PDF': { en: 'Save / Print PDF', zh: '保存 / 打印 PDF' },
   'Nota Resmi & Simpan PDF': { en: 'Digital Receipt & Save PDF', zh: '电子收据 / 下载 PDF' },
   '📄 PDF': { en: '📄 PDF', zh: '📄 PDF' },
+  'Nota PDF': { en: 'PDF Receipt', zh: 'PDF 收据' },
+
 
 };
 
