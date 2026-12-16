@@ -56,6 +56,13 @@
       display:inline-flex; align-items:center; gap:6px;
     }
 
+    .lang-bar { display:flex; justify-content:center; gap:6px; margin:0 auto 12px; }
+    .lang-btn {
+      border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:8px;
+      padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer;
+    }
+    .lang-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+
     @media print {
       body { background:#fff; padding:0; }
       .bar { display:none !important; }
@@ -67,6 +74,11 @@
 </head>
 <body>
   <div class="wrap">
+  <div class="lang-bar no-print">
+  <button type="button" class="lang-btn" id="notaLang_id" onclick="setNotaLang('id')">🇮🇩 ID</button>
+  <button type="button" class="lang-btn" id="notaLang_en" onclick="setNotaLang('en')">🇬🇧 EN</button>
+  <button type="button" class="lang-btn" id="notaLang_zh" onclick="setNotaLang('zh')">🇨🇳 中文</button>
+  </div>
     <div id="actionBar" class="bar" style="display:none;">
       <button class="btn btn-pdf" onclick="window.print()">📄 Simpan / Cetak PDF</button>
       <a id="btnWaToko" class="btn btn-wa" href="#" target="_blank" rel="noopener" style="display:none;">💬 Hubungi Toko</a>
@@ -84,10 +96,127 @@
     const durLabel = h => h === 730 ? '2 Tahun (730 hari)' : h === 365 ? '1 Tahun (365 hari)' : h === 180 ? '6 Bulan (180 hari)' : `${h} hari`;
 
         let __kartuList = [];
+    let __lastNotaData = null;
+
+    function getInitLang() {
+      const q = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('ta_lang') || 'id').toLowerCase();
+      return q.startsWith('zh') ? 'zh' : (q.startsWith('en') ? 'en' : 'id');
+    }
+    let __notaLang = getInitLang();
+
+    const NOTA_T = {
+      id: {
+        locale: 'id-ID',
+        btnPdf: '📄 Simpan / Cetak PDF', btnWa: '💬 Hubungi Toko',
+        errNoId: 'Nomor nota tidak ditemukan pada tautan.',
+        errNotFound: 'tidak ditemukan.', errFail: 'Gagal memuat nota:',
+        docBat: 'E-Warranty Baterai', docSrv: 'Nota Servis', docJual: 'Nota',
+        badgeBat: 'NOTA & E-WARRANTY BATERAI', badgeSrvGrp: 'NOTA SERVIS GABUNGAN',
+        badgeSrv: 'NOTA SERVIS RESMI', badgeJual: 'NOTA PENJUALAN RESMI',
+        noNota: 'No. Nota', noTrx: 'No. Transaksi', tgl: 'Tanggal',
+        pelanggan: 'Pelanggan', bayarMetode: 'Pembayaran', status: 'Status',
+        thBat: 'Jam & Baterai', thSrv: 'Unit & Rincian Servis', thJual: 'Item',
+        thBiaya: 'Biaya', thJumlah: 'Jumlah',
+        baterai: 'Baterai', keluhan: 'Keluhan', kondisiAwal: 'Kondisi Awal', jasa: 'Jasa',
+        subtotal: 'Subtotal', diskon: 'Diskon', tukarPoin: 'Tukar Poin',
+        total: 'TOTAL', totalBiaya: 'TOTAL BIAYA', bayar: 'Bayar', kembali: 'Kembali',
+        dpPaid: 'DP (Sudah Dibayar)', sisa: 'SISA TAGIHAN', statusBayar: 'Status Bayar',
+        lunas: 'LUNAS', belumLunas: 'BELUM LUNAS',
+        garBatTtl: '🔋 KARTU E-WARRANTY BATERAI', garSrvTtl: '🛠️ KARTU GARANSI SERVIS',
+        garPrdTtl: '🛡️ KARTU GARANSI PRODUK',
+        garansi: 'Garansi', masaGaransi: 'Masa Garansi', bulan: 'Bulan', hari: 'Hari', tahun: 'Tahun',
+        berlakuSd: 'Berlaku s/d', unduhPng: '🪪 Unduh Kartu Garansi (PNG)',
+        noteKlaim: '*Tunjukkan Kode Klaim Rahasia dari pesan WhatsApp toko saat melakukan klaim garansi.',
+        buktiAmbil: 'Bukti Pengambilan Unit', diambil: 'Diambil', penerima: 'Penerima',
+        scanQr: 'Scan QR untuk lacak progres & garansi servis:', btnLacak: '🔍 Buka Halaman Lacak Servis',
+        sk: 'Syarat & Ketentuan:', docSah: 'Dokumen digital sah dari',
+        waAsk: 'Halo, saya ingin bertanya terkait nota ',
+        pngBat: 'GARANSI BATERAI', pngSrv: 'GARANSI SERVIS', pngPrd: 'GARANSI PRODUK',
+        pngCust: 'Pelanggan', pngProd: 'Produk / Jam', pngStart: 'Tanggal Mulai', pngExp: 'BERLAKU SAMPAI',
+        statusMap: { antri: 'ANTRI', proses: 'PROSES', selesai: 'SELESAI', diambil: 'DIAMBIL', batal: 'BATAL' }
+      },
+      en: {
+        locale: 'en-US',
+        btnPdf: '📄 Save / Print PDF', btnWa: '💬 Contact Store',
+        errNoId: 'Receipt number not found in link.',
+        errNotFound: 'not found.', errFail: 'Failed to load receipt:',
+        docBat: 'Battery E-Warranty', docSrv: 'Service Ticket', docJual: 'Receipt',
+        badgeBat: 'BATTERY RECEIPT & E-WARRANTY', badgeSrvGrp: 'COMBINED SERVICE TICKET',
+        badgeSrv: 'OFFICIAL SERVICE TICKET', badgeJual: 'OFFICIAL SALES RECEIPT',
+        noNota: 'Ticket No.', noTrx: 'Transaction No.', tgl: 'Date',
+        pelanggan: 'Customer', bayarMetode: 'Payment', status: 'Status',
+        thBat: 'Watch & Battery', thSrv: 'Unit & Service Details', thJual: 'Item',
+        thBiaya: 'Cost', thJumlah: 'Amount',
+        baterai: 'Battery', keluhan: 'Issue', kondisiAwal: 'Initial Condition', jasa: 'Labor',
+        subtotal: 'Subtotal', diskon: 'Discount', tukarPoin: 'Points Redeemed',
+        total: 'TOTAL', totalBiaya: 'TOTAL COST', bayar: 'Paid', kembali: 'Change',
+        dpPaid: 'Deposit Paid', sisa: 'BALANCE DUE', statusBayar: 'Payment Status',
+        lunas: 'PAID', belumLunas: 'UNPAID',
+        garBatTtl: '🔋 BATTERY E-WARRANTY CARD', garSrvTtl: '🛠️ SERVICE WARRANTY CARD',
+        garPrdTtl: '🛡️ PRODUCT WARRANTY CARD',
+        garansi: 'Warranty', masaGaransi: 'Warranty Period', bulan: 'Months', hari: 'Days', tahun: 'Years',
+        berlakuSd: 'Valid until', unduhPng: '🪪 Download Warranty Card (PNG)',
+        noteKlaim: '*Show the Secret Claim Code from our WhatsApp message when claiming warranty.',
+        buktiAmbil: 'Unit Pickup Proof', diambil: 'Picked up', penerima: 'Recipient',
+        scanQr: 'Scan QR to track service progress & warranty:', btnLacak: '🔍 Open Service Tracker',
+        sk: 'Terms & Conditions:', docSah: 'Official digital document from',
+        waAsk: 'Hello, I have a question regarding receipt ',
+        pngBat: 'BATTERY WARRANTY', pngSrv: 'SERVICE WARRANTY', pngPrd: 'PRODUCT WARRANTY',
+        pngCust: 'Customer', pngProd: 'Product / Watch', pngStart: 'Start Date', pngExp: 'VALID UNTIL',
+        statusMap: { antri: 'QUEUED', proses: 'IN PROGRESS', selesai: 'COMPLETED', diambil: 'PICKED UP', batal: 'CANCELLED' }
+      },
+      zh: {
+        locale: 'zh-CN',
+        btnPdf: '📄 保存 / 打印 PDF', btnWa: '💬 联系门店',
+        errNoId: '链接中未找到单号。',
+        errNotFound: '未找到。', errFail: '加载单据失败：',
+        docBat: '电池电子保修卡', docSrv: '维修单', docJual: '销售收据',
+        badgeBat: '电池更换单与电子保修卡', badgeSrvGrp: '综合维修单',
+        badgeSrv: '正式维修单', badgeJual: '正式销售收据',
+        noNota: '单号', noTrx: '交易单号', tgl: '日期',
+        pelanggan: '客户', bayarMetode: '支付方式', status: '状态',
+        thBat: '手表与电池', thSrv: '手表及维修明细', thJual: '商品',
+        thBiaya: '费用', thJumlah: '金额',
+        baterai: '电池', keluhan: '故障', kondisiAwal: '初始外观', jasa: '人工费',
+        subtotal: '小计', diskon: '折扣', tukarPoin: '积分抵扣',
+        total: '合计', totalBiaya: '总费用', bayar: '实付', kembali: '找零',
+        dpPaid: '已付定金', sisa: '应付余款', statusBayar: '付款状态',
+        lunas: '已结清', belumLunas: '未结清',
+        garBatTtl: '🔋 电池电子保修卡', garSrvTtl: '🛠️ 维修保修卡',
+        garPrdTtl: '🛡️ 产品保修卡',
+        garansi: '保修', masaGaransi: '保修期', bulan: '个月', hari: '天', tahun: '年',
+        berlakuSd: '有效期至', unduhPng: '🪪 下载保修卡 (PNG)',
+        noteKlaim: '*申请保修时请出示门店 WhatsApp 发送的专属索赔码。',
+        buktiAmbil: '取件凭证', diambil: '取件时间', penerima: '领表人',
+        scanQr: '扫码查询维修进度与保修状态：', btnLacak: '🔍 打开维修进度查询',
+        sk: '条款与细则：', docSah: '官方电子凭证，签发自',
+        waAsk: '您好，我想咨询关于单号 ',
+        pngBat: '电池保修卡', pngSrv: '维修保修卡', pngPrd: '产品保修卡',
+        pngCust: '客户', pngProd: '产品 / 手表', pngStart: '开始日期', pngExp: '有效期至',
+        statusMap: { antri: '排队中', proses: '维修中', selesai: '已完成', diambil: '已取件', batal: '已取消' }
+      }
+    };
+
+    function durLabelNota(hari, T) {
+      if (hari >= 365 && hari % 365 === 0) return `${hari / 365} ${T.tahun} (${hari} ${T.hari})`;
+      if (hari >= 30 && hari % 30 === 0) return `${hari / 30} ${T.bulan} (${hari} ${T.hari})`;
+      return `${hari} ${T.hari}`;
+    }
+
+    function setNotaLang(lang) {
+      if (!NOTA_T[lang]) return;
+      __notaLang = lang;
+      ['id', 'en', 'zh'].forEach(l => {
+        const b = document.getElementById('notaLang_' + l);
+        if (b) b.classList.toggle('active', l === lang);
+      });
+      if (__lastNotaData) renderNotaData(__lastNotaData);
+    }
 
     function unduhKartuGaransi(idx) {
       const d = __kartuList[idx];
       if (!d) return;
+      const T = NOTA_T[__notaLang] || NOTA_T.id;
       const c = document.createElement('canvas');
       c.width = 900; c.height = 760;
       const ctx = c.getContext('2d');
@@ -111,7 +240,6 @@
         return s + '…';
       };
 
-      // Background gelap + efek cahaya emas kanan atas
       rRect(0, 0, 900, 760, 28);
       ctx.save(); ctx.clip();
       const bg = ctx.createLinearGradient(0, 0, 900, 760);
@@ -121,7 +249,6 @@
       glow.addColorStop(0, 'rgba(245,158,11,0.32)'); glow.addColorStop(1, 'rgba(245,158,11,0)');
       ctx.fillStyle = glow; ctx.fillRect(0, 0, 900, 760);
 
-      // Header judul & ID
       ctx.fillStyle = '#f59e0b';
       ctx.font = '700 28px system-ui, sans-serif';
       ctx.fillText(d.judul, 52, 82);
@@ -144,11 +271,10 @@
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(52, 224); ctx.lineTo(848, 224); ctx.stroke();
 
-      // Baris detail
       const rows = [
-        ['Pelanggan', d.pelanggan],
-        ['Produk / Jam', d.produk],
-        ['Tanggal Mulai', d.tglMulai]
+        [T.pngCust, d.pelanggan],
+        [T.pngProd, d.produk],
+        [T.pngStart, d.tglMulai]
       ];
       rows.forEach(([lbl, val], i) => {
         const y = 288 + i * 64;
@@ -162,7 +288,6 @@
         ctx.fillText(potong(val, 520), 848, y);
       });
 
-      // Kotak masa berlaku emas putus-putus
       rRect(52, 470, 796, 172, 18);
       ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
       ctx.setLineDash([8, 6]);
@@ -172,12 +297,11 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#d97706';
       ctx.font = '700 22px system-ui, sans-serif';
-      ctx.fillText('BERLAKU SAMPAI', 450, 528);
+      ctx.fillText(T.pngExp, 450, 528);
       ctx.fillStyle = '#f59e0b';
       ctx.font = '800 44px system-ui, sans-serif';
       ctx.fillText(d.tglSampai || '-', 450, 594);
 
-      // Footer alamat & WA
       ctx.fillStyle = '#64748b';
       ctx.font = '500 21px system-ui, sans-serif';
       ctx.textAlign = 'left';
@@ -188,265 +312,247 @@
 
       const a = document.createElement('a');
       a.href = c.toDataURL('image/png');
-      a.download = `Kartu-Garansi-${d.id}.png`;
+      a.download = `Warranty-${d.id}.png`;
       a.click();
     }
-    
-      async function muatNota() {
+
+    function renderNotaData(data) {
       const box = document.getElementById('content');
-      const id = new URLSearchParams(location.search).get('id')?.trim();
-      if (!id) {
-        box.innerHTML = '<div class="state">Nomor nota tidak ditemukan pada tautan.</div>';
-        return;
+      const T = NOTA_T[__notaLang] || NOTA_T.id;
+      __kartuList = [];
+
+      const { toko, trx, items, tipe } = data;
+      const isBat = tipe === 'baterai';
+      const isSrv = tipe === 'servis';
+      document.title = `${isBat ? T.docBat : (isSrv ? T.docSrv : T.docJual)} ${trx.id} — ${toko.nama}`;
+
+      const tgl = new Date(trx.waktu).toLocaleString(T.locale, {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      let itemRows = '', sumHtml = '', garHtml = '', extraHtml = '';
+
+      if (isBat) {
+        itemRows = (items || []).map(i => `
+          <tr>
+            <td>
+              <div><b>${esc(i.produk)}</b></div>
+              <div class="sub-item">${T.baterai}: ${esc(i.tipe)}${i.jenis_klaim && i.jenis_klaim !== 'Normal' ? ` · ${esc(i.jenis_klaim)}` : ''}</div>
+            </td>
+            <td><b>${rp(i.biaya)}</b></td>
+          </tr>`).join('');
+
+        sumHtml = `
+          <div class="sum">
+            <div class="row total"><span>${T.totalBiaya}</span><span>${rp(trx.total)}</span></div>
+            <div class="row"><span>${T.status}</span><span><b>${trx.paid ? T.lunas : T.belumLunas}</b></span></div>
+          </div>`;
+
+        const listGar = (items || []).filter(i => Number(i.garansi_bulan) > 0);
+        if (listGar.length) {
+          const barisGar = listGar.map(i => {
+            const expTxt = i.tgl_expired
+              ? new Date(i.tgl_expired).toLocaleDateString(T.locale, { day: '2-digit', month: 'long', year: 'numeric' })
+              : '-';
+            const kIdx = __kartuList.push({
+              judul: T.pngBat, id: i.id || trx.id,
+              tokoNama: toko.nama, tokoAlamat: toko.alamat, tokoTelp: toko.telp,
+              pelanggan: trx.cust_nama, produk: i.produk + (i.tipe ? ` (${i.tipe})` : ''),
+              tglMulai: new Date(i.tgl_ganti || trx.waktu).toLocaleDateString(T.locale), tglSampai: expTxt
+            }) - 1;
+            return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
+              <b>${esc(i.produk)}</b> (${esc(i.tipe)})<br>
+              ${T.garansi}: <b>${i.garansi_bulan} ${T.bulan}</b> · ${T.berlakuSd}: <b>${esc(expTxt)}</b><br>
+              <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">${T.unduhPng}</button>
+            </div>`;
+          }).join('');
+          garHtml = `
+            <div class="garansi">
+              <b class="ttl">${T.garBatTtl}</b>
+              ${barisGar}
+              <div style="margin-top:8px;font-size:11.5px;opacity:.9;">${T.noteKlaim}</div>
+            </div>`;
+        }
+      } else if (isSrv) {
+        itemRows = (items || []).map((i, idx) => {
+          const rincian = [];
+          if (Number(i.jasa) > 0) rincian.push(`${T.jasa}: ${rp(i.jasa)}`);
+          (i.parts || []).forEach(p => rincian.push(`${p.nama} x${p.qty} (${rp(Number(p.harga) * Number(p.qty))})`));
+          (i.baterai || []).forEach(b => rincian.push(`${T.baterai} ${b.nama} x${b.qty} (${rp(Number(b.harga) * Number(b.qty))})`));
+          const kondisi = (i.kondisi_fisik && i.kondisi_fisik !== '-') ? `<div class="sub-item">${T.kondisiAwal}: ${esc(i.kondisi_fisik)}</div>` : '';
+          const detailBiaya = rincian.length ? `<div class="sub-item">${rincian.map(esc).join(' · ')}</div>` : '';
+          return `
+            <tr>
+              <td>
+                <div><b>${(items.length > 1 ? `${idx + 1}. ` : '') + esc(i.produk)}</b></div>
+                <div class="sub-item">No: ${esc(i.id)} · ${T.keluhan}: ${esc(i.keluhan || '-')}</div>
+                ${kondisi}${detailBiaya}
+              </td>
+              <td><b>${rp(i.biaya_pelanggan)}</b></td>
+            </tr>`;
+        }).join('');
+
+        sumHtml = `
+          <div class="sum">
+            <div class="row total"><span>${T.totalBiaya}</span><span>${rp(trx.total)}</span></div>
+            ${Number(trx.dp) > 0 ? `<div class="row"><span>${T.dpPaid}</span><span>${rp(trx.dp)}</span></div>` : ''}
+            ${Number(trx.sisa) > 0 ? `<div class="row"><span><b>${T.sisa}</b></span><span><b>${rp(trx.sisa)}</b></span></div>` : ''}
+            <div class="row"><span>${T.statusBayar}</span><span><b>${trx.paid ? T.lunas : T.belumLunas}</b></span></div>
+          </div>`;
+
+        const listGarSrv = (items || []).filter(i => i.tgl_garansi_servis_sampai);
+        if (listGarSrv.length) {
+          const barisGar = listGarSrv.map(i => {
+            const expTxt = new Date(i.tgl_garansi_servis_sampai).toLocaleDateString(T.locale, {
+              day: '2-digit', month: 'long', year: 'numeric'
+            });
+            const kIdx = __kartuList.push({
+              judul: T.pngSrv, id: i.id || trx.id,
+              tokoNama: toko.nama, tokoAlamat: toko.alamat, tokoTelp: toko.telp,
+              pelanggan: trx.cust_nama, produk: i.produk,
+              tglMulai: new Date(i.tgl_selesai || trx.waktu).toLocaleDateString(T.locale), tglSampai: expTxt
+            }) - 1;
+            return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
+              <b>${esc(i.produk)}</b> (${esc(i.id)})<br>
+              ${T.berlakuSd}: <b>${esc(expTxt)}</b><br>
+              <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">${T.unduhPng}</button>
+            </div>`;
+          }).join('');
+          garHtml = `<div class="garansi"><b class="ttl">${T.garSrvTtl}</b>${barisGar}</div>`;
+        }
+
+        const diambil = (items || []).find(i => i.tgl_diambil || i.ttd_ambil);
+        let ambilHtml = '';
+        if (diambil) {
+          const tglAmbil = diambil.tgl_diambil ? new Date(diambil.tgl_diambil).toLocaleString(T.locale) : '-';
+          const ttdValid = diambil.ttd_ambil && /^(data:image\/|https?:\/\/)/i.test(diambil.ttd_ambil);
+          ambilHtml = `
+            <div style="margin-top:14px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:12px;color:#334155;">
+              <b>${T.buktiAmbil}</b><br>
+              ${T.diambil}: ${esc(tglAmbil)} · ${T.penerima}: <b>${esc(diambil.diambil_oleh || trx.cust_nama)}</b>
+              ${ttdValid ? `<div style="margin-top:8px;"><img src="${esc(diambil.ttd_ambil)}" alt="TTD" style="max-width:180px;max-height:70px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;"></div>` : ''}
+            </div>`;
+        }
+
+        const trackUrl = `https://horopos.com/track.html?${trx.is_group ? 'group_id' : 'id'}=${encodeURIComponent(trx.id)}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(trackUrl)}`;
+        extraHtml = `
+          ${ambilHtml}
+          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;text-align:center;">
+            <div style="font-size:12px;color:#475569;margin-bottom:8px;">${T.scanQr}</div>
+            <img src="${qrSrc}" alt="QR" width="110" height="110" style="border:1px solid #e2e8f0;border-radius:8px;padding:4px;background:#fff;">
+            <div class="no-print" style="margin-top:8px;">
+              <a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="display:inline-block;padding:7px 14px;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">${T.btnLacak}</a>
+            </div>
+          </div>`;
+      } else {
+        itemRows = (items || []).map(i => `
+          <tr>
+            <td>
+              <div><b>${esc(i.nama)}</b></div>
+              <div class="sub-item">${i.qty} x ${rp(i.harga)}</div>
+            </td>
+            <td><b>${rp(Number(i.qty) * Number(i.harga))}</b></td>
+          </tr>`).join('');
+
+        sumHtml = `
+          <div class="sum">
+            <div class="row"><span>${T.subtotal}</span><span>${rp(trx.subtotal)}</span></div>
+            ${trx.diskon > 0 ? `<div class="row"><span>${T.diskon}</span><span>-${rp(trx.diskon)}</span></div>` : ''}
+            ${trx.poin_dipakai > 0 ? `<div class="row"><span>${T.tukarPoin}</span><span>-${rp(trx.poin_dipakai * 100)}</span></div>` : ''}
+            <div class="row total"><span>${T.total}</span><span>${rp(trx.total)}</span></div>
+            <div class="row"><span>${T.bayar}</span><span>${rp(trx.bayar)}</span></div>
+            <div class="row"><span>${T.kembali}</span><span>${rp(trx.kembali)}</span></div>
+          </div>`;
+
+        if (Number(trx.garansi_hari) > 0) {
+          const exp = new Date(new Date(trx.waktu).getTime() + Number(trx.garansi_hari) * 86400000)
+            .toLocaleDateString(T.locale, { day: '2-digit', month: 'long', year: 'numeric' });
+          const kIdx = __kartuList.push({
+            judul: T.pngPrd, id: trx.id,
+            tokoNama: toko.nama, tokoAlamat: toko.alamat, tokoTelp: toko.telp,
+            pelanggan: trx.cust_nama, produk: (items || []).map(x => x.nama).join(', ') || 'Produk',
+            tglMulai: new Date(trx.waktu).toLocaleDateString(T.locale), tglSampai: exp
+          }) - 1;
+          garHtml = `
+            <div class="garansi">
+              <b class="ttl">${T.garPrdTtl}</b>
+              ${T.masaGaransi}: <b>${durLabelNota(Number(trx.garansi_hari), T)}</b><br>
+              ${T.berlakuSd}: <b>${exp}</b><br>
+              <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">${T.unduhPng}</button>
+            </div>`;
+        }
       }
 
+      const stKey = String(trx.status || 'antri').toLowerCase();
+      const badgeText = isBat ? T.badgeBat : (isSrv ? ((items || []).length > 1 ? T.badgeSrvGrp : T.badgeSrv) : T.badgeJual);
+      const meta4Label = isSrv ? T.status : T.bayarMetode;
+      const meta4Val = isSrv ? (trx.paid ? T.lunas : (T.statusMap[stKey] || stKey.toUpperCase())) : String(trx.metode || '-').toUpperCase();
+      const thKiri = isBat ? T.thBat : (isSrv ? T.thSrv : T.thJual);
+      const thKanan = (isBat || isSrv) ? T.thBiaya : T.thJumlah;
+
+      box.innerHTML = `
+        <div class="nota">
+          <div class="head">
+            ${toko.logo ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
+            <h1 class="toko-nama">${esc(toko.nama)}</h1>
+            <p class="toko-info">${esc(toko.alamat)}${toko.telp ? `<br>Telp/WA: ${esc(toko.telp)}` : ''}</p>
+            <span class="badge">${badgeText}</span>
+          </div>
+
+          <div class="meta">
+            <div><span>${(isBat || isSrv) ? T.noNota : T.noTrx}</span><b>${esc(trx.id)}</b></div>
+            <div><span>${T.tgl}</span><b>${esc(tgl)}</b></div>
+            <div><span>${T.pelanggan}</span><b>${esc(trx.cust_nama)}</b></div>
+            <div><span>${meta4Label}</span><b>${esc(meta4Val)}</b></div>
+          </div>
+
+          <table>
+            <thead><tr><th>${thKiri}</th><th>${thKanan}</th></tr></thead>
+            <tbody>${itemRows}</tbody>
+          </table>
+
+          ${sumHtml}
+          ${garHtml}
+          ${extraHtml}
+          ${toko.syarat_singkat ? `<div class="sk"><b>${T.sk}</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
+          <div class="foot">${esc(toko.footer)}<br><small>${T.docSah} ${esc(toko.nama)}</small></div>
+        </div>`;
+
+      const bar = document.getElementById('actionBar');
+      bar.style.display = 'flex';
+      const btnPrint = bar.querySelector('button');
+      if (btnPrint) btnPrint.textContent = T.btnPdf;
+
+      const cleanWa = String(toko.telp || '').replace(/\D/g, '').replace(/^0/, '62');
+      const btnWa = document.getElementById('btnWaToko');
+      if (btnWa && cleanWa.length >= 9) {
+        btnWa.textContent = T.btnWa;
+        btnWa.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent(T.waAsk + trx.id)}`;
+        btnWa.style.display = 'inline-block';
+      }
+    }
+
+    async function muatNota() {
+      setNotaLang(__notaLang);
+      const box = document.getElementById('content');
+      const T = NOTA_T[__notaLang] || NOTA_T.id;
+      const id = new URLSearchParams(location.search).get('id')?.trim();
+      if (!id) {
+        box.innerHTML = `<div class="state">${T.errNoId}</div>`;
+        return;
+      }
       try {
         const { data, error } = await sb.rpc('get_nota_publik', { p_trx_id: id });
         if (error) throw error;
         if (!data || !data.found) {
-          box.innerHTML = '<div class="state">Nota <b>' + esc(id) + '</b> tidak ditemukan.</div>';
+          box.innerHTML = `<div class="state">${T.docJual} <b>${esc(id)}</b> ${T.errNotFound}</div>`;
           return;
         }
-
-        __kartuList = [];
-        const { toko, trx, items, tipe } = data;
-        const isBat = tipe === 'baterai';
-        const isSrv = tipe === 'servis';
-        document.title = `${isBat ? 'E-Warranty Baterai' : (isSrv ? 'Nota Servis' : 'Nota')} ${trx.id} — ${toko.nama}`;
-
-        const tgl = new Date(trx.waktu).toLocaleString('id-ID', {
-          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
-
-        let itemRows = '';
-        let sumHtml = '';
-        let garHtml = '';
-        let extraHtml = '';
-
-        if (isBat) {
-          itemRows = (items || []).map(i => `
-            <tr>
-              <td>
-                <div><b>${esc(i.produk)}</b></div>
-                <div class="sub-item">Baterai: ${esc(i.tipe)}${i.jenis_klaim && i.jenis_klaim !== 'Normal' ? ` · ${esc(i.jenis_klaim)}` : ''}</div>
-              </td>
-              <td><b>${rp(i.biaya)}</b></td>
-            </tr>
-          `).join('');
-
-          sumHtml = `
-            <div class="sum">
-              <div class="row total"><span>TOTAL BIAYA</span><span>${rp(trx.total)}</span></div>
-              <div class="row"><span>Status</span><span><b>${trx.paid ? 'LUNAS' : 'BELUM LUNAS'}</b></span></div>
-            </div>`;
-
-          const listGar = (items || []).filter(i => Number(i.garansi_bulan) > 0);
-          if (listGar.length) {
-            const barisGar = listGar.map(i => {
-              const expTxt = i.tgl_expired
-                ? new Date(i.tgl_expired).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
-                : '-';
-              const kIdx = __kartuList.push({
-                judul: 'GARANSI BATERAI',
-                id: i.id || trx.id,
-                tokoNama: toko.nama,
-                tokoAlamat: toko.alamat,
-                tokoTelp: toko.telp,
-                pelanggan: trx.cust_nama,
-                produk: i.produk + (i.tipe ? ` (${i.tipe})` : ''),
-                tglMulai: new Date(i.tgl_ganti || trx.waktu).toLocaleDateString('id-ID'),
-                tglSampai: expTxt
-              }) - 1;
-              return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
-                <b>${esc(i.produk)}</b> (${esc(i.tipe)})<br>
-                Garansi: <b>${i.garansi_bulan} Bulan</b> · Berlaku s/d: <b>${esc(expTxt)}</b><br>
-                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
-              </div>`;
-            }).join('');
-
-            garHtml = `
-              <div class="garansi">
-                <b class="ttl">🔋 KARTU E-WARRANTY BATERAI</b>
-                ${barisGar}
-                <div style="margin-top:8px;font-size:11.5px;opacity:.9;">
-                  *Tunjukkan Kode Klaim Rahasia dari pesan WhatsApp toko saat melakukan klaim garansi.
-                </div>
-              </div>`;
-          }
-        } else if (isSrv) {
-          itemRows = (items || []).map((i, idx) => {
-            const rincian = [];
-            if (Number(i.jasa) > 0) rincian.push(`Jasa: ${rp(i.jasa)}`);
-            (i.parts || []).forEach(p => rincian.push(`${p.nama} x${p.qty} (${rp(Number(p.harga) * Number(p.qty))})`));
-            (i.baterai || []).forEach(b => rincian.push(`Baterai ${b.nama} x${b.qty} (${rp(Number(b.harga) * Number(b.qty))})`));
-            const kondisi = (i.kondisi_fisik && i.kondisi_fisik !== '-') ? `<div class="sub-item">Kondisi Awal: ${esc(i.kondisi_fisik)}</div>` : '';
-            const detailBiaya = rincian.length ? `<div class="sub-item">${rincian.map(esc).join(' · ')}</div>` : '';
-            return `
-              <tr>
-                <td>
-                  <div><b>${(items.length > 1 ? `${idx + 1}. ` : '') + esc(i.produk)}</b></div>
-                  <div class="sub-item">No: ${esc(i.id)} · Keluhan: ${esc(i.keluhan || '-')}</div>
-                  ${kondisi}${detailBiaya}
-                </td>
-                <td><b>${rp(i.biaya_pelanggan)}</b></td>
-              </tr>`;
-          }).join('');
-
-          sumHtml = `
-            <div class="sum">
-              <div class="row total"><span>TOTAL BIAYA</span><span>${rp(trx.total)}</span></div>
-              ${Number(trx.dp) > 0 ? `<div class="row"><span>DP (Sudah Dibayar)</span><span>${rp(trx.dp)}</span></div>` : ''}
-              ${Number(trx.sisa) > 0 ? `<div class="row"><span><b>SISA TAGIHAN</b></span><span><b>${rp(trx.sisa)}</b></span></div>` : ''}
-              <div class="row"><span>Status Bayar</span><span><b>${trx.paid ? 'LUNAS' : 'BELUM LUNAS'}</b></span></div>
-            </div>`;
-
-          // Kartu Garansi Servis (jika sudah selesai & bergaransi)
-          const listGarSrv = (items || []).filter(i => i.tgl_garansi_servis_sampai);
-          if (listGarSrv.length) {
-            const barisGar = listGarSrv.map(i => {
-              const expTxt = new Date(i.tgl_garansi_servis_sampai).toLocaleDateString('id-ID', {
-                day: '2-digit', month: 'long', year: 'numeric'
-              });
-              const kIdx = __kartuList.push({
-                judul: 'GARANSI SERVIS',
-                id: i.id || trx.id,
-                tokoNama: toko.nama,
-                tokoAlamat: toko.alamat,
-                tokoTelp: toko.telp,
-                pelanggan: trx.cust_nama,
-                produk: i.produk,
-                tglMulai: new Date(i.tgl_selesai || trx.waktu).toLocaleDateString('id-ID'),
-                tglSampai: expTxt
-              }) - 1;
-              return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #86efac;">
-                <b>${esc(i.produk)}</b> (${esc(i.id)})<br>
-                Berlaku s/d: <b>${esc(expTxt)}</b><br>
-                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
-              </div>`;
-            }).join('');
-            garHtml = `
-              <div class="garansi">
-                <b class="ttl">🛠️ KARTU GARANSI SERVIS</b>
-                ${barisGar}
-              </div>`;
-          }
-
-          // Bukti pengambilan & tanda tangan (jika unit sudah diambil)
-          const diambil = (items || []).find(i => i.tgl_diambil || i.ttd_ambil);
-          let ambilHtml = '';
-          if (diambil) {
-            const tglAmbil = diambil.tgl_diambil ? new Date(diambil.tgl_diambil).toLocaleString('id-ID') : '-';
-            const ttdValid = diambil.ttd_ambil && /^(data:image\/|https?:\/\/)/i.test(diambil.ttd_ambil);
-            ambilHtml = `
-              <div style="margin-top:14px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:12px;color:#334155;">
-                <b>Bukti Pengambilan Unit</b><br>
-                Diambil: ${esc(tglAmbil)} · Penerima: <b>${esc(diambil.diambil_oleh || trx.cust_nama)}</b>
-                ${ttdValid ? `<div style="margin-top:8px;"><img src="${esc(diambil.ttd_ambil)}" alt="TTD" style="max-width:180px;max-height:70px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;"></div>` : ''}
-              </div>`;
-          }
-
-          // QR & tombol lacak status servis
-          const trackUrl = `https://horopos.com/track.html?${trx.is_group ? 'group_id' : 'id'}=${encodeURIComponent(trx.id)}`;
-          const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(trackUrl)}`;
-          extraHtml = `
-            ${ambilHtml}
-            <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;text-align:center;">
-              <div style="font-size:12px;color:#475569;margin-bottom:8px;">Scan QR untuk lacak progres &amp; garansi servis:</div>
-              <img src="${qrSrc}" alt="QR Lacak Servis" width="110" height="110" style="border:1px solid #e2e8f0;border-radius:8px;padding:4px;background:#fff;">
-              <div class="no-print" style="margin-top:8px;">
-                <a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="display:inline-block;padding:7px 14px;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">🔍 Buka Halaman Lacak Servis</a>
-              </div>
-            </div>`;
-        } else {
-          itemRows = (items || []).map(i => `
-            <tr>
-              <td>
-                <div><b>${esc(i.nama)}</b></div>
-                <div class="sub-item">${i.qty} x ${rp(i.harga)}</div>
-              </td>
-              <td><b>${rp(Number(i.qty) * Number(i.harga))}</b></td>
-            </tr>
-          `).join('');
-
-          sumHtml = `
-            <div class="sum">
-              <div class="row"><span>Subtotal</span><span>${rp(trx.subtotal)}</span></div>
-              ${trx.diskon > 0 ? `<div class="row"><span>Diskon</span><span>-${rp(trx.diskon)}</span></div>` : ''}
-              ${trx.poin_dipakai > 0 ? `<div class="row"><span>Tukar Poin</span><span>-${rp(trx.poin_dipakai * 100)}</span></div>` : ''}
-              <div class="row total"><span>TOTAL</span><span>${rp(trx.total)}</span></div>
-              <div class="row"><span>Bayar</span><span>${rp(trx.bayar)}</span></div>
-              <div class="row"><span>Kembali</span><span>${rp(trx.kembali)}</span></div>
-            </div>`;
-
-          if (Number(trx.garansi_hari) > 0) {
-            const exp = new Date(new Date(trx.waktu).getTime() + Number(trx.garansi_hari) * 86400000)
-              .toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-            const kIdx = __kartuList.push({
-              judul: 'GARANSI PRODUK',
-              id: trx.id,
-              tokoNama: toko.nama,
-              tokoAlamat: toko.alamat,
-              tokoTelp: toko.telp,
-              pelanggan: trx.cust_nama,
-              produk: (items || []).map(x => x.nama).join(', ') || 'Produk',
-              tglMulai: new Date(trx.waktu).toLocaleDateString('id-ID'),
-              tglSampai: exp
-            }) - 1;
-            garHtml = `
-              <div class="garansi">
-                <b class="ttl">🛡️ KARTU GARANSI PRODUK</b>
-                Masa Garansi: <b>${durLabel(Number(trx.garansi_hari))}</b><br>
-                Berlaku s/d: <b>${exp}</b><br>
-                <button type="button" class="btn-kartu no-print" onclick="unduhKartuGaransi(${kIdx})">🪪 Unduh Kartu Garansi (PNG)</button>
-              </div>`;
-          }
-        }
-
-        const badgeText = isBat
-          ? 'NOTA & E-WARRANTY BATERAI'
-          : (isSrv ? ((items || []).length > 1 ? 'NOTA SERVIS GABUNGAN' : 'NOTA SERVIS RESMI') : 'NOTA PENJUALAN RESMI');
-        const meta4Label = isSrv ? 'Status' : 'Pembayaran';
-        const meta4Val = isSrv ? (trx.paid ? 'LUNAS' : String(trx.status || 'ANTRI').toUpperCase()) : String(trx.metode || '-').toUpperCase();
-        const thKiri = isBat ? 'Jam & Baterai' : (isSrv ? 'Unit & Rincian Servis' : 'Item');
-        const thKanan = (isBat || isSrv) ? 'Biaya' : 'Jumlah';
-
-        box.innerHTML = `
-          <div class="nota">
-            <div class="head">
-              ${toko.logo ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
-              <h1 class="toko-nama">${esc(toko.nama)}</h1>
-              <p class="toko-info">${esc(toko.alamat)}${toko.telp ? `<br>Telp/WA: ${esc(toko.telp)}` : ''}</p>
-              <span class="badge">${badgeText}</span>
-            </div>
-
-            <div class="meta">
-              <div><span>${(isBat || isSrv) ? 'No. Nota' : 'No. Transaksi'}</span><b>${esc(trx.id)}</b></div>
-              <div><span>Tanggal</span><b>${esc(tgl)}</b></div>
-              <div><span>Pelanggan</span><b>${esc(trx.cust_nama)}</b></div>
-              <div><span>${meta4Label}</span><b>${esc(meta4Val)}</b></div>
-            </div>
-
-            <table>
-              <thead><tr><th>${thKiri}</th><th>${thKanan}</th></tr></thead>
-              <tbody>${itemRows}</tbody>
-            </table>
-
-            ${sumHtml}
-            ${garHtml}
-            ${extraHtml}
-            ${toko.syarat_singkat ? `<div class="sk"><b>Syarat & Ketentuan:</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
-            <div class="foot">${esc(toko.footer)}<br><small>Dokumen digital sah dari ${esc(toko.nama)}</small></div>
-          </div>`;
-
-        document.getElementById('actionBar').style.display = 'flex';
-        const cleanWa = String(toko.telp || '').replace(/\D/g, '').replace(/^0/, '62');
-        if (cleanWa.length >= 9) {
-          const btnWa = document.getElementById('btnWaToko');
-          btnWa.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Halo, saya ingin bertanya terkait nota ' + trx.id)}`;
-          btnWa.style.display = 'inline-block';
-        }
+        __lastNotaData = data;
+        renderNotaData(data);
       } catch (e) {
-        box.innerHTML = '<div class="state">Gagal memuat nota: ' + esc(e.message || e) + '</div>';
+        box.innerHTML = `<div class="state">${T.errFail} ${esc(e.message || e)}</div>`;
       }
     }
     muatNota();
