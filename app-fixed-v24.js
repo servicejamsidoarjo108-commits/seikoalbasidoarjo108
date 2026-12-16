@@ -735,7 +735,7 @@ async function tarikSemuaData(muatFoto = false) {
     db.profilKaryawan = pakai(profKar, db.profilKaryawan || []);
     if (isAdmin()) { await muatModalBarang(); await muatAuditDraftHariIni(); }
     render();
-    if ($('pSerial') && !$('pId')?.value && (!$('pSerial').value || /^sas\d+$/i.test($('pSerial').value.trim()))) {
+    if ($('pSerial') && !$('pId')?.value && (!$('pSerial').value || /^(?:sas|HPos)\d+$/i.test($('pSerial').value.trim()))) {
     $('pSerial').value = generateNextBarcodeSas();
     }
   } catch (e) { console.error('Gagal tarik data:', e); }
@@ -990,14 +990,14 @@ function generateNextBarcodeSas() {
 
   list.forEach(p => {
     const kode = String(p.serial || p.barcode || '').trim();
-    const match = kode.match(/^sas(\d+)$/i);
+    const match = kode.match(/^HPos(\d+)$/i);
     if (match) {
       const num = parseInt(match[1], 10);
       if (!isNaN(num) && num > maxNum) maxNum = num;
     }
   });
 
-  return 'sas' + String(maxNum + 1).padStart(4, '0');
+  return 'HPos' + String(maxNum + 1).padStart(5, '0');
 }
 
 function resetFormProduk() {
@@ -7519,10 +7519,10 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         if ((db.produk || []).some(p => p.nama.toLowerCase() === nama.toLowerCase())) return flash('Produk ini sudah ada di Master Harga', 'err');
                 if (!barcode) {
           const maxNum = (db.produk || []).reduce((max, p) => {
-            const m = String(p.barcode || '').match(/^SAS(\d+)$/i);
+            const m = String(p.barcode || '').match(/^HPos(\d+)$/i);
             return m ? Math.max(max, parseInt(m[1], 10)) : max;
           }, 0);
-          barcode = 'SAS' + String(maxNum + 1).padStart(4, '0');
+          barcode = 'HPos' + String(maxNum + 1).padStart(5, '0');
         }  
         if (barcode && (db.produk || []).some(p => p.barcode === barcode)) return flash('Barcode sudah dipakai produk lain', 'err');
         newId = genId('PRD');
@@ -7579,10 +7579,10 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         const bcEl = $('mhNewBarcode');
     if (bcEl && !bcEl.value && ($('mhNewTipe')?.value || 'produk') === 'produk' && (db.produk || []).length > 0) {
       const maxNum = db.produk.reduce((max, p) => {
-        const m = String(p.barcode || '').match(/^SAS(\d+)$/i);
+        const m = String(p.barcode || '').match(/^HPos(\d+)$/i);
         return m ? Math.max(max, parseInt(m[1], 10)) : max;
       }, 0);
-      bcEl.value = 'SAS' + String(maxNum + 1).padStart(4, '0');
+      bcEl.value = 'HPos' + String(maxNum + 1).padStart(5, '0');
     }
     const q = txt('cariMasterHarga').toLowerCase();
     const f = $('filterMasterHarga')?.value || 'semua';
