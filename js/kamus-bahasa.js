@@ -847,7 +847,14 @@ const I18N_DICT = {
   'Nota Resmi & Simpan PDF': { en: 'Digital Receipt & Save PDF', zh: '电子收据 / 下载 PDF' },
   '📄 PDF': { en: '📄 PDF', zh: '📄 PDF' },
   'Nota PDF': { en: 'PDF Receipt', zh: 'PDF 收据' },
-
+  'Gratis (Termasuk Jasa)': { en: 'Free (Included in Service)', zh: '免费（含在维修费内）' },
+  'Harga Servis': { en: 'Service Price', zh: '维修特价' },
+  'Harga Khusus': { en: 'Special Price', zh: '特价' },
+  'Opsional': { en: 'Optional', zh: '选填' },
+  'Baterai gratis wajib disertai Biaya Jasa (> 0) atau persetujuan Admin/Pemilik': {
+    en: 'Free battery requires a Service Fee (> 0) or Admin/Owner approval',
+    zh: '免费电池需包含维修费（> 0）或经管理员/店主批准'
+  },
 
 };
 
