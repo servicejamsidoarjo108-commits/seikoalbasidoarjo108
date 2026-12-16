@@ -1338,10 +1338,21 @@ function addBateraiServis() {
   const id = $('selBateraiServis').value, qty = Math.floor(num('qtyBaterai'));
   const sb = db.stokBaterai.find(x => x.id === id);
   if (!sb || qty < 1) return flash('Data tidak valid', 'err');
-  const existing = cartBateraiServis.find(c => c.id === id);
-  if ((existing?.qty || 0) + qty > sb.stok) return flash('Stok tidak cukup', 'err');
-  if (existing) existing.qty += qty; else cartBateraiServis.push({ id: sb.id, nama: sb.tipe, harga: sb.harga_jual, qty });
+  const gratis = !!$('chkBateraiGratis')?.checked;
+  const totalQtyDiCart = cartBateraiServis.filter(c => c.id === id).reduce((s, c) => s + c.qty, 0);
+  if (totalQtyDiCart + qty > sb.stok) return flash('Stok tidak cukup', 'err');
+
+  const hargaServis = (sb.harga_servis !== null && sb.harga_servis !== undefined && sb.harga_servis !== '')
+    ? +sb.harga_servis
+    : (+sb.harga_jual || 0);
+  const harga = gratis ? 0 : hargaServis;
+
+  const existing = cartBateraiServis.find(c => c.id === id && !!c.gratis === gratis);
+  if (existing) existing.qty += qty;
+  else cartBateraiServis.push({ id: sb.id, nama: sb.tipe, harga, qty, gratis });
+
   $('qtyBaterai').value = 1;
+  if ($('chkBateraiGratis')) $('chkBateraiGratis').checked = false;
   renderBateraiServisCart(); hitungTotalServis();
 }
 function hapusBateraiServis(i) { cartBateraiServis.splice(i, 1); renderBateraiServisCart(); hitungTotalServis(); }
@@ -1350,7 +1361,14 @@ function renderBateraiServisCart() {
   const el = $('cartBateraiServisList'), totalEl = $('cartBateraiServisTotal');
   if (el) {
     el.innerHTML = cartBateraiServis.length
-      ? cartBateraiServis.map((c, i) => `<div class="cart-item"><div><strong>${esc(c.nama)}</strong> x${c.qty}<br><small>${rp(c.harga * c.qty)}</small></div><button class="btn-sm danger" onclick="hapusBateraiServis(${i})">Batal</button></div>`).join('')
+      ? cartBateraiServis.map((c, i) => {
+          const sb = db.stokBaterai.find(x => x.id === c.id);
+          const tag = c.gratis
+            ? ' <span class="badge ok" style="font-size:10px;background:#0f766e;color:#fff;">Gratis (Termasuk Jasa)</span>'
+            : (sb && sb.harga_servis !== null && sb.harga_servis !== undefined && +sb.harga_servis !== +sb.harga_jual
+                ? ' <span class="badge proses" style="font-size:10px;">Harga Servis</span>' : '');
+          return `<div class="cart-item"><div><strong>${esc(c.nama)}</strong> x${c.qty}${tag}<br><small>${rp(c.harga * c.qty)}</small></div><button class="btn-sm danger" onclick="hapusBateraiServis(${i})">Batal</button></div>`;
+        }).join('')
       : '<div class="empty">Belum ada baterai</div>';
   }
   if (totalEl) totalEl.textContent = rp(cartBateraiServis.reduce((s, c) => s + c.harga * c.qty, 0));
@@ -7533,23 +7551,29 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         newId = genId('SP');
         data = { id: newId, nama, kategori: 'Lainnya', harga_jual: jual, stok: 0, min_stok: 2, updated_at: nowISO() };
       } else {
-      const tipeBat = nama.toUpperCase();
+            const tipeBat = nama.toUpperCase();
       if ((db.stokBaterai || []).some(b => b.tipe.toUpperCase() === tipeBat)) return flash('Tipe Baterai ini sudah ada di Master Harga', 'err');
       const khusus = Math.max(0, num('mhNewKhusus'));
+      const servisRaw = $('mhNewServis')?.value;
+      const hargaServis = (servisRaw !== '' && servisRaw != null) ? Math.max(0, +servisRaw || 0) : null;
       newId = genId('SB');
       data = {
-      id: newId,
-      tipe: tipeBat,
-      harga_jual: jual,
-      harga_khusus: khusus > 0 ? khusus : null,
-      stok: 0,
-      min_stok: 5
+        id: newId,
+        tipe: tipeBat,
+        harga_jual: jual,
+        harga_khusus: khusus > 0 ? khusus : null,
+        harga_servis: hargaServis,
+        stok: 0,
+        min_stok: 5
       };
       }
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
-      await catatLog('MASTER_HARGA', `Tambah master ${tipe}: ${nama} (Modal ${rp(beli)}, Jual ${rp(jual)})`);
-      ['mhNewNama', 'mhNewBeli', 'mhNewJual', 'mhNewKhusus'].forEach(id => { if ($(id)) $(id).value = ''; });
+      const logExtraNew = tipe === 'stok_baterai'
+        ? `${data.harga_khusus ? ', Khusus ' + rp(data.harga_khusus) : ''}${data.harga_servis !== null ? ', Harga Servis ' + rp(data.harga_servis) : ''}`
+        : '';
+      await catatLog('MASTER_HARGA', `Tambah master ${tipe}: ${nama} (Modal ${rp(beli)}, Jual ${rp(jual)}${logExtraNew})`);
+      ['mhNewNama', 'mhNewBeli', 'mhNewJual', 'mhNewKhusus', 'mhNewServis'].forEach(id => { if ($(id)) $(id).value = ''; });
       flash(`Master "${nama}" berhasil ditambahkan!`);
       tarikSemuaData();
       if ($('mhNewMerek')) $('mhNewMerek').value = '';
@@ -7565,13 +7589,24 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
 
   window.toggleFieldMasterHarga = function () {
     const isProduk = ($('mhNewTipe')?.value || 'produk') === 'produk';
+    const isBat = ($('mhNewTipe')?.value === 'stok_baterai');
     if ($('mhNewMerek')) $('mhNewMerek').style.display = isProduk ? '' : 'none';
     if ($('mhNewBarcode')) $('mhNewBarcode').style.display = isProduk ? '' : 'none';
     if ($('mhFotoWrap')) $('mhFotoWrap').style.display = isProduk ? 'inline-flex' : 'none';
     const wrapKhusus = $('mhWrapKhusus');
-    if (wrapKhusus) wrapKhusus.style.display = ($('mhNewTipe')?.value === 'stok_baterai') ? 'block' : 'none';
+    if (wrapKhusus) {
+      wrapKhusus.style.display = isBat ? 'block' : 'none';
+      if (!$('mhWrapServis')) {
+        const div = document.createElement('div');
+        div.id = 'mhWrapServis';
+        div.style.cssText = 'margin-top:6px;';
+        div.innerHTML = `<label style="font-size:12px;color:#0284c7;font-weight:700;">Harga Servis</label><input type="number" min="0" id="mhNewServis" placeholder="Opsional" style="width:100%;box-sizing:border-box;">`;
+        wrapKhusus.insertAdjacentElement('afterend', div);
+      }
+      if ($('mhWrapServis')) $('mhWrapServis').style.display = isBat ? 'block' : 'none';
+    }
   };
-
+  
   window.renderMasterHarga = function () {
     const el = $('listMasterHarga');
     if (!el || !isPemilik()) return;
@@ -7590,7 +7625,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const semua = [
       ...(db.produk || []).map(x => ({ tipe: 'produk', label: 'JAM', id: x.id, nama: x.nama, beli: x.harga_beli || 0, jual: x.harga_jual || 0 })),
       ...(db.sparePart || []).map(x => ({ tipe: 'sparepart', label: 'PART', id: x.id, nama: x.nama, beli: x.harga_beli || 0, jual: x.harga_jual || 0 })),
-      ...(db.stokBaterai || []).map(x => ({ tipe: 'stok_baterai', label: 'BAT', id: x.id, nama: x.tipe, beli: x.harga_beli || 0, jual: x.harga_jual || 0, khusus: x.harga_khusus || 0 }))
+      ...(db.stokBaterai || []).map(x => ({ tipe: 'stok_baterai', label: 'BAT', id: x.id, nama: x.tipe, beli: x.harga_beli || 0, jual: x.harga_jual || 0, khusus: x.harga_khusus || 0, servis: x.harga_servis }))
     ].filter(x => (f === 'semua' || x.tipe === f) && (!q || x.nama.toLowerCase().includes(q)));
 
     if (!semua.length) {
@@ -7605,6 +7640,10 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     <div style="flex:1;min-width:0;">
     <p style="margin:0 0 2px 0;font-size:10px;color:#d97706;font-weight:600;">Harga Khusus</p>
     <input type="number" min="0" id="mhKhusus_${esc(key)}" value="${x.khusus > 0 ? x.khusus : ''}" placeholder="Opsional" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
+    </div>
+    <div style="flex:1;min-width:0;">
+    <p style="margin:0 0 2px 0;font-size:10px;color:#0284c7;font-weight:600;">Harga Servis</p>
+    <input type="number" min="0" id="mhServis_${esc(key)}" value="${x.servis !== null && x.servis !== undefined ? x.servis : ''}" placeholder="Opsional" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
     </div>` : '';
     return `<div style="padding:10px 12px;border-bottom:1px solid #e2e8f0;background:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
@@ -7641,14 +7680,20 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     try {const payload = { harga_jual: jual, updated_at: nowISO() };
     let logExtra = '';
     if (tipe === 'stok_baterai') {
-    const khususRaw = $(`mhKhusus_${key}`)?.value;
-    const khusus = khususRaw !== '' && khususRaw != null ? Math.max(0, +khususRaw || 0) : 0;
-    payload.harga_khusus = khusus > 0 ? khusus : null;
-    if (khusus > 0) logExtra = `, Khusus ${rp(khusus)}`;
+      const khususRaw = $(`mhKhusus_${key}`)?.value;
+      const khusus = khususRaw !== '' && khususRaw != null ? Math.max(0, +khususRaw || 0) : 0;
+      payload.harga_khusus = khusus > 0 ? khusus : null;
+      if (khusus > 0) logExtra += `, Khusus ${rp(khusus)}`;
+
+      const servisRaw = $(`mhServis_${key}`)?.value;
+      const hargaServis = (servisRaw !== '' && servisRaw != null) ? Math.max(0, +servisRaw || 0) : null;
+      payload.harga_servis = hargaServis;
+      logExtra += (hargaServis !== null) ? `, Harga Servis ${rp(hargaServis)}` : ', Harga Servis: Normal';
     }
     await dbOk(supabaseClient.from(tipe).update(payload).eq('id', id));
     await simpanModal(tipe, id, beli);
     await catatLog('MASTER_HARGA', `Update ${tipe} (${id}): Modal ${rp(beli)}, Jual ${rp(jual)}${logExtra}`);
+
 
       flash('Master harga diperbarui!');
       tarikSemuaData();
