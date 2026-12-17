@@ -586,6 +586,8 @@
           const { error } = await sb.rpc('lunasi_nota_po', { p_trx_id: btn.dataset.lunas, p_metode: 'transfer' });
           if (error) throw error;
           alert(t.okLunas);
+          if (typeof loadAll === 'function') await loadAll();
+          else if (typeof loadData === 'function') await loadData();
           await loadHistory();
           renderModal();
         } catch (err) {
