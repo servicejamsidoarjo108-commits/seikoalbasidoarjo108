@@ -2659,7 +2659,11 @@ async function cetakBarcodeMassal() {
   // dicetak sama dengan yang tersimpan di sistem (bisa dikenali saat discan).
   const perluSimpan = ids.map(id => db.produk.find(x => x.id === id)).filter(p => p && !p.barcode);
   for (const p of perluSimpan) {
-    const nilai = 'PRD' + p.id;
+  const maxNum = (db.produk || []).reduce((max, x) => {
+  const m = String(x.barcode || '').match(/^HPos(\d+)$/i);
+  return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 0);
+    const nilai = 'HPos' + String(maxNum + 1).padStart(5, '0');
     try { await dbOk(supabaseClient.from('produk').update({ barcode: nilai }).eq('id', p.id)); p.barcode = nilai; }
     catch (e) { flash(`Gagal menyimpan barcode untuk ${p.nama}: ` + e.message, 'err'); return; }
   }
