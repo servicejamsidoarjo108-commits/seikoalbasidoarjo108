@@ -436,6 +436,32 @@
     body.querySelectorAll('.po-asuransi-chk').forEach(chk => {
       chk.onchange = () => hitungUlang(Number(chk.dataset.idx));
     });
+    
+    body.querySelectorAll('button[data-resi-idx]').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.resiIdx);
+        const p = list[idx];
+        const kurir = (body.querySelector(`.po-kurir-inp[data-idx="${idx}"]`)?.value || '').trim();
+        const resi = (body.querySelector(`.po-resi-inp[data-idx="${idx}"]`)?.value || '').trim();
+        if (!resi) return alert('Masukkan nomor resi terlebih dahulu.');
+
+        const sb = getSb();
+        if (sb) {
+          const { error } = await sb.from('pesanan_online').update({ kurir: kurir || null, no_resi: resi }).eq('id', p.id);
+          if (error) return alert('Gagal menyimpan resi: ' + error.message);
+        }
+
+        const waNo = normWa(p.telp);
+        if (waNo) {
+          const pesan = `Halo Kak *${p.nama_pembeli}*, pesanan Anda (*${p.id}*) di *Toko Seiko Alba Sidoarjo 108* sudah kami kirim! 📦\n\n` +
+            (kurir ? `Kurir: *${kurir}*\n` : '') +
+            `No. Resi: *${resi}*\n\n` +
+            `Mohon ditunggu kedatangan paketnya ya Kak. Terima kasih 🙏`;
+          window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+        }
+        await muatPesanan(true);
+      };
+    });
 
      body.querySelectorAll('button[data-nota-wa-idx]').forEach(btn => {
       btn.onclick = () => {
