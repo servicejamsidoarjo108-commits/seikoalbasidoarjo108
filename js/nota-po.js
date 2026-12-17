@@ -217,7 +217,7 @@
         background: #0f172a; color: #fff; padding: 14px 18px;
         display: flex; justify-content: space-between; align-items: center; gap: 8px;
       }
-      .npo-head h3 { margin: 0; font-size: 16px; }
+      .npo-head h3 { margin: 0; font-size: 16px; color: #ffffff !important; }
       .npo-tabs { display: flex; gap: 8px; padding: 10px 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
       .npo-tab {
         padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
@@ -257,11 +257,22 @@
     document.head.appendChild(st);
   }
 
-  async function loadStok() {
+    async function loadStok() {
     const sb = getSb();
-    if (!sb) return;
-    const { data } = await sb.from('produk').select('id, nama, harga_jual, stok').gt('stok', 0).order('nama', { ascending: true });
-    stokList = data || [];
+    if (sb) {
+      const { data, error } = await sb
+        .from('produk')
+        .select('*')
+        .gt('stok', 0)
+        .order('nama', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        stokList = data;
+        return;
+      }
+    }
+    // Fallback jika memori browser HoroPOS sudah memuat daftar produk
+    const mem = window.produk || (window.DATA && window.DATA.produk) || [];
+    stokList = mem.filter(p => Number(p.stok || 0) > 0);
   }
 
   async function loadHistory() {
@@ -319,9 +330,10 @@
     const body = document.getElementById('npo-body');
     const grandTotal = formItems.reduce((acc, it) => acc + (Number(it.qty || 0) * Number(it.harga || 0)), 0);
 
-    const stokOpts = stokList.map(p =>
-      `<option value="${esc(p.id)}">${esc(p.nama)} (Stok: ${p.stok} | ${rp(p.harga_jual)})</option>`
-    ).join('');
+    const stokOpts = stokList.map(p => {
+    const hrg = Number(p.harga_jual ?? p.harga ?? 0);
+    return `<option value="${esc(p.id)}">${esc(p.nama)} (Stok: ${p.stok} | ${rp(hrg)})</option>`;
+    }).join('');
 
     body.innerHTML = `
       <div class="npo-grid">
@@ -438,7 +450,7 @@
         formItems[i].produk_id = sel.value || '';
         if (found) {
           formItems[i].nama = found.nama;
-          formItems[i].harga = Number(found.harga_jual || 0);
+          formItems[i].harga = Number(found.harga_jual ?? found.harga ?? 0);
           body.querySelector(`.npo-inp-nama[data-idx="${i}"]`).value = found.nama;
           body.querySelector(`.npo-inp-harga[data-idx="${i}"]`).value = formItems[i].harga;
         }
