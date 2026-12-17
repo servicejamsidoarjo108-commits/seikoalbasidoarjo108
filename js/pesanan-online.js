@@ -109,16 +109,24 @@
     }
   };
 
-  function getLang() {
-    const raw = (
-      window.currentLang ||
-      window.activeLang ||
-      localStorage.getItem('horopos_lang') ||
-      localStorage.getItem('app_lang') ||
-      localStorage.getItem('lang') ||
-      document.documentElement.lang ||
-      ''
-    ).toLowerCase();
+   function getLang() {
+    // 1. Cek semua isi localStorage yang nilainya 'en', 'zh', atau 'id'
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (/lang|bahasa|i18n/i.test(k)) {
+        const v = (localStorage.getItem(k) || '').toLowerCase();
+        if (v.startsWith('zh') || v.startsWith('cn')) return 'zh';
+        if (v.startsWith('en')) return 'en';
+        if (v.startsWith('id')) return 'id';
+      }
+    }
+
+    // 2. Deteksi langsung dari teks dashboard HoroPOS di layar
+    const txt = document.body ? document.body.innerText : '';
+    if (/POS \/ Cashier|Watch Service|User Manual|Logged in as|Point of Sale/i.test(txt)) return 'en';
+    if (/收银|维修|退出|欢迎|客户/.test(txt)) return 'zh';
+    return 'id';
+  }
 
     if (raw.startsWith('zh') || raw.startsWith('cn')) return 'zh';
     if (raw.startsWith('en')) return 'en';
