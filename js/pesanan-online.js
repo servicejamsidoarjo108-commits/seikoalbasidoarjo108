@@ -428,7 +428,7 @@
       chk.onchange = () => hitungUlang(Number(chk.dataset.idx));
     });
 
-    body.querySelectorAll('button[data-nota-wa-idx]').forEach(btn => {
+     body.querySelectorAll('button[data-nota-wa-idx]').forEach(btn => {
       btn.onclick = () => {
         const idx = Number(btn.dataset.notaWaIdx);
         const p = list[idx];
@@ -439,6 +439,13 @@
         window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
       };
     });
+    
+    body.querySelectorAll('button[data-wa-idx]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.waIdx);
+        const p = list[idx];
+        const waNo = normWa(p.telp);
+        if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
 
         const isKurir = p.metode_kirim === 'kurir';
         const inpOngkir = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
