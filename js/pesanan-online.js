@@ -1,10 +1,15 @@
 (function () {
   const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
-  // Isi nomor rekening tokomu di sini (otomatis masuk ke pesan WA tagihan)
+
+  // GANTI dengan nomor rekening asli tokomu (otomatis masuk ke pesan WA tagihan)
   const INFO_REKENING = 'BCA 0181842643 a.n. Efendi';
 
-  // Estimasi ongkir otomatis dari Sidoarjo berdasarkan kata kunci alamat
+  let sbClient = null;
+  let daftarPesanan = [];
+  let tabAktif = 'menunggu_konfirmasi';
+
+  // Estimasi ongkir awal dari Sidoarjo berdasarkan kata kunci alamat (bisa diedit manual di modal)
   function estimasiOngkir(alamat) {
     const a = String(alamat || '').toLowerCase();
     if (!a) return 0;
@@ -13,12 +18,8 @@
     if (/jakarta|bodetabek|bogor|depok|tangerang|bekasi|bandung|cirebon|tasikmalaya|garut|sukabumi|karawang|cikarang|semarang|solo|surakarta|jogja|yogyakarta|sleman|bantul|magelang|purwokerto|tegal|pekalongan|kudus|pati|cilacap|serang|cilegon|banten|jawa barat|jabar|jawa tengah|jateng|bali|denpasar|badung|gianyar|tabanan/.test(a)) return 22000;
     if (/medan|palembang|padang|pekanbaru|batam|lampung|jambi|bengkulu|aceh|riau|sumatera|sumatra|pontianak|banjarmasin|balikpapan|samarinda|palangkaraya|kalimantan|makassar|manado|palu|kendari|gorontalo|sulawesi|lombok|mataram|ntb/.test(a)) return 35000;
     if (/papua|jayapura|sorong|manokwari|merauke|timika|ambon|maluku|ternate|kupang|ntt|flores/.test(a)) return 55000;
-    return 22000; // Default reguler
+    return 22000;
   }
-
-  let sbClient = null;
-  let daftarPesanan = [];
-  let tabAktif = 'menunggu_konfirmasi';
 
   // Kamus 3 Bahasa (Indonesia, English, Mandarin)
   const DICT = {
@@ -29,7 +30,6 @@
       close: 'Tutup',
       tabNew: 'Baru / Menunggu',
       tabAll: 'Semua Riwayat',
-      loading: 'Memuat...',
       empty: 'Belum ada pesanan di tab ini.',
       buyer: 'Pembeli',
       shipping: 'Pengiriman',
@@ -47,7 +47,6 @@
       confirmCancel: 'Batalkan pesanan',
       errUpdate: 'Gagal mengubah status: ',
       tickerNew: (n, list) => `🔔 ADA ${n} PESANAN ONLINE BARU!  ${list}  —  Klik di sini untuk melihat & memproses pesanan`,
-      waMsg: (nama, id, total) => `Halo Kak ${nama}, pesanan *${id}* (Total ${total}) sudah kami terima dan sedang kami proses ya.`,
       st: {
         menunggu_konfirmasi: 'Menunggu Konfirmasi',
         diproses: 'Diproses',
@@ -62,7 +61,6 @@
       close: 'Close',
       tabNew: 'New / Pending',
       tabAll: 'All History',
-      loading: 'Loading...',
       empty: 'No orders in this tab yet.',
       buyer: 'Customer',
       shipping: 'Shipping',
@@ -80,7 +78,6 @@
       confirmCancel: 'Cancel order',
       errUpdate: 'Failed to update status: ',
       tickerNew: (n, list) => `🔔 ${n} NEW ONLINE ORDER(S)!  ${list}  —  Click here to view & process`,
-      waMsg: (nama, id, total) => `Hello ${nama}, we have received your order *${id}* (Total ${total}) and are currently processing it.`,
       st: {
         menunggu_konfirmasi: 'Pending',
         diproses: 'Processing',
@@ -95,7 +92,6 @@
       close: '关闭',
       tabNew: '新订单 / 待处理',
       tabAll: '全部记录',
-      loading: '加载中...',
       empty: '此标签页暂无订单。',
       buyer: '客户',
       shipping: '配送方式',
@@ -113,7 +109,6 @@
       confirmCancel: '确定取消订单',
       errUpdate: '更新状态失败：',
       tickerNew: (n, list) => `🔔 有 ${n} 笔新的在线订单！ ${list}  —  点击此处查看并处理`,
-      waMsg: (nama, id, total) => `您好 ${nama}，我们已收到您的订单 *${id}*（总计 ${total}），正在为您处理中。`,
       st: {
         menunggu_konfirmasi: '待确认',
         diproses: '处理中',
@@ -123,8 +118,7 @@
     }
   };
 
-   function getLang() {
-    // 1. Cek semua isi localStorage yang nilainya 'en', 'zh', atau 'id'
+  function getLang() {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i) || '';
       if (/lang|bahasa|i18n/i.test(k)) {
@@ -134,8 +128,6 @@
         if (v.startsWith('id')) return 'id';
       }
     }
-
-    // 2. Deteksi langsung dari teks dashboard HoroPOS di layar
     const txt = document.body ? document.body.innerText : '';
     if (/POS \/ Cashier|Watch Service|User Manual|Logged in as|Point of Sale/i.test(txt)) return 'en';
     if (/收银|维修|退出|欢迎|客户/.test(txt)) return 'zh';
@@ -337,10 +329,9 @@
       return;
     }
 
-        body.innerHTML = list.map((p, idx) => {
+    body.innerHTML = list.map((p, idx) => {
       const waktu = p.waktu ? new Date(p.waktu).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '-';
-      const itemsArr = Array.isArray(p.items) ? p.items : [];
-      const itemsHtml = itemsArr.map(it =>
+      const itemsHtml = (Array.isArray(p.items) ? p.items : []).map(it =>
         `<div>• <b>${esc(it.nama)}</b> × ${it.qty} — ${rp(it.subtotal)}</div>`
       ).join('');
       const stLabel = (t.st && t.st[p.status]) ? t.st[p.status] : (p.status || '').replace('_', ' ');
@@ -387,7 +378,6 @@
       `;
     }).join('');
 
-    // Update live Total Akhir saat staf mengubah angka ongkir
     body.querySelectorAll('.po-ongkir-inp').forEach(inp => {
       inp.oninput = () => {
         const idx = Number(inp.dataset.idx);
@@ -398,7 +388,6 @@
       };
     });
 
-    // Tombol Chat WA dengan format tagihan lengkap
     body.querySelectorAll('button[data-wa-idx]').forEach(btn => {
       btn.onclick = () => {
         const idx = Number(btn.dataset.waIdx);
@@ -434,6 +423,16 @@
         window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
       };
     });
+
+    body.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.act;
+        const id = btn.dataset.id;
+        if (act === 'dibatalkan' && !confirm(`${t.confirmCancel} ${id}?`)) return;
+        ubahStatus(id, act);
+      };
+    });
+  }
 
   async function muatPesanan(renderSekarang) {
     terapkanBahasaUI();
