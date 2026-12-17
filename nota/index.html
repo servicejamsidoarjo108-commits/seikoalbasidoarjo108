@@ -515,9 +515,9 @@
           </table>
 
           ${sumHtml}
-          ${garHtml}
+          ${!trx.no_po ? garHtml : ''}
           ${extraHtml}
-          ${toko.syarat_singkat ? `<div class="sk"><b>${T.sk}</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
+          ${(!trx.no_po && toko.syarat_singkat) ? `<div class="sk"><b>${T.sk}</b>\n${esc(toko.syarat_singkat)}</div>` : ''}
           <div class="foot">${esc(toko.footer)}<br><small>${T.docSah} ${esc(toko.nama)}</small></div>
         </div>`;
 
