@@ -516,6 +516,8 @@
         if (error) throw error;
 
         alert(`${t.okGenerated}\nNo. Nota: ${data.id}`);
+        if (typeof loadAll === 'function') await loadAll();
+        else if (typeof loadData === 'function') await loadData();
         formItems = [{ produk_id: '', nama: '', qty: 1, harga: 0 }];
         await Promise.all([loadStok(), loadHistory()]);
         activeTab = 'list';
