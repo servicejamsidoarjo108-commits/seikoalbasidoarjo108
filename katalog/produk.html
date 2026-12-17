@@ -592,6 +592,11 @@
               <li>✅ 100% Produk Original &amp; Bergaransi Resmi</li>
               <li>🏪 Bisa Ambil Langsung di Toko (Gratis) atau Kirim Kurir</li>
               <li>📦 Packing Aman + Bubble Wrap &amp; Kotak Resmi</li>
+          ${produkAktif.deskripsi ? `
+          <div style="margin-top:12px;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13.5px;line-height:1.7;color:#1e293b;white-space:pre-line;">
+            <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">📋 Spesifikasi &amp; Detail Produk</div>${esc(produkAktif.deskripsi)}
+          </div>
+        ` : ''}
             </ul>
             <div class="action-row">
               <button type="button" class="btn-add" onclick="tambahKeranjang('${esc(produkAktif.id)}', false)">+ Keranjang</button>
