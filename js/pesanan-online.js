@@ -2,14 +2,14 @@
   const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
 
-  // GANTI dengan nomor rekening asli tokomu (otomatis masuk ke pesan WA tagihan)
+  // GANTI dengan nomor rekening asli tokomu
   const INFO_REKENING = 'BCA 0181842643 a.n. Efendi';
 
   let sbClient = null;
   let daftarPesanan = [];
   let tabAktif = 'menunggu_konfirmasi';
 
-  // Estimasi ongkir awal dari Sidoarjo berdasarkan kata kunci alamat (bisa diedit manual di modal)
+  // Estimasi ongkir awal dari Sidoarjo berdasarkan kata kunci alamat
   function estimasiOngkir(alamat) {
     const a = String(alamat || '').toLowerCase();
     if (!a) return 0;
@@ -19,6 +19,13 @@
     if (/medan|palembang|padang|pekanbaru|batam|lampung|jambi|bengkulu|aceh|riau|sumatera|sumatra|pontianak|banjarmasin|balikpapan|samarinda|palangkaraya|kalimantan|makassar|manado|palu|kendari|gorontalo|sulawesi|lombok|mataram|ntb/.test(a)) return 35000;
     if (/papua|jayapura|sorong|manokwari|merauke|timika|ambon|maluku|ternate|kupang|ntt|flores/.test(a)) return 55000;
     return 22000;
+  }
+
+  // Estimasi asuransi kurir (standar JNE: 0,2% x harga barang + admin Rp 5.000, dibulatkan ke ribuan)
+  function estimasiAsuransi(totalBarang) {
+    const t = Number(totalBarang || 0);
+    if (t <= 0) return 0;
+    return Math.ceil((t * 0.002 + 5000) / 1000) * 1000;
   }
 
   // Kamus 3 Bahasa (Indonesia, English, Mandarin)
@@ -307,7 +314,7 @@
     muatPesanan(true);
   }
 
-    async function ubahStatus(id, statusBaru) {
+  async function ubahStatus(id, statusBaru) {
     const sb = getSb();
     if (!sb) return;
     if (statusBaru === 'selesai') {
@@ -342,8 +349,11 @@
       ).join('');
       const stLabel = (t.st && t.st[p.status]) ? t.st[p.status] : (p.status || '').replace('_', ' ');
       const isKurir = p.metode_kirim === 'kurir';
+      const subtotal = Number(p.total || 0);
       const ongkirAwal = isKurir ? estimasiOngkir(p.alamat) : 0;
-      const totalAkhir = Number(p.total || 0) + ongkirAwal;
+      const pakaiAsuransiAwal = isKurir && subtotal >= 1000000;
+      const asuransiAwal = isKurir ? estimasiAsuransi(subtotal) : 0;
+      const totalAkhir = subtotal + ongkirAwal + (pakaiAsuransiAwal ? asuransiAwal : 0);
 
       return `
         <div class="po-card" data-idx="${idx}">
@@ -368,6 +378,15 @@
                 <input type="number" class="po-ongkir-inp" data-idx="${idx}" value="${ongkirAwal}" min="0" step="1000"
                   style="width:120px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;text-align:right;">
               </div>
+              <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:12px;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" class="po-asuransi-chk" data-idx="${idx}" ${pakaiAsuransiAwal ? 'checked' : ''}>
+                  🛡️ Asuransi (0,2% + 5rb):
+                </label>
+                <input type="number" class="po-asuransi-inp" data-idx="${idx}" value="${asuransiAwal}" min="0" step="1000"
+                  ${pakaiAsuransiAwal ? '' : 'disabled'}
+                  style="width:120px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;text-align:right;${pakaiAsuransiAwal ? '' : 'opacity:0.5;'}">
+              </div>
             ` : ''}
             <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;">
               <span>${esc(t.total)}${isKurir ? ' (+ Ongkir)' : ''}:</span>
@@ -384,14 +403,27 @@
       `;
     }).join('');
 
-    body.querySelectorAll('.po-ongkir-inp').forEach(inp => {
-      inp.oninput = () => {
-        const idx = Number(inp.dataset.idx);
-        const p = list[idx];
-        const ongkir = Math.max(0, Number(inp.value || 0));
-        const elTotal = body.querySelector(`.po-total-akhir[data-idx="${idx}"]`);
-        if (elTotal) elTotal.textContent = rp(Number(p.total || 0) + ongkir);
-      };
+    function hitungUlang(idx) {
+      const p = list[idx];
+      const inpOngkir = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
+      const chkAsuransi = body.querySelector(`.po-asuransi-chk[data-idx="${idx}"]`);
+      const inpAsuransi = body.querySelector(`.po-asuransi-inp[data-idx="${idx}"]`);
+      const ongkir = Math.max(0, Number(inpOngkir ? inpOngkir.value : 0));
+      const pakaiAsuransi = !!(chkAsuransi && chkAsuransi.checked);
+      if (inpAsuransi) {
+        inpAsuransi.disabled = !pakaiAsuransi;
+        inpAsuransi.style.opacity = pakaiAsuransi ? '1' : '0.5';
+      }
+      const asuransi = pakaiAsuransi ? Math.max(0, Number(inpAsuransi ? inpAsuransi.value : 0)) : 0;
+      const elTotal = body.querySelector(`.po-total-akhir[data-idx="${idx}"]`);
+      if (elTotal) elTotal.textContent = rp(Number(p.total || 0) + ongkir + asuransi);
+    }
+
+    body.querySelectorAll('.po-ongkir-inp, .po-asuransi-inp').forEach(inp => {
+      inp.oninput = () => hitungUlang(Number(inp.dataset.idx));
+    });
+    body.querySelectorAll('.po-asuransi-chk').forEach(chk => {
+      chk.onchange = () => hitungUlang(Number(chk.dataset.idx));
     });
 
     body.querySelectorAll('button[data-wa-idx]').forEach(btn => {
@@ -402,9 +434,12 @@
         if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
 
         const isKurir = p.metode_kirim === 'kurir';
-        const inp = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
-        const ongkir = isKurir ? Math.max(0, Number(inp ? inp.value : 0)) : 0;
-        const grandTotal = Number(p.total || 0) + ongkir;
+        const inpOngkir = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
+        const chkAsuransi = body.querySelector(`.po-asuransi-chk[data-idx="${idx}"]`);
+        const inpAsuransi = body.querySelector(`.po-asuransi-inp[data-idx="${idx}"]`);
+        const ongkir = isKurir ? Math.max(0, Number(inpOngkir ? inpOngkir.value : 0)) : 0;
+        const asuransi = (isKurir && chkAsuransi && chkAsuransi.checked) ? Math.max(0, Number(inpAsuransi ? inpAsuransi.value : 0)) : 0;
+        const grandTotal = Number(p.total || 0) + ongkir + asuransi;
         const daftarItem = (Array.isArray(p.items) ? p.items : [])
           .map(it => `• ${it.nama} × ${it.qty} (${rp(it.subtotal)})`).join('\n');
 
@@ -414,6 +449,7 @@
         pesan += `Subtotal Barang: ${rp(p.total)}\n`;
         if (isKurir) {
           pesan += `Ongkir Kurir: ${rp(ongkir)}\n`;
+          if (asuransi > 0) pesan += `Asuransi Pengiriman: ${rp(asuransi)}\n`;
           pesan += `Alamat: ${p.alamat || '-'}\n`;
         } else {
           pesan += `Pengiriman: Ambil di Toko (Gratis Ongkir)\n`;
