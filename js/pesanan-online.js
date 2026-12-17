@@ -193,7 +193,7 @@
       @keyframes poMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
 
       #po-fab {
-        display: none; position: fixed; bottom: 20px; right: 20px; z-index: 99997;
+        display: none; position: fixed; bottom: 68px; right: 20px; z-index: 99997;
         background: #0f172a; color: #fff; border: 2px solid #d97706; border-radius: 999px;
         padding: 10px 16px; font-size: 13.5px; font-weight: 800; cursor: pointer;
         box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35); align-items: center; gap: 8px;
