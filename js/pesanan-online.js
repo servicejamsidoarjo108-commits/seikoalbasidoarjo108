@@ -279,12 +279,11 @@
     }
   }
 
-  function mulai() {
+    function mulai() {
     pasangUI();
-    const sb = getSb();
-    if (sb && sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
-      sb.auth.onAuthStateChange(() => muatPesanan(false));
-    }
+    setTimeout(() => muatPesanan(false), 3000);
+    setInterval(() => muatPesanan(false), 20000);
+  }
     muatPesanan(false);
     setTimeout(() => muatPesanan(false), 1500);
     setInterval(() => muatPesanan(false), 30000);
