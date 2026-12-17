@@ -3869,7 +3869,7 @@ function pasangUIHitungStok() {
   const btn = document.createElement('button');
   btn.id = 'btnHitungStok';
   btn.innerText = '📋 Hitung Stok';
-  btn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:900;padding:10px 14px;border-radius:999px;background:#0284c7;color:#fff;border:none;font-weight:700;font-size:13px;box-shadow:0 4px 10px rgba(0,0,0,.25);display:none;';
+  btn.style.cssText = 'position:fixed;right:16px;bottom:20px;z-index:900;min-width:145px;padding:10px 16px;border-radius:999px;background:#0284c7;color:#fff;border:none;font-weight:700;font-size:13px;text-align:center;box-sizing:border-box;box-shadow:0 4px 10px rgba(0,0,0,.25);display:none;';
   btn.onclick = bukaHitungStok;
   document.body.appendChild(btn);
 
