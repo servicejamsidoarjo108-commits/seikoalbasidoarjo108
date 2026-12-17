@@ -59,7 +59,7 @@
           <li>Check <b>Online Booking</b> panel at the top first &rarr; click <b>Refresh</b> &rarr; <b>Receive Item</b> to auto-fill customer data.</li>
           <li>Fill customer info, watch brand/model, issue, and check physical condition chips.</li>
           <li><b>MANDATORY 3 Condition Photos:</b> Take <b>Front</b>, <b>Back</b>, and <b>Detail</b> photos before opening the watch.</li>
-          <li><b>Spare Parts &amp; Battery in Service:</b> Batteries added in Service Form automatically use the <b>Service Price</b> (if set in Price Master). Only check <b>Free (Included in Service)</b> when the battery is bundled with paid service (<b>Service Fee &gt; Rp 0</b> or warranty claim). If Service Fee is Rp 0, Admin/Owner authorization is required. All free batteries still deduct FIFO stock and are recorded in the <b>Audit Log</b>.</li>
+          <li><b>Spare Parts &amp; Battery in Service:</b> Spare parts and batteries added in Service Form automatically use their <b>Service Price</b> (if set in Price Master). Only check <b>Free (Included in Service)</b> when bundled with paid service (<b>Service Fee &gt; Rp 0</b> or warranty claim). If Service Fee is Rp 0, Admin/Owner authorization is required. All free parts/batteries still deduct FIFO stock and are recorded in the <b>Audit Log</b>.</li>
           <li>Click <b>+ Add Watch to Ticket List</b>, input DP (if any), and save.</li>
           <li><b>Quote Approval &amp; Timegrapher:</b> Wait for customer quote approval before moving status. For mechanical watches, click <b>📈 Timegrapher</b> on the ticket to record Before/After Rate, Amplitude, and Beat Error, then send to WA.</li>
           <li><b>Pickup:</b> Settle remaining balance first, collect <b>Digital Signature</b>, and send the unified <code>horopos.com/nota/</code> E-Warranty link via WA. (H+1 follow-up sends automatically at 10:00 WIB).</li>
@@ -86,7 +86,7 @@
           <li><b>Standard Barcode:</b> New products automatically generate 5-digit barcodes in <code>HPos00001</code> format (replacing legacy <code>sas</code> codes).</li>
           <li>Monitor red <b>Low Stock</b> cards for restocking. Upload product photos &amp; print barcodes as needed.</li>
           <li>Open Cashier's <b>Stock Count Draft</b>, compare System vs Physical stock, verify differences, add clear audit notes, and save.</li>
-          <li><b>Price Master (Owner Only):</b> Batteries have 3 price tiers: <i>Normal Retail Price</i>, <i>Special Price</i> (for <code>#</code> retail), and <i>Service Price</i> (auto-applied in Service Form). Every change is recorded in the <b>Audit Log</b>.</li>
+          <li><b>Price Master (Owner Only):</b> Spare parts support <i>Normal Retail Price</i> and <i>Service Price</i>; Batteries have 3 tiers: <i>Normal Retail Price</i>, <i>Special Price</i> (for <code>#</code> retail), and <i>Service Price</i> (auto-applied in Service Form). Every change is recorded in the <b>Audit Log</b>.</li>
         </ul>
         <h4>3. Cash, Petty Cash &amp; Monthly Expenses</h4>
         <ul>
@@ -95,7 +95,7 @@
         </ul>
         <h4>4. Authorizations, Audit Log &amp; Cancellations</h4>
         <ul>
-          <li>Verify before entering Admin password for special discounts, <b>Free Battery with Rp 0 Service Fee</b>, or expired warranty claims.</li>
+          <li>Verify before entering Admin password for special discounts, <b>Free Spare Part / Battery with Rp 0 Service Fee</b>, or expired warranty claims.</li>
           <li><b>Delete Wrong Service Ticket:</b> Allowed for Admin (parts, FIFO batch, points, and cash reverse automatically, and the deletion is recorded in Audit Log).</li>
           <li><b>Delete POS Sale:</b> Restricted to <b>Owner only</b>. Report transaction ID (<code>TRX...</code>) to Owner if a sale needs cancellation.</li>
         </ul>
@@ -145,7 +145,7 @@
           <li>先查看顶部<b>在线预约</b>面板 &rarr; 点击<b>刷新</b> &rarr; 点击<b>接收手表</b>自动填入资料。</li>
           <li>填写客户信息、品牌型号、故障描述并勾选外观状态。</li>
           <li><b>必拍 3 张外观照：</b>拆表前必须拍摄<b>正面、背面、细节</b> 3 张照片存档。</li>
-          <li><b>维修电池计价与免费规则：</b>维修单中选择的电池自动采用价格主档中的<b>维修特价</b>。仅当电池包含在付费维修内（<b>维修费 &gt; Rp 0</b> 或保修返修）时，才可勾选<b>免费（含在维修费内）</b>；若维修费为 0，必须经管理员/店主授权。免费电池仍会正常扣减 FIFO 库存并记入<b>审计日志</b>。</li>
+          <li><b>维修配件与电池计价及免费规则：</b>维修单中选择的配件与电池自动采用价格主档中的<b>维修特价</b>。仅当包含在付费维修内（<b>维修费 &gt; Rp 0</b> 或保修返修）时，才可勾选<b>免费（含在维修费内）</b>；若维修费为 0，必须经管理员/店主授权。免费配件与电池仍会正常扣减 FIFO 库存并记入<b>审计日志</b>。</li>
           <li>点击<b>+ 添加到维修单</b>，录入定金（如有）后保存。</li>
           <li><b>报价确认 &amp; 校表仪：</b>报价需客户确认后再推进状态；机械表点击工单上的<b>📈 校表仪记录</b>填写维修前后数据并发送 WA。</li>
           <li><b>取件交接：</b>结清尾款 &rarr; 客户<b>电子签名</b> &rarr; 发送 <code>horopos.com/nota/</code> 电子保修卡（次日 10:00 自动发送回访 WA）。</li>
@@ -172,7 +172,7 @@
           <li><b>条码标准：</b>新增商品自动生成 5 位条码 <code>HPos00001</code>（已全面替代旧版 <code>sas</code> 编码）。</li>
           <li>关注红色<b>低库存</b>提醒及时补货；可上传商品图及打印条码。</li>
           <li>核对收银员提交的<b>盲盘草稿</b>，对比系统与实盘数量，填写盘点备注后保存。</li>
-          <li><b>价格主档（仅限店主）：</b>电池设 3 档价格——<i>正常零售价</i>、<i>特价</i>（用于 <code>#</code> 零售）及<i>维修特价</i>（维修单自动套用），所有修改均记入<b>审计日志</b>。</li>
+          <li><b>价格主档（仅限店主）：</b>配件支持<i>正常零售价</i>与<i>维修特价</i>；电池设 3 档价格——<i>正常零售价</i>、<i>特价</i>（用于 <code>#</code> 零售）及<i>维修特价</i>（维修单自动套用），所有修改均记入<b>审计日志</b>。</li>
         </ul>
         <h4>3. 现金、备用金与月度固定支出</h4>
         <ul>
@@ -181,7 +181,7 @@
         </ul>
         <h4>4. 授权、审计日志与撤销权限</h4>
         <ul>
-          <li>核实无误后再为收银员输入特殊折扣、<b>0 维修费免费电池</b>或超期保修授权密码。</li>
+          <li>核实无误后再为收银员输入特殊折扣、<b>0 维修费免费配件/电池</b>或超期保修授权密码。</li>
           <li><b>删除误录维修单：</b>管理员可删除（配件、FIFO 批次、积分与现金自动退回，并记入审计日志）。</li>
           <li><b>删除销售单：</b>仅限<b>店主</b>操作，如有误单请上报单号 (<code>TRX...</code>)。</li>
         </ul>
@@ -231,7 +231,7 @@
         <li><b>Cek Booking Online dulu:</b> Di bagian atas form Servis, klik <b>Refresh</b> lalu <b>Terima Unit</b> agar data pelanggan otomatis terisi.</li>
         <li>Isi data pelanggan, merek/jenis jam, keluhan, dan klik chip kondisi fisik.</li>
         <li><b>WAJIB Ambil 3 Foto Kondisi:</b> Jepret <b>Foto 1 (Depan)</b>, <b>Foto 2 (Belakang)</b>, dan <b>Foto 3 (Detail)</b> sebelum jam dibuka/dibongkar.</li>
-        <li><b>Pemakaian Spare Part &amp; Baterai Servis:</b> Baterai di Form Servis otomatis memakai <b>Harga Servis</b> dari Master Harga (jika diatur Pemilik). Centang <b>Gratis (Termasuk Jasa)</b> hanya jika baterai memang masuk paket servis berbayar (<b>Biaya Jasa &gt; Rp 0</b> atau klaim garansi). Jika Biaya Jasa Rp 0, wajib otorisasi Admin/Pemilik. Baterai gratis tetap memotong stok FIFO dan tercatat otomatis di <b>Audit Log</b>.</li>
+        <li><b>Pemakaian Spare Part &amp; Baterai Servis:</b> Spare part dan baterai di Form Servis otomatis memakai <b>Harga Servis</b> dari Master Harga (jika diatur Pemilik). Centang <b>Gratis (Termasuk Jasa)</b> hanya jika masuk paket servis berbayar (<b>Biaya Jasa &gt; Rp 0</b> atau klaim garansi). Jika Biaya Jasa Rp 0, wajib otorisasi Admin/Pemilik. Spare part &amp; baterai gratis tetap memotong stok FIFO dan tercatat otomatis di <b>Audit Log</b>.</li>
         <li>Klik <b>+ Tambah Jam Ini ke Daftar Nota</b>, isi DP (jika ada), lalu <b>Simpan Semua Servis</b>.</li>
         <li><b>Quote Approval &amp; Timegrapher:</b> Pastikan estimasi biaya disetujui pelanggan sebelum ubah status. Untuk jam mekanis, klik <b>📈 Timegrapher</b> pada kartu tiket untuk catat <i>Before/After</i> dan kirim hasil ke WA.</li>
         <li><b>Pengambilan:</b> Lunasi sisa biaya terlebih dahulu, minta <b>Tanda Tangan Digital</b> di modal Ambil Servis, lalu kirim link E-Warranty <code>horopos.com/nota/</code> via WA. <i>(Follow-up H+1 terkirim otomatis pukul 10.00 WIB).</i></li>
@@ -259,7 +259,7 @@
         <li><b>Standar Barcode Baru:</b> Produk baru otomatis dibuatkan barcode 5 digit berawalan <code>HPos</code> (contoh: <code>HPos00001</code>), menggantikan format lama <code>sas</code>.</li>
         <li>Pantau kartu bergaris merah (<b>Low Stock</b>) untuk jadwal restock. Admin bisa tambah item, upload foto produk, dan cetak barcode.</li>
         <li>Buka draft <b>Hitung Stok</b> dari Kasir, bandingkan <b>Stok Sistem vs Fisik</b>, cek ulang bila ada selisih, tulis catatan audit yang jelas, lalu simpan.</li>
-        <li><b>Master Harga (Khusus Pemilik):</b> Baterai memiliki 3 level harga: <i>Harga Jual Normal</i>, <i>Harga Khusus</i> (eceran awalan <code>#</code>), dan <i>Harga Servis</i> (otomatis di Form Servis). Seluruh perubahan terekam di <b>Audit Log</b>.</li>
+        <li><b>Master Harga (Khusus Pemilik):</b> Spare part memiliki <i>Harga Jual Normal</i> &amp; <i>Harga Servis</i>; Baterai memiliki 3 level harga: <i>Harga Jual Normal</i>, <i>Harga Khusus</i> (eceran awalan <code>#</code>), dan <i>Harga Servis</i> (otomatis di Form Servis). Seluruh perubahan terekam di <b>Audit Log</b>.</li>
       </ul>
       <h4>3. Kas Harian, Kas Kecil, &amp; Beban Bulanan (Menu: Kas)</h4>
       <ul>
@@ -269,7 +269,7 @@
       </ul>
       <h4>4. Otorisasi, Audit Log &amp; Pembatalan Transaksi</h4>
       <ul>
-        <li>Periksa kelayakan transaksi sebelum mengetikkan password otorisasi di layar kasir (diskon khusus, <b>Baterai Gratis dengan Jasa Rp 0</b>, atau klaim garansi lewat masa).</li>
+        <li>Periksa kelayakan transaksi sebelum mengetikkan password otorisasi di layar kasir (diskon khusus, <b>Spare Part / Baterai Gratis dengan Jasa Rp 0</b>, atau klaim garansi lewat masa).</li>
         <li><b>Hapus Tiket Servis Salah Input:</b> Admin boleh menghapus tiket servis dobel/salah input (part, batch FIFO, poin, &amp; kas otomatis diretur dan tercatat di Audit Log).</li>
         <li><b>Hapus Penjualan (POS):</b> Khusus <b>Pemilik</b>. Laporkan Nomor Nota (<code>TRX...</code>) ke Pemilik jika ada kesalahan penjualan.</li>
       </ul>
