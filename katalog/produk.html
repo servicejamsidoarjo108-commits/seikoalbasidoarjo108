@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Produk — Katalog Jam Tangan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --gold: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --wa: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 64px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-light));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+    }
+    .head-wrap {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.12);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-cart-top {
+      background: var(--gold);
+      color: #fff;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cart-badge {
+      background: #fff;
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 18px 16px; }
+    .detail-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    @media (min-width: 720px) {
+      .detail-card { grid-template-columns: 1fr 1fr; }
+    }
+    .photo-box {
+      position: relative;
+      background: #f1f5f9;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .no-img { font-size: 64px; color: #94a3b8; }
+    .badge-diskon {
+      position: absolute; top: 14px; right: 14px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff; font-size: 13px; font-weight: 800;
+      padding: 5px 12px; border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35);
+    }
+    .info-box {
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .brand-tag {
+      display: inline-block;
+      align-self: flex-start;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .prod-title { font-size: 22px; font-weight: 800; line-height: 1.3; color: var(--navy); }
+    .sku-line { font-size: 12px; color: var(--muted); }
+    .price-old { font-size: 14px; color: #94a3b8; text-decoration: line-through; font-weight: 600; }
+    .price-now { font-size: 26px; font-weight: 800; color: var(--gold); }
+    .price-now.is-promo { color: #dc2626; }
+    .stok-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #15803d;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      align-self: flex-start;
+    }
+    .highlights {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: #334155;
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .action-row { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+    .btn-add {
+      flex: 1; background: var(--navy); color: #fff; border: none;
+      padding: 13px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-buy {
+      flex: 1; background: var(--gold); color: #fff; border: none;
+      padding: 13px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-add:hover, .btn-buy:hover { opacity: 0.92; }
+
+    .sec-title { font-size: 16px; font-weight: 800; margin: 28px 0 14px; color: var(--navy); }
+    .rel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px;
+    }
+    .rel-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column;
+    }
+    .rel-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f1f5f9; }
+    .rel-body { padding: 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .rel-name { font-size: 12.5px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rel-price { font-size: 13.5px; font-weight: 800; color: var(--gold); margin-top: auto; }
+
+    footer {
+      max-width: 1000px; margin: 36px auto 0; padding: 20px 16px;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; line-height: 1.6;
+    }
+    .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    footer h4 { color: var(--navy); font-size: 13.5px; margin-bottom: 6px; }
+
+    .state-box { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 14px; }
+
+    /* Lightbox & Modal Checkout */
+    .lightbox {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88);
+      z-index: 999; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 85vh; border-radius: 12px; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      z-index: 950; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 520px; max-height: 92vh;
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      background: var(--navy); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-head h3 { font-size: 15.5px; }
+    .modal-close {
+      background: rgba(255,255,255,0.16); color: #fff; border: none;
+      padding: 5px 10px; border-radius: 6px; font-weight: 700; cursor: pointer;
+    }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .cart-row-title { font-size: 13.5px; font-weight: 700; }
+    .cart-row-sub { font-size: 12px; color: var(--muted); }
+    .qty-ctrl { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 26px; height: 26px; border: 1px solid var(--border); background: #f8fafc;
+      border-radius: 6px; font-weight: 800; cursor: pointer;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: var(--navy); }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; font-family: inherit; outline: none;
+    }
+    .summary-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #f8fafc; padding: 12px; border-radius: 10px; margin: 12px 0;
+      font-weight: 800; font-size: 15px; border: 1px solid var(--border);
+    }
+    .btn-submit {
+      width: 100%; background: var(--navy); color: #fff; border: none;
+      padding: 13px; border-radius: 10px; font-size: 14.5px; font-weight: 800; cursor: pointer;
+    }
+    .btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-wa-confirm {
+      display: block; width: 100%; text-align: center; background: var(--wa); color: #fff;
+      text-decoration: none; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 14px; margin-top: 10px;
+    }
+    .order-ok {
+      background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px;
+      padding: 14px; text-align: center; margin-bottom: 12px;
+    }
+    .order-id { font-size: 18px; font-weight: 800; color: #15803d; margin: 4px 0; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 1000; display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    /* Anti-spam honeypot tersembunyi dari pengguna asli */
+    .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="head-wrap">
+      <a href="/katalog/" class="back-link">← Kembali ke Katalog</a>
+      <button type="button" class="btn-cart-top" onclick="bukaCheckout()">
+        🛒 Keranjang <span id="cartCount" class="cart-badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="detailWrap" class="state-box">⏳ Memuat detail jam tangan...</div>
+    <div id="relatedWrap" style="display:none;">
+      <h2 class="sec-title">Produk Lainnya</h2>
+      <div id="relGrid" class="rel-grid"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h4>🚚 Pengiriman &amp; Ambil di Toko</h4>
+        <p>Tersedia opsi <b>Ambil di Toko (Gratis)</b> atau kirim via kurir (JNE / J&amp;T / SiCepat) ke seluruh Indonesia.</p>
+      </div>
+      <div>
+        <h4>🛡️ Garansi &amp; Pengembalian</h4>
+        <p>100% produk original bergaransi resmi. Pengembalian/penukaran berlaku 7 hari sejak barang diterima (wajib video unboxing &amp; segel utuh).</p>
+      </div>
+      <div>
+        <h4>📞 Kontak &amp; Pembayaran</h4>
+        <p id="footerKontak">Pembayaran via Transfer Bank resmi toko atau Bayar di Toko.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="Preview Jam" />
+  </div>
+
+  <div id="modalCheckout" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">🛒 Keranjang &amp; Checkout</h3>
+        <button type="button" class="modal-close" onclick="tutupCheckout()">Tutup</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let semuaItem = [];
+    let produkAktif = null;
+    let infoToko = { nama: 'Toko Jam', telp: '', alamat: '', logo: '' };
+    let keranjang = JSON.parse(localStorage.getItem('horopos_katalog_cart') || '[]');
+
+    const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const normWa = t => { let d = String(t || '').replace(/\D/g, ''); return d.startsWith('0') ? '62' + d.slice(1) : d; };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    function simpanKeranjang() {
+      localStorage.setItem('horopos_katalog_cart', JSON.stringify(keranjang));
+      document.getElementById('cartCount').textContent = keranjang.reduce((s, c) => s + c.qty, 0);
+    }
+
+    function tambahKeranjang(id, langsungCheckout) {
+      const item = semuaItem.find(x => x.id === id) || produkAktif;
+      if (!item) return;
+      const isPromo = !!item.promo_aktif && Number(item.diskon_persen || 0) > 0;
+      const harga = isPromo ? Number(item.harga_aktif) : Number(item.harga_jual);
+      const ada = keranjang.find(c => c.id === item.id);
+      if (ada) {
+        if (ada.qty + 1 > item.stok) return showToast('Stok maksimal tercapai');
+        ada.qty += 1;
+        ada.harga = harga;
+      } else {
+        keranjang.push({ id: item.id, nama: item.nama, harga, qty: 1, maxStok: item.stok });
+      }
+      simpanKeranjang();
+      if (langsungCheckout) bukaCheckout();
+      else showToast('✓ Ditambahkan ke keranjang');
+    }
+
+    function ubahQty(idx, delta) {
+      const c = keranjang[idx];
+      if (!c) return;
+      const baru = c.qty + delta;
+      if (baru <= 0) keranjang.splice(idx, 1);
+      else if (baru <= (c.maxStok || 99)) c.qty = baru;
+      simpanKeranjang();
+      renderIsiCheckout();
+    }
+
+    function bukaCheckout() {
+      document.getElementById('modalTitle').textContent = '🛒 Keranjang & Checkout';
+      renderIsiCheckout();
+      document.getElementById('modalCheckout').classList.add('open');
+    }
+    function tutupCheckout() { document.getElementById('modalCheckout').classList.remove('open'); }
+    function toggleAlamat() {
+      const wrap = document.getElementById('wrapAlamat');
+      if (wrap) wrap.style.display = document.getElementById('coKirim')?.value === 'kurir' ? 'block' : 'none';
+    }
+
+    function renderIsiCheckout() {
+      const body = document.getElementById('modalBody');
+      if (!keranjang.length) {
+        body.innerHTML = `<div class="state-box" style="padding:28px 10px;">Keranjang belanja masih kosong.</div>`;
+        return;
+      }
+      const total = keranjang.reduce((s, c) => s + c.harga * c.qty, 0);
+      body.innerHTML = `
+        <div>${keranjang.map((c, i) => `
+          <div class="cart-row">
+            <div>
+              <div class="cart-row-title">${esc(c.nama)}</div>
+              <div class="cart-row-sub">${rp(c.harga)} × ${c.qty} = <b>${rp(c.harga * c.qty)}</b></div>
+            </div>
+            <div class="qty-ctrl">
+              <button type="button" class="qty-btn" onclick="ubahQty(${i}, -1)">−</button>
+              <span>${c.qty}</span>
+              <button type="button" class="qty-btn" onclick="ubahQty(${i}, 1)">+</button>
+            </div>
+          </div>
+        `).join('')}</div>
+        <div class="summary-bar">
+          <span>Total Pesanan</span>
+          <span style="color:var(--gold);">${rp(total)}</span>
+        </div>
+        <form id="formCheckout" onsubmit="kirimPesanan(event)">
+          <!-- Anti-spam honeypot -->
+          <input type="text" id="coHpWebsite" class="hp-field" tabindex="-1" autocomplete="off" />
+          <div class="form-group">
+            <label>Nama Lengkap *</label>
+            <input type="text" id="coNama" required placeholder="Contoh: Budi Santoso" />
+          </div>
+          <div class="form-group">
+            <label>Nomor WhatsApp *</label>
+            <input type="tel" id="coTelp" required placeholder="Contoh: 08123456789" />
+          </div>
+          <div class="form-group">
+            <label>Metode Pengiriman</label>
+            <select id="coKirim" onchange="toggleAlamat()">
+              <option value="ambil_toko">Ambil di Toko (Gratis Ongkir)</option>
+              <option value="kurir">Kirim Kurir (JNE / J&amp;T / SiCepat)</option>
+            </select>
+          </div>
+          <div class="form-group" id="wrapAlamat" style="display:none;">
+            <label>Alamat Lengkap Pengiriman *</label>
+            <textarea id="coAlamat" rows="2" placeholder="Jalan, RT/RW, Kecamatan, Kota, Kode Pos"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Metode Pembayaran</label>
+            <select id="coBayar">
+              <option value="transfer">Transfer Bank (BCA / BRI / Mandiri)</option>
+              <option value="bayar_toko">Bayar di Toko (Tunai / QRIS / EDC)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Catatan (Opsional)</label>
+            <input type="text" id="coCatatan" placeholder="Contoh: Potong rantai / bungkus kado" />
+          </div>
+          <button type="submit" id="btnKirimOrder" class="btn-submit">Buat Pesanan Sekarang</button>
+        </form>
+      `;
+    }
+
+    async function kirimPesanan(e) {
+      e.preventDefault();
+      // Blokir bot jika honeypot terisi
+      if (document.getElementById('coHpWebsite')?.value) return;
+
+      const btn = document.getElementById('btnKirimOrder');
+      const nama = document.getElementById('coNama').value.trim();
+      const telp = document.getElementById('coTelp').value.trim();
+      const kirim = document.getElementById('coKirim').value;
+      const alamat = document.getElementById('coAlamat')?.value.trim() || '';
+      const bayar = document.getElementById('coBayar').value;
+      const catatan = document.getElementById('coCatatan').value.trim();
+
+      if (kirim === 'kurir' && !alamat) return showToast('Mohon isi alamat pengiriman');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Memproses pesanan...';
+
+      try {
+        const { data, error } = await sb.rpc('buat_pesanan_online', {
+          p_nama: nama, p_telp: telp, p_metode_kirim: kirim,
+          p_alamat: alamat, p_metode_bayar: bayar, p_catatan: catatan,
+          p_items: keranjang.map(c => ({ id: c.id, qty: c.qty }))
+        });
+        if (error) throw error;
+
+        const rincianTeks = (data.items || []).map(x => `- ${x.nama} x${x.qty} (${rp(x.subtotal)})`).join('\n');
+        const waNo = normWa(infoToko.telp);
+        const pesanWa = encodeURIComponent(
+          `Halo ${infoToko.nama}, saya sudah membuat pesanan online:\n` +
+          `No. Pesanan: *${data.order_id}*\nNama: ${nama}\n` +
+          `Pengiriman: ${kirim === 'kurir' ? 'Kurir (' + alamat + ')' : 'Ambil di Toko'}\n` +
+          `Pembayaran: ${bayar === 'transfer' ? 'Transfer Bank' : 'Bayar di Toko'}\n\n` +
+          `Pesanan:\n${rincianTeks}\nTotal: *${rp(data.total)}*`
+        );
+        const waHref = waNo ? `https://wa.me/${waNo}?text=${pesanWa}` : `https://wa.me/?text=${pesanWa}`;
+
+        keranjang = [];
+        simpanKeranjang();
+
+        document.getElementById('modalTitle').textContent = '✅ Pesanan Berhasil Dibuat';
+        document.getElementById('modalBody').innerHTML = `
+          <div class="order-ok">
+            <div style="font-size:13px;color:#166534;">Terima kasih, pesanan Anda telah tercatat!</div>
+            <div class="order-id">${esc(data.order_id)}</div>
+            <div style="font-size:12.5px;color:#334155;">Total: <b>${rp(data.total)}</b></div>
+          </div>
+          <div style="font-size:13px;line-height:1.55;color:#334155;margin-bottom:10px;">
+            Tim <b>${esc(infoToko.nama)}</b> akan segera menghubungi Anda untuk konfirmasi pembayaran/pengiriman. Anda juga dapat langsung konfirmasi via WhatsApp:
+          </div>
+          <a class="btn-wa-confirm" href="${waHref}" target="_blank" rel="noopener">💬 Konfirmasi Pesanan via WhatsApp</a>
+        `;
+      } catch (err) {
+        showToast('Gagal: ' + (err.message || err));
+        btn.disabled = false;
+        btn.textContent = 'Buat Pesanan Sekarang';
+      }
+    }
+
+    function tanamSchemaGMC(item, hargaTampil) {
+      const old = document.getElementById('schemaProduct');
+      if (old) old.remove();
+      const ld = {
+        "@context": "https://schema.org/",
+        "@type": "Product",
+        "name": item.nama,
+        "sku": item.id,
+        "brand": { "@type": "Brand", "name": item.merek || infoToko.nama },
+        "image": item.foto ? [item.foto] : [],
+        "description": `${item.nama} original bergaransi resmi, ready stock di ${infoToko.nama}.`,
+        "offers": {
+          "@type": "Offer",
+          "url": window.location.href,
+          "priceCurrency": "IDR",
+          "price": String(hargaTampil),
+          "availability": item.stok > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          "itemCondition": "https://schema.org/NewCondition"
+        }
+      };
+      const s = document.createElement('script');
+      s.id = 'schemaProduct';
+      s.type = 'application/ld+json';
+      s.textContent = JSON.stringify(ld);
+      document.head.appendChild(s);
+    }
+
+    function bukaZoom(url) {
+      if (!url) return;
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    async function muatDetail() {
+      simpanKeranjang();
+      const wrap = document.getElementById('detailWrap');
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+
+      if (!id) {
+        wrap.innerHTML = 'Produk tidak ditemukan. <a href="/katalog/">Kembali ke Katalog</a>';
+        return;
+      }
+
+      try {
+        const { data, error } = await sb.rpc('get_katalog_publik');
+        if (error) throw error;
+
+        if (data && data.toko) {
+          infoToko = data.toko;
+          const fk = document.getElementById('footerKontak');
+          if (fk) {
+            fk.innerHTML = `<b>${esc(infoToko.nama)}</b>${infoToko.alamat ? '<br>' + esc(infoToko.alamat) : ''}${infoToko.telp ? '<br>WA/Telp: ' + esc(infoToko.telp) : ''}`;
+          }
+        }
+
+        semuaItem = (data && Array.isArray(data.items)) ? data.items : [];
+        produkAktif = semuaItem.find(x => x.id === id);
+
+        if (!produkAktif) {
+          wrap.innerHTML = 'Maaf, produk tidak ditemukan atau stok habis. <a href="/katalog/">Lihat Katalog</a>';
+          return;
+        }
+
+        const isPromo = !!produkAktif.promo_aktif && Number(produkAktif.diskon_persen || 0) > 0;
+        const hargaTampil = isPromo ? Number(produkAktif.harga_aktif) : Number(produkAktif.harga_jual);
+        document.title = `${produkAktif.nama} — ${infoToko.nama}`;
+        tanamSchemaGMC(produkAktif, hargaTampil);
+
+        wrap.className = 'detail-card';
+        wrap.innerHTML = `
+          <div class="photo-box" onclick="bukaZoom('${esc(produkAktif.foto || '')}')">
+            ${produkAktif.foto ? `<img src="${esc(produkAktif.foto)}" alt="${esc(produkAktif.nama)}" />` : `<div class="no-img">⌚</div>`}
+            ${isPromo ? `<span class="badge-diskon">-${produkAktif.diskon_persen}%</span>` : ''}
+          </div>
+          <div class="info-box">
+            <span class="brand-tag">${esc(produkAktif.merek || 'Original')}</span>
+            <h1 class="prod-title">${esc(produkAktif.nama)}</h1>
+            <div class="sku-line">Kode Produk: ${esc(produkAktif.id)}</div>
+            <div>
+              ${isPromo ? `<div class="price-old">${rp(produkAktif.harga_jual)}</div>` : ''}
+              <div class="price-now ${isPromo ? 'is-promo' : ''}">${rp(hargaTampil)}</div>
+            </div>
+            <div class="stok-pill">● Ready Stock (${produkAktif.stok} unit)</div>
+            <ul class="highlights">
+              <li>✅ 100% Produk Original &amp; Bergaransi Resmi</li>
+              <li>🏪 Bisa Ambil Langsung di Toko (Gratis) atau Kirim Kurir</li>
+              <li>📦 Packing Aman + Bubble Wrap &amp; Kotak Resmi</li>
+            </ul>
+            <div class="action-row">
+              <button type="button" class="btn-add" onclick="tambahKeranjang('${esc(produkAktif.id)}', false)">+ Keranjang</button>
+              <button type="button" class="btn-buy" onclick="tambahKeranjang('${esc(produkAktif.id)}', true)">Beli Sekarang</button>
+            </div>
+          </div>
+        `;
+
+        // Produk lainnya (merek sama atau acak, maks 6)
+        const lainnya = semuaItem.filter(x => x.id !== produkAktif.id).slice(0, 6);
+        if (lainnya.length) {
+          document.getElementById('relatedWrap').style.display = 'block';
+          document.getElementById('relGrid').innerHTML = lainnya.map(x => {
+            const h = (x.promo_aktif && Number(x.diskon_persen || 0) > 0) ? Number(x.harga_aktif) : Number(x.harga_jual);
+            return `
+              <a class="rel-card" href="produk.html?id=${encodeURIComponent(x.id)}">
+                ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />` : `<div style="aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:32px;background:#f1f5f9;">⌚</div>`}
+                <div class="rel-body">
+                  <div class="rel-name">${esc(x.nama)}</div>
+                  <div class="rel-price">${rp(h)}</div>
+                </div>
+              </a>
+            `;
+          }).join('');
+        }
+      } catch (e) {
+        wrap.textContent = 'Gagal memuat produk: ' + (e.message || e);
+      }
+    }
+
+    muatDetail();
+  </script>
+</body>
+</html>
