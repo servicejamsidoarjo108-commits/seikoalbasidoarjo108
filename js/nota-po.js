@@ -174,8 +174,11 @@
     return d;
   }
 
-  function getSb() {
-    return window.sb || window.supabaseClient || window._sb || null;
+   function getSb() {
+    if (typeof sb !== 'undefined' && sb && sb.from) return sb;
+    if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.from) return supabaseClient;
+    if (typeof _sb !== 'undefined' && _sb && _sb.from) return _sb;
+    return window.sb || window.supabaseClient || window._sb || window.db || null;
   }
 
   function todayStr() {
