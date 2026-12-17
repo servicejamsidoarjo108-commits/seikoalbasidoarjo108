@@ -2627,7 +2627,11 @@ async function cetakBarcode(id) {
     // Belum ada barcode tersimpan: buat satu, SIMPAN ke database dulu,
     // baru dicetak -- supaya stiker yang keluar sama dengan yang ada di sistem
     // dan bisa dikenali saat discan di kasir.
-    nilai = 'PRD' + p.id;
+    const maxNum = (db.produk || []).reduce((max, x) => {
+    const m = String(x.barcode || '').match(/^HPos(\d+)$/i);
+    return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 0);
+    nilai = 'HPos' + String(maxNum + 1).padStart(5, '0');
     try { await dbOk(supabaseClient.from('produk').update({ barcode: nilai }).eq('id', p.id)); p.barcode = nilai; }
     catch (e) { flash('Gagal menyimpan barcode: ' + e.message, 'err'); return; }
   }
