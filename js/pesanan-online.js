@@ -12,12 +12,8 @@
 
   function getSb() {
     if (sbClient) return sbClient;
-    if (typeof sb !== 'undefined' && sb && typeof sb.from === 'function') {
-      sbClient = sb;
-    } else if (window.sb && typeof window.sb.from === 'function') {
-      sbClient = window.sb;
-    } else if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
-      sbClient = window.supabaseClient;
+    if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.from === 'function') {
+      sbClient = supabaseClient;
     } else if (window.supabase && typeof window.supabase.createClient === 'function') {
       sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
@@ -279,14 +275,10 @@
     }
   }
 
-    function mulai() {
+  function mulai() {
     pasangUI();
     setTimeout(() => muatPesanan(false), 3000);
     setInterval(() => muatPesanan(false), 20000);
-  }
-    muatPesanan(false);
-    setTimeout(() => muatPesanan(false), 1500);
-    setInterval(() => muatPesanan(false), 30000);
   }
 
   if (document.readyState === 'loading') {
