@@ -210,7 +210,7 @@
     st.id = 'nota-po-style';
     st.textContent = `
       #npo-fab {
-        position: fixed; right: 16px; bottom: 66px; z-index: 9990;
+        position: fixed; right: 16px; bottom: 124px; z-index: 9990;
         background: #1e3a8a; color: #fff; border: none; border-radius: 999px;
         padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
         box-shadow: 0 6px 18px rgba(15,23,42,.25); display: flex; align-items: center; gap: 6px;
