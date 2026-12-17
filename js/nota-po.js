@@ -48,9 +48,9 @@
       waMsgPaid: (cust, noPo, trxId, total, link) =>
         `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`
     },
-      btnDel: '🗑️ Delete',
-      confirmDel: 'Are you sure you want to delete this PO Invoice? Stock and Cash (if paid) will be reversed.',
-      okDel: 'PO Invoice deleted.',
+      btnDel: '🗑️ Hapus',
+      confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
+      okDel: 'Nota PO berhasil dihapus.',
     en: {
       fabBtn: 'PO Invoice',
       title: '📄 Corporate / Client PO Invoice',
