@@ -128,17 +128,6 @@
     return 'id';
   }
 
-    if (raw.startsWith('zh') || raw.startsWith('cn')) return 'zh';
-    if (raw.startsWith('en')) return 'en';
-    if (raw.startsWith('id')) return 'id';
-
-    // Deteksi cadangan dari teks tombol Logout / Welcome di layar
-    const txt = (document.body ? document.body.innerText : '').slice(0, 400);
-    if (/Logout|Welcome|POS \/ Cashier/i.test(txt)) return 'en';
-    if (/退出|欢迎|收银/.test(txt)) return 'zh';
-    return 'id';
-  }
-
   const L = () => DICT[getLang()] || DICT.id;
   const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
