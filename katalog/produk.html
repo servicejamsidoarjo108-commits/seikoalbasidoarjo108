@@ -596,10 +596,6 @@
               <li>📦 Packing Aman + Bubble Wrap &amp; Kotak Resmi</li>
               </ul>
             ${produkAktif.deskripsi ? `<div style="margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6;color:#1e293b;"><div style="font-weight:800;color:#0f172a;margin-bottom:6px;">📋 Spesifikasi &amp; Detail Produk</div><div style="white-space:pre-line;">${esc(produkAktif.deskripsi)}</div></div>` : ''}
-            <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">📋 Spesifikasi &amp; Detail Produk</div>${esc(produkAktif.deskripsi)}
-          </div>
-        ` : ''}
-            </ul>
             <div class="action-row">
               <button type="button" class="btn-add" onclick="tambahKeranjang('${esc(produkAktif.id)}', false)">+ Keranjang</button>
               <button type="button" class="btn-buy" onclick="tambahKeranjang('${esc(produkAktif.id)}', true)">Beli Sekarang</button>
