@@ -48,6 +48,9 @@
       waMsgPaid: (cust, noPo, trxId, total, link) =>
         `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`
     },
+      btnDel: '🗑️ Delete',
+      confirmDel: 'Are you sure you want to delete this PO Invoice? Stock and Cash (if paid) will be reversed.',
+      okDel: 'PO Invoice deleted.',
     en: {
       fabBtn: 'PO Invoice',
       title: '📄 Corporate / Client PO Invoice',
@@ -93,6 +96,10 @@
       waMsgPaid: (cust, noPo, trxId, total, link) =>
         `Hello *${cust}*,\n\nThank you! Payment for *PO No. ${noPo}* (${trxId}) of *${total}* has been received (*PAID*).\n\nOfficial Digital Invoice Link:\n${link}\n\nThank you for your business 🙏`
     },
+      btnDel: '🗑️ Delete',
+      confirmDel: 'Are you sure you want to delete this PO Invoice? Stock and Cash (if paid) will be reversed.',
+      okDel: 'PO Invoice deleted.',
+
     zh: {
       fabBtn: 'PO 订单发票',
       title: '📄 企业 / 客户 PO 订单发票',
@@ -137,7 +144,10 @@
         `您好 *${cust}*，\n\n这是 *${NAMA_TOKO}* 为您的 *PO 编号 ${noPo}* (${trxId}) 开具的正式发票。\n\n应付总额: *${total}*\n电子发票链接:\n${link}\n\n完成银行转账后请告知我们，谢谢合作 🙏`,
       waMsgPaid: (cust, noPo, trxId, total, link) =>
         `您好 *${cust}*，\n\n我们已收到您 *PO 编号 ${noPo}* (${trxId}) 的款项 *${total}* (*已付款*)。\n\n正式电子发票链接:\n${link}\n\n感谢您的信任与支持 🙏`
-    }
+    },
+      btnDel: '🗑️ 删除',
+      confirmDel: '确定要删除此 PO 发票吗？库存和账簿收款记录（如已付款）将自动恢复。',
+      okDel: 'PO 发票已删除。',
   };
 
   function getLang() {
@@ -559,6 +569,7 @@
             <a class="npo-btn npo-btn-blue" href="/nota/?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(t.btnOpenNota)}</a>
             <button type="button" class="npo-btn npo-btn-wa" data-wa="${idx}">${esc(t.btnWa)}</button>
             ${!isPaid ? `<button type="button" class="npo-btn npo-btn-green" data-lunas="${esc(p.id)}">${esc(t.btnLunas)}</button>` : ''}
+            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel)}</button>
           </div>
         </div>
       `;
@@ -591,6 +602,27 @@
           if (typeof loadAll === 'function') await loadAll();
           else if (typeof loadData === 'function') await loadData();
           await loadHistory();
+          renderModal();
+        } catch (err) {
+          alert('Error: ' + (err.message || err));
+          btn.disabled = false;
+        }
+      };
+    });
+    
+     body.querySelectorAll('button[data-del]').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(t.confirmDel)) return;
+        const sb = getSb();
+        if (!sb) return;
+        btn.disabled = true;
+        try {
+          const { error } = await sb.rpc('hapus_nota_po', { p_trx_id: btn.dataset.del });
+          if (error) throw error;
+          alert(t.okDel);
+          if (typeof loadAll === 'function') await loadAll();
+          else if (typeof loadData === 'function') await loadData();
+          await Promise.all([loadStok(), loadHistory()]);
           renderModal();
         } catch (err) {
           alert('Error: ' + (err.message || err));
