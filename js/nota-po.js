@@ -569,7 +569,7 @@
             <a class="npo-btn npo-btn-blue" href="/nota/?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(t.btnOpenNota)}</a>
             <button type="button" class="npo-btn npo-btn-wa" data-wa="${idx}">${esc(t.btnWa)}</button>
             ${!isPaid ? `<button type="button" class="npo-btn npo-btn-green" data-lunas="${esc(p.id)}">${esc(t.btnLunas)}</button>` : ''}
-            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel)}</button>
+            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel || '🗑️ Hapus')}</button>
           </div>
         </div>
       `;
