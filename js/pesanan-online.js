@@ -1,6 +1,20 @@
 (function () {
   const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
+  // Isi nomor rekening tokomu di sini (otomatis masuk ke pesan WA tagihan)
+  const INFO_REKENING = 'BCA 0181842643 a.n. Efendi';
+
+  // Estimasi ongkir otomatis dari Sidoarjo berdasarkan kata kunci alamat
+  function estimasiOngkir(alamat) {
+    const a = String(alamat || '').toLowerCase();
+    if (!a) return 0;
+    if (/sidoarjo|surabaya|gresik|mojokerto|pasuruan|pandaan|bangil/.test(a)) return 10000;
+    if (/malang|batu|kediri|jombang|lamongan|tuban|bojonegoro|madiun|blitar|jember|banyuwangi|probolinggo|lumajang|nganjuk|tulungagung|trenggalek|ponorogo|pacitan|ngawi|magetan|situbondo|bondowoso|madura|bangkalan|sampang|pamekasan|sumenep|jawa timur|jatim/.test(a)) return 14000;
+    if (/jakarta|bodetabek|bogor|depok|tangerang|bekasi|bandung|cirebon|tasikmalaya|garut|sukabumi|karawang|cikarang|semarang|solo|surakarta|jogja|yogyakarta|sleman|bantul|magelang|purwokerto|tegal|pekalongan|kudus|pati|cilacap|serang|cilegon|banten|jawa barat|jabar|jawa tengah|jateng|bali|denpasar|badung|gianyar|tabanan/.test(a)) return 22000;
+    if (/medan|palembang|padang|pekanbaru|batam|lampung|jambi|bengkulu|aceh|riau|sumatera|sumatra|pontianak|banjarmasin|balikpapan|samarinda|palangkaraya|kalimantan|makassar|manado|palu|kendari|gorontalo|sulawesi|lombok|mataram|ntb/.test(a)) return 35000;
+    if (/papua|jayapura|sorong|manokwari|merauke|timika|ambon|maluku|ternate|kupang|ntt|flores/.test(a)) return 55000;
+    return 22000; // Default reguler
+  }
 
   let sbClient = null;
   let daftarPesanan = [];
@@ -323,18 +337,19 @@
       return;
     }
 
-    body.innerHTML = list.map(p => {
+        body.innerHTML = list.map((p, idx) => {
       const waktu = p.waktu ? new Date(p.waktu).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '-';
-      const itemsHtml = (Array.isArray(p.items) ? p.items : []).map(it =>
+      const itemsArr = Array.isArray(p.items) ? p.items : [];
+      const itemsHtml = itemsArr.map(it =>
         `<div>• <b>${esc(it.nama)}</b> × ${it.qty} — ${rp(it.subtotal)}</div>`
       ).join('');
-      const waNo = normWa(p.telp);
-      const pesanWa = encodeURIComponent(t.waMsg(p.nama_pembeli, p.id, rp(p.total)));
-      const waLink = waNo ? `https://wa.me/${waNo}?text=${pesanWa}` : '#';
       const stLabel = (t.st && t.st[p.status]) ? t.st[p.status] : (p.status || '').replace('_', ' ');
+      const isKurir = p.metode_kirim === 'kurir';
+      const ongkirAwal = isKurir ? estimasiOngkir(p.alamat) : 0;
+      const totalAkhir = Number(p.total || 0) + ongkirAwal;
 
       return `
-        <div class="po-card">
+        <div class="po-card" data-idx="${idx}">
           <div class="po-card-top">
             <div>
               <div class="po-ord-id">${esc(p.id)}</div>
@@ -344,35 +359,81 @@
           </div>
           <div class="po-meta">
             <b>${esc(t.buyer)}:</b> ${esc(p.nama_pembeli)} (${esc(p.telp)})<br>
-            <b>${esc(t.shipping)}:</b> ${p.metode_kirim === 'kurir' ? esc(t.courier) + ' — ' + esc(p.alamat || '-') : esc(t.pickup)}<br>
+            <b>${esc(t.shipping)}:</b> ${isKurir ? esc(t.courier) + ' — ' + esc(p.alamat || '-') : esc(t.pickup)}<br>
             <b>${esc(t.payment)}:</b> ${p.metode_bayar === 'transfer' ? esc(t.transfer) : esc(t.payStore)}
             ${p.catatan ? `<br><b>${esc(t.note)}:</b> ${esc(p.catatan)}` : ''}
           </div>
           <div class="po-items">
             ${itemsHtml}
-            <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-weight:800;color:#0f172a;">
-              ${esc(t.total)}: ${rp(p.total)}
+            ${isKurir ? `
+              <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:12px;font-weight:700;color:#475569;">🚚 Ongkir (Rp):</label>
+                <input type="number" class="po-ongkir-inp" data-idx="${idx}" value="${ongkirAwal}" min="0" step="1000"
+                  style="width:120px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;text-align:right;">
+              </div>
+            ` : ''}
+            <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;">
+              <span>${esc(t.total)}${isKurir ? ' (+ Ongkir)' : ''}:</span>
+              <span class="po-total-akhir" data-idx="${idx}">${rp(totalAkhir)}</span>
             </div>
           </div>
           <div class="po-actions">
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ ${esc(t.btnProcess)}</button>` : ''}
             ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ ${esc(t.btnDone)}</button>` : ''}
-            <a class="po-btn po-btn-wa" href="${waLink}" target="_blank" rel="noopener">💬 ${esc(t.btnWa)}</a>
+            <button type="button" class="po-btn po-btn-wa" data-wa-idx="${idx}">💬 ${esc(t.btnWa)}</button>
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-red" data-act="dibatalkan" data-id="${esc(p.id)}">❌ ${esc(t.btnCancel)}</button>` : ''}
           </div>
         </div>
       `;
     }).join('');
 
-    body.querySelectorAll('button[data-act]').forEach(btn => {
-      btn.onclick = () => {
-        const act = btn.dataset.act;
-        const id = btn.dataset.id;
-        if (act === 'dibatalkan' && !confirm(`${t.confirmCancel} ${id}?`)) return;
-        ubahStatus(id, act);
+    // Update live Total Akhir saat staf mengubah angka ongkir
+    body.querySelectorAll('.po-ongkir-inp').forEach(inp => {
+      inp.oninput = () => {
+        const idx = Number(inp.dataset.idx);
+        const p = list[idx];
+        const ongkir = Math.max(0, Number(inp.value || 0));
+        const elTotal = body.querySelector(`.po-total-akhir[data-idx="${idx}"]`);
+        if (elTotal) elTotal.textContent = rp(Number(p.total || 0) + ongkir);
       };
     });
-  }
+
+    // Tombol Chat WA dengan format tagihan lengkap
+    body.querySelectorAll('button[data-wa-idx]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.waIdx);
+        const p = list[idx];
+        const waNo = normWa(p.telp);
+        if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
+
+        const isKurir = p.metode_kirim === 'kurir';
+        const inp = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
+        const ongkir = isKurir ? Math.max(0, Number(inp ? inp.value : 0)) : 0;
+        const grandTotal = Number(p.total || 0) + ongkir;
+        const daftarItem = (Array.isArray(p.items) ? p.items : [])
+          .map(it => `• ${it.nama} × ${it.qty} (${rp(it.subtotal)})`).join('\n');
+
+        let pesan = `Halo Kak *${p.nama_pembeli}*, terima kasih sudah memesan di *Toko Seiko Alba Sidoarjo 108*.\n\n`;
+        pesan += `No. Pesanan: *${p.id}*\n`;
+        pesan += `Rincian:\n${daftarItem}\n\n`;
+        pesan += `Subtotal Barang: ${rp(p.total)}\n`;
+        if (isKurir) {
+          pesan += `Ongkir Kurir: ${rp(ongkir)}\n`;
+          pesan += `Alamat: ${p.alamat || '-'}\n`;
+        } else {
+          pesan += `Pengiriman: Ambil di Toko (Gratis Ongkir)\n`;
+        }
+        pesan += `*Total Pembayaran: ${rp(grandTotal)}*\n\n`;
+        if (p.metode_bayar === 'transfer') {
+          pesan += `Silakan transfer ke:\n*${INFO_REKENING}*\n\n`;
+          pesan += `Jika sudah transfer, mohon kirim *bukti transfer* di chat ini ya Kak agar pesanan segera kami proses/kirim. Terima kasih 🙏`;
+        } else {
+          pesan += `Pembayaran dilakukan saat pengambilan di toko (Tunai / QRIS / EDC). Ditunggu kedatangannya ya Kak 🙏`;
+        }
+
+        window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+      };
+    });
 
   async function muatPesanan(renderSekarang) {
     terapkanBahasaUI();
