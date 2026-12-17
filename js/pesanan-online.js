@@ -393,6 +393,15 @@
               <span class="po-total-akhir" data-idx="${idx}">${rp(totalAkhir)}</span>
             </div>
           </div>
+          ${isKurir && (p.status === 'diproses' || p.status === 'selesai') ? `
+            <div style="margin:8px 0 10px;padding:10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <input type="text" class="po-kurir-inp" data-idx="${idx}" value="${esc(p.kurir || '')}" placeholder="Kurir (JNE/J&T)"
+                style="width:110px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+              <input type="text" class="po-resi-inp" data-idx="${idx}" value="${esc(p.no_resi || '')}" placeholder="Masukkan No. Resi..."
+                style="flex:1;min-width:140px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:700;">
+              <button type="button" class="po-btn po-btn-blue" data-resi-idx="${idx}">📦 Simpan &amp; WA Resi</button>
+            </div>
+          ` : ''}
           <div class="po-actions">
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ ${esc(t.btnProcess)}</button>` : ''}
             ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ ${esc(t.btnDone)}</button>` : ''}
