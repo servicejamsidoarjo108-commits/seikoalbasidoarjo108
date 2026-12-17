@@ -501,11 +501,13 @@
           </div>
 
           <div class="meta">
-            <div><span>${(isBat || isSrv) ? T.noNota : T.noTrx}</span><b>${esc(trx.id)}</b></div>
-            <div><span>${T.tgl}</span><b>${esc(tgl)}</b></div>
-            <div><span>${T.pelanggan}</span><b>${esc(trx.cust_nama)}</b></div>
-            <div><span>${meta4Label}</span><b>${esc(meta4Val)}</b></div>
-          </div>
+          <div><span>${(isBat || isSrv) ? T.noNota : T.noTrx}</span><b>${esc(trx.id)}</b></div>
+          <div><span>${T.tgl}</span><b>${esc(tgl)}</b></div>
+          <div><span>${T.pelanggan}</span><b>${esc(trx.cust_nama)}</b></div>
+          <div><span>${meta4Label}</span><b>${esc(meta4Val)}</b></div>
+          ${trx.no_po ? `<div><span>No. PO</span><b>${esc(trx.no_po)}${trx.tgl_po ? ` (${esc(trx.tgl_po)})` : ''}</b></div>` : ''}
+          ${trx.status_bayar === 'belum_lunas' ? `<div><span>Status</span><b style="color:#b45309;">MENUNGGU TRANSFER BANK</b></div>` : ''}
+        </div>
 
           <table>
             <thead><tr><th>${thKiri}</th><th>${thKanan}</th></tr></thead>
