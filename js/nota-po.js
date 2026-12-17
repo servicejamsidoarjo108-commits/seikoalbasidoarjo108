@@ -364,7 +364,8 @@
           <div class="npo-item-row" data-idx="${idx}">
             <div class="npo-item-top">
               <select class="npo-sel-prod" data-idx="${idx}" style="padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
-                <option value="">${esc(t.optManual)}</option>${stokOpts}
+                <option value="">${esc(t.optManual)}</option>
+                ${stokOpts}
               </select>
               ${formItems.length > 1 ? `<button type="button" class="npo-btn npo-btn-red npo-del-row" data-idx="${idx}">✕</button>` : ''}
             </div>
@@ -566,3 +567,48 @@
     });
 
     body.querySelectorAll('button[data-lunas]').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm(t.confirmLunas)) return;
+        const sb = getSb();
+        if (!sb) return;
+        btn.disabled = true;
+        try {
+          const { error } = await sb.rpc('lunasi_nota_po', { p_trx_id: btn.dataset.lunas, p_metode: 'transfer' });
+          if (error) throw error;
+          alert(t.okLunas);
+          await loadHistory();
+          renderModal();
+        } catch (err) {
+          alert('Error: ' + (err.message || err));
+          btn.disabled = false;
+        }
+      };
+    });
+  }
+
+  function init() {
+    if (document.getElementById('npo-fab')) return;
+    injectStyle();
+
+    const fab = document.createElement('button');
+    fab.id = 'npo-fab';
+    fab.type = 'button';
+    fab.innerHTML = `📄 ${esc(T().fabBtn)}`;
+    document.body.appendChild(fab);
+
+    const bd = document.createElement('div');
+    bd.id = 'npo-backdrop';
+    bd.innerHTML = `<div id="npo-modal"></div>`;
+    bd.onclick = (e) => { if (e.target === bd) bd.classList.remove('open'); };
+    document.body.appendChild(bd);
+
+    fab.onclick = async () => {
+      bd.classList.add('open');
+      await Promise.all([loadStok(), loadHistory()]);
+      renderModal();
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
