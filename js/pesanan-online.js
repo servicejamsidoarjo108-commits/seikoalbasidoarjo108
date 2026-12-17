@@ -397,6 +397,8 @@
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ ${esc(t.btnProcess)}</button>` : ''}
             ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ ${esc(t.btnDone)}</button>` : ''}
             <button type="button" class="po-btn po-btn-wa" data-wa-idx="${idx}">💬 ${esc(t.btnWa)}</button>
+            ${p.status === 'selesai' && p.trx_id ? `<a class="po-btn po-btn-blue" href="/nota/?id=${encodeURIComponent(p.trx_id)}" target="_blank" rel="noopener">🧾 Nota</a>` : ''}
+            ${p.status === 'selesai' && p.trx_id ? `<button type="button" class="po-btn po-btn-ok" data-nota-wa-idx="${idx}">📲 Kirim Nota WA</button>` : ''}
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-red" data-act="dibatalkan" data-id="${esc(p.id)}">❌ ${esc(t.btnCancel)}</button>` : ''}
           </div>
         </div>
@@ -426,12 +428,17 @@
       chk.onchange = () => hitungUlang(Number(chk.dataset.idx));
     });
 
-    body.querySelectorAll('button[data-wa-idx]').forEach(btn => {
+    body.querySelectorAll('button[data-nota-wa-idx]').forEach(btn => {
       btn.onclick = () => {
-        const idx = Number(btn.dataset.waIdx);
+        const idx = Number(btn.dataset.notaWaIdx);
         const p = list[idx];
         const waNo = normWa(p.telp);
         if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
+        const linkNota = `${window.location.origin}/nota/?id=${encodeURIComponent(p.trx_id)}`;
+        const pesan = `Halo Kak *${p.nama_pembeli}*, terima kasih sudah berbelanja di *Toko Seiko Alba Sidoarjo 108* 🙏\n\nPembayaran untuk pesanan *${p.id}* telah kami terima.\nBerikut link *Nota Digital Resmi* Anda:\n${linkNota}\n\nTerima kasih dan sehat selalu!`;
+        window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+      };
+    });
 
         const isKurir = p.metode_kirim === 'kurir';
         const inpOngkir = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
