@@ -257,21 +257,28 @@
     document.head.appendChild(st);
   }
 
-  async function loadStok() {
-    const sb = getSb();
-    if (sb) {
-      const { data, error } = await sb
-        .from('produk')
-        .select('*')
-        .gt('stok', 0)
-        .order('nama', { ascending: true });
-      if (!error && Array.isArray(data)) {
-        stokList = data;
-        return;
+    async function loadStok() {
+    try {
+      const sb = getSb();
+      if (sb) {
+        const { data, error } = await sb
+          .from('produk')
+          .select('*')
+          .gt('stok', 0)
+          .order('nama', { ascending: true });
+        if (!error && Array.isArray(data)) {
+          stokList = data;
+          return;
+        }
       }
+      const mem = Array.isArray(window.produk)
+        ? window.produk
+        : (window.DATA && Array.isArray(window.DATA.produk) ? window.DATA.produk : []);
+      stokList = mem.filter(p => Number(p.stok || 0) > 0);
+    } catch (e) {
+      console.error('Nota PO loadStok error:', e);
+      stokList = [];
     }
-    const mem = window.produk || (window.DATA && window.DATA.produk) || [];
-    stokList = mem.filter(p => Number(p.stok || 0) > 0);
   }
 
   async function loadHistory() {
@@ -604,10 +611,14 @@
 
     fab.onclick = async () => {
       bd.classList.add('open');
-      await Promise.all([loadStok(), loadHistory()]);
+      renderModal();
+      try {
+        await Promise.all([loadStok(), loadHistory()]);
+      } catch (e) {
+        console.error('Nota PO load error:', e);
+      }
       renderModal();
     };
-  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
