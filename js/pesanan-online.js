@@ -307,11 +307,17 @@
     muatPesanan(true);
   }
 
-  async function ubahStatus(id, statusBaru) {
+    async function ubahStatus(id, statusBaru) {
     const sb = getSb();
     if (!sb) return;
-    const { error } = await sb.from('pesanan_online').update({ status: statusBaru }).eq('id', id);
-    if (error) return alert(L().errUpdate + error.message);
+    if (statusBaru === 'selesai') {
+      if (!confirm('Selesaikan pesanan ' + id + '? Stok produk akan otomatis dikurangi dan nominal masuk ke Kas/Neraca.')) return;
+      const { error } = await sb.rpc('selesaikan_pesanan_online', { p_order_id: id });
+      if (error) return alert(L().errUpdate + error.message);
+    } else {
+      const { error } = await sb.from('pesanan_online').update({ status: statusBaru }).eq('id', id);
+      if (error) return alert(L().errUpdate + error.message);
+    }
     await muatPesanan(true);
   }
 
