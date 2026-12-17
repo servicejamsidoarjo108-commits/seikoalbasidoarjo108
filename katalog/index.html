@@ -364,13 +364,13 @@
 
         return `
           <article class="card">
-            <div class="img-wrap" onclick="bukaZoom('${esc(x.foto || '')}')">
+          <a class="img-wrap" href="produk.html?id=${encodeURIComponent(x.id)}" style="display:block;text-decoration:none;">
               ${imgHtml}
               <span class="badge-merek">${esc(x.merek)}</span>
               ${isPromo ? `<span class="badge-diskon">-${x.diskon_persen}%</span>` : ''}
             </div>
             <div class="body">
-              <div class="title">${esc(x.nama)}</div>
+            <a class="title" href="produk.html?id=${encodeURIComponent(x.id)}" style="text-decoration:none;">${esc(x.nama)}</a>
               <div class="price-wrap">
                 ${isPromo ? `<div class="price-old">${rp(x.harga_jual)}</div>` : ''}
                 <div class="price ${isPromo ? 'is-promo' : ''}">${rp(hargaTampil)}</div>
