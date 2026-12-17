@@ -6,6 +6,132 @@
   let daftarPesanan = [];
   let tabAktif = 'menunggu_konfirmasi';
 
+  // Kamus 3 Bahasa (Indonesia, English, Mandarin)
+  const DICT = {
+    id: {
+      fab: 'Pesanan Online',
+      title: 'Pesanan Online Katalog',
+      refresh: 'Refresh',
+      close: 'Tutup',
+      tabNew: 'Baru / Menunggu',
+      tabAll: 'Semua Riwayat',
+      loading: 'Memuat...',
+      empty: 'Belum ada pesanan di tab ini.',
+      buyer: 'Pembeli',
+      shipping: 'Pengiriman',
+      courier: 'Kurir',
+      pickup: 'Ambil di Toko',
+      payment: 'Pembayaran',
+      transfer: 'Transfer Bank',
+      payStore: 'Bayar di Toko',
+      note: 'Catatan',
+      total: 'Total',
+      btnProcess: 'Proses Pesanan',
+      btnDone: 'Selesai',
+      btnWa: 'Chat WA',
+      btnCancel: 'Batalkan',
+      confirmCancel: 'Batalkan pesanan',
+      errUpdate: 'Gagal mengubah status: ',
+      tickerNew: (n, list) => `🔔 ADA ${n} PESANAN ONLINE BARU!  ${list}  —  Klik di sini untuk melihat & memproses pesanan`,
+      waMsg: (nama, id, total) => `Halo Kak ${nama}, pesanan *${id}* (Total ${total}) sudah kami terima dan sedang kami proses ya.`,
+      st: {
+        menunggu_konfirmasi: 'Menunggu Konfirmasi',
+        diproses: 'Diproses',
+        selesai: 'Selesai',
+        dibatalkan: 'Dibatalkan'
+      }
+    },
+    en: {
+      fab: 'Online Orders',
+      title: 'Catalog Online Orders',
+      refresh: 'Refresh',
+      close: 'Close',
+      tabNew: 'New / Pending',
+      tabAll: 'All History',
+      loading: 'Loading...',
+      empty: 'No orders in this tab yet.',
+      buyer: 'Customer',
+      shipping: 'Shipping',
+      courier: 'Courier',
+      pickup: 'Store Pickup',
+      payment: 'Payment',
+      transfer: 'Bank Transfer',
+      payStore: 'Pay at Store',
+      note: 'Note',
+      total: 'Total',
+      btnProcess: 'Process Order',
+      btnDone: 'Complete',
+      btnWa: 'Chat WA',
+      btnCancel: 'Cancel',
+      confirmCancel: 'Cancel order',
+      errUpdate: 'Failed to update status: ',
+      tickerNew: (n, list) => `🔔 ${n} NEW ONLINE ORDER(S)!  ${list}  —  Click here to view & process`,
+      waMsg: (nama, id, total) => `Hello ${nama}, we have received your order *${id}* (Total ${total}) and are currently processing it.`,
+      st: {
+        menunggu_konfirmasi: 'Pending',
+        diproses: 'Processing',
+        selesai: 'Completed',
+        dibatalkan: 'Cancelled'
+      }
+    },
+    zh: {
+      fab: '在线订单',
+      title: '目录在线订单',
+      refresh: '刷新',
+      close: '关闭',
+      tabNew: '新订单 / 待处理',
+      tabAll: '全部记录',
+      loading: '加载中...',
+      empty: '此标签页暂无订单。',
+      buyer: '客户',
+      shipping: '配送方式',
+      courier: '快递配送',
+      pickup: '到店自取',
+      payment: '支付方式',
+      transfer: '银行转账',
+      payStore: '到店付款',
+      note: '备注',
+      total: '总计',
+      btnProcess: '处理订单',
+      btnDone: '完成',
+      btnWa: '联系 WA',
+      btnCancel: '取消',
+      confirmCancel: '确定取消订单',
+      errUpdate: '更新状态失败：',
+      tickerNew: (n, list) => `🔔 有 ${n} 笔新的在线订单！ ${list}  —  点击此处查看并处理`,
+      waMsg: (nama, id, total) => `您好 ${nama}，我们已收到您的订单 *${id}*（总计 ${total}），正在为您处理中。`,
+      st: {
+        menunggu_konfirmasi: '待确认',
+        diproses: '处理中',
+        selesai: '已完成',
+        dibatalkan: '已取消'
+      }
+    }
+  };
+
+  function getLang() {
+    const raw = (
+      window.currentLang ||
+      window.activeLang ||
+      localStorage.getItem('horopos_lang') ||
+      localStorage.getItem('app_lang') ||
+      localStorage.getItem('lang') ||
+      document.documentElement.lang ||
+      ''
+    ).toLowerCase();
+
+    if (raw.startsWith('zh') || raw.startsWith('cn')) return 'zh';
+    if (raw.startsWith('en')) return 'en';
+    if (raw.startsWith('id')) return 'id';
+
+    // Deteksi cadangan dari teks tombol Logout / Welcome di layar
+    const txt = (document.body ? document.body.innerText : '').slice(0, 400);
+    if (/Logout|Welcome|POS \/ Cashier/i.test(txt)) return 'en';
+    if (/退出|欢迎|收银/.test(txt)) return 'zh';
+    return 'id';
+  }
+
+  const L = () => DICT[getLang()] || DICT.id;
   const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normWa = t => { let d = String(t || '').replace(/\D/g, ''); return d.startsWith('0') ? '62' + d.slice(1) : d; };
@@ -18,6 +144,22 @@
       sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
     return sbClient;
+  }
+
+  function terapkanBahasaUI() {
+    const t = L();
+    const fabLabel = document.getElementById('po-fab-label');
+    if (fabLabel) fabLabel.textContent = t.fab;
+    const title = document.getElementById('po-modal-title');
+    if (title) title.textContent = '🛒 ' + t.title;
+    const btnRef = document.getElementById('po-btn-refresh');
+    if (btnRef) btnRef.textContent = '🔄 ' + t.refresh;
+    const btnClose = document.getElementById('po-btn-tutup');
+    if (btnClose) btnClose.textContent = t.close;
+    const tabNew = document.querySelector('#po-modal-bg .po-tab[data-tab="menunggu_konfirmasi"]');
+    if (tabNew) tabNew.textContent = '🔔 ' + t.tabNew;
+    const tabAll = document.querySelector('#po-modal-bg .po-tab[data-tab="semua"]');
+    if (tabAll) tabAll.textContent = '📋 ' + t.tabAll;
   }
 
   function pasangUI() {
@@ -75,11 +217,15 @@
         background: #0f172a; color: #fff; padding: 14px 18px;
         display: flex; justify-content: space-between; align-items: center;
       }
-      .po-head h3 { margin: 0; font-size: 16px; }
+      #po-modal-title {
+        margin: 0 !important; padding: 0 !important; border: none !important;
+        font-size: 16px !important; font-weight: 800 !important;
+        color: #ffffff !important; text-transform: none !important;
+      }
       .po-tabs { display: flex; gap: 8px; padding: 10px 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
       .po-tab {
         padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-        background: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;
+        background: #fff; color: #0f172a; font-size: 12.5px; font-weight: 700; cursor: pointer;
       }
       .po-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
       .po-body { padding: 14px 16px; overflow-y: auto; flex: 1; background: #f8fafc; }
@@ -115,7 +261,7 @@
     const fab = document.createElement('button');
     fab.id = 'po-fab';
     fab.type = 'button';
-    fab.innerHTML = `🛒 Pesanan Online <span id="po-badge">0</span>`;
+    fab.innerHTML = `🛒 <span id="po-fab-label">Pesanan Online</span> <span id="po-badge">0</span>`;
     fab.onclick = bukaModal;
     document.body.appendChild(fab);
 
@@ -124,7 +270,7 @@
     modalBg.innerHTML = `
       <div class="po-modal">
         <div class="po-head">
-          <h3>🛒 Pesanan Online Katalog</h3>
+          <div id="po-modal-title">🛒 Pesanan Online Katalog</div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="po-btn po-btn-close" id="po-btn-refresh">🔄 Refresh</button>
             <button type="button" class="po-btn po-btn-close" id="po-btn-tutup">Tutup</button>
@@ -134,7 +280,7 @@
           <button type="button" class="po-tab active" data-tab="menunggu_konfirmasi">🔔 Baru / Menunggu</button>
           <button type="button" class="po-tab" data-tab="semua">📋 Semua Riwayat</button>
         </div>
-        <div id="po-body" class="po-body">Memuat...</div>
+        <div id="po-body" class="po-body"></div>
       </div>
     `;
     document.body.appendChild(modalBg);
@@ -148,9 +294,12 @@
         renderModal();
       };
     });
+
+    terapkanBahasaUI();
   }
 
   function bukaModal() {
+    terapkanBahasaUI();
     document.getElementById('po-modal-bg').classList.add('open');
     muatPesanan(true);
   }
@@ -159,29 +308,33 @@
     const sb = getSb();
     if (!sb) return;
     const { error } = await sb.from('pesanan_online').update({ status: statusBaru }).eq('id', id);
-    if (error) return alert('Gagal mengubah status: ' + error.message);
+    if (error) return alert(L().errUpdate + error.message);
     await muatPesanan(true);
   }
 
   function renderModal() {
+    terapkanBahasaUI();
+    const t = L();
+    const locale = getLang() === 'en' ? 'en-US' : (getLang() === 'zh' ? 'zh-CN' : 'id-ID');
     const body = document.getElementById('po-body');
     const list = tabAktif === 'menunggu_konfirmasi'
       ? daftarPesanan.filter(p => p.status === 'menunggu_konfirmasi')
       : daftarPesanan;
 
     if (!list.length) {
-      body.innerHTML = `<div style="text-align:center;padding:36px;color:#64748b;font-size:13.5px;">Belum ada pesanan di tab ini.</div>`;
+      body.innerHTML = `<div style="text-align:center;padding:36px;color:#64748b;font-size:13.5px;">${esc(t.empty)}</div>`;
       return;
     }
 
     body.innerHTML = list.map(p => {
-      const waktu = p.waktu ? new Date(p.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+      const waktu = p.waktu ? new Date(p.waktu).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '-';
       const itemsHtml = (Array.isArray(p.items) ? p.items : []).map(it =>
         `<div>• <b>${esc(it.nama)}</b> × ${it.qty} — ${rp(it.subtotal)}</div>`
       ).join('');
       const waNo = normWa(p.telp);
-      const pesanWa = encodeURIComponent(`Halo Kak ${p.nama_pembeli}, pesanan *${p.id}* (Total ${rp(p.total)}) sudah kami terima dan sedang kami proses ya.`);
+      const pesanWa = encodeURIComponent(t.waMsg(p.nama_pembeli, p.id, rp(p.total)));
       const waLink = waNo ? `https://wa.me/${waNo}?text=${pesanWa}` : '#';
+      const stLabel = (t.st && t.st[p.status]) ? t.st[p.status] : (p.status || '').replace('_', ' ');
 
       return `
         <div class="po-card">
@@ -190,25 +343,25 @@
               <div class="po-ord-id">${esc(p.id)}</div>
               <div style="font-size:11.5px;color:#64748b;">${esc(waktu)}</div>
             </div>
-            <span class="po-status po-st-${esc(p.status)}">${esc((p.status || '').replace('_', ' '))}</span>
+            <span class="po-status po-st-${esc(p.status)}">${esc(stLabel)}</span>
           </div>
           <div class="po-meta">
-            <b>Pembeli:</b> ${esc(p.nama_pembeli)} (${esc(p.telp)})<br>
-            <b>Pengiriman:</b> ${p.metode_kirim === 'kurir' ? 'Kurir — ' + esc(p.alamat || '-') : 'Ambil di Toko'}<br>
-            <b>Pembayaran:</b> ${p.metode_bayar === 'transfer' ? 'Transfer Bank' : 'Bayar di Toko'}
-            ${p.catatan ? `<br><b>Catatan:</b> ${esc(p.catatan)}` : ''}
+            <b>${esc(t.buyer)}:</b> ${esc(p.nama_pembeli)} (${esc(p.telp)})<br>
+            <b>${esc(t.shipping)}:</b> ${p.metode_kirim === 'kurir' ? esc(t.courier) + ' — ' + esc(p.alamat || '-') : esc(t.pickup)}<br>
+            <b>${esc(t.payment)}:</b> ${p.metode_bayar === 'transfer' ? esc(t.transfer) : esc(t.payStore)}
+            ${p.catatan ? `<br><b>${esc(t.note)}:</b> ${esc(p.catatan)}` : ''}
           </div>
           <div class="po-items">
             ${itemsHtml}
             <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-weight:800;color:#0f172a;">
-              Total: ${rp(p.total)}
+              ${esc(t.total)}: ${rp(p.total)}
             </div>
           </div>
           <div class="po-actions">
-            ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ Proses Pesanan</button>` : ''}
-            ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ Selesai</button>` : ''}
-            <a class="po-btn po-btn-wa" href="${waLink}" target="_blank" rel="noopener">💬 Chat WA</a>
-            ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-red" data-act="dibatalkan" data-id="${esc(p.id)}">❌ Batalkan</button>` : ''}
+            ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ ${esc(t.btnProcess)}</button>` : ''}
+            ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ ${esc(t.btnDone)}</button>` : ''}
+            <a class="po-btn po-btn-wa" href="${waLink}" target="_blank" rel="noopener">💬 ${esc(t.btnWa)}</a>
+            ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-red" data-act="dibatalkan" data-id="${esc(p.id)}">❌ ${esc(t.btnCancel)}</button>` : ''}
           </div>
         </div>
       `;
@@ -218,13 +371,14 @@
       btn.onclick = () => {
         const act = btn.dataset.act;
         const id = btn.dataset.id;
-        if (act === 'dibatalkan' && !confirm('Batalkan pesanan ' + id + '?')) return;
+        if (act === 'dibatalkan' && !confirm(`${t.confirmCancel} ${id}?`)) return;
         ubahStatus(id, act);
       };
     });
   }
 
   async function muatPesanan(renderSekarang) {
+    terapkanBahasaUI();
     const sb = getSb();
     if (!sb) return;
     try {
@@ -260,7 +414,7 @@
         badge.textContent = baru.length;
         badge.classList.add('ada');
         const ringkas = baru.slice(0, 3).map(p => `${p.id} (${p.nama_pembeli} - ${rp(p.total)})`).join('  •  ');
-        tickerText.textContent = `🔔 ADA ${baru.length} PESANAN ONLINE BARU!  ${ringkas}  —  Klik di sini untuk melihat & memproses pesanan`;
+        tickerText.textContent = L().tickerNew(baru.length, ringkas);
         ticker.classList.add('aktif');
       } else {
         badge.classList.remove('ada');
