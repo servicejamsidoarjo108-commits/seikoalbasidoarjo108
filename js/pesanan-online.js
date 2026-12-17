@@ -12,8 +12,12 @@
 
   function getSb() {
     if (sbClient) return sbClient;
-    if (window.sb && typeof window.sb.from === 'function') {
+    if (typeof sb !== 'undefined' && sb && typeof sb.from === 'function') {
+      sbClient = sb;
+    } else if (window.sb && typeof window.sb.from === 'function') {
       sbClient = window.sb;
+    } else if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+      sbClient = window.supabaseClient;
     } else if (window.supabase && typeof window.supabase.createClient === 'function') {
       sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
