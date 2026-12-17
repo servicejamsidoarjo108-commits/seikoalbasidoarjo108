@@ -853,8 +853,10 @@ const I18N_DICT = {
   'Opsional': { en: 'Optional', zh: '选填' },
   'Baterai gratis wajib disertai Biaya Jasa (> 0) atau persetujuan Admin/Pemilik': {
     en: 'Free battery requires a Service Fee (> 0) or Admin/Owner approval',
-    zh: '免费电池需包含维修费（> 0）或经管理员/店主批准'
-  },
+    zh: '免费电池需包含维修费（> 0）或经管理员/店主批准'},
+    'Sparepart gratis wajib disertai Biaya Jasa (> 0) atau persetujuan Admin/Pemilik': {
+    en: 'Free spare part requires a Service Fee (> 0) or Admin/Owner approval',
+    zh: '免费配件需包含维修费（> 0）或经管理员/店主批准'},
 
 };
 
