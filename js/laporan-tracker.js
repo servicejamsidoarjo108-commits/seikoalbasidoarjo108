@@ -615,9 +615,6 @@
         text-decoration: underline dotted #2563eb;
         text-underline-offset: 3px;
         transition: background 0.15s ease;
-        border-radius: 6px;
-        padding: 4px 10px;
-        display: inline-block;
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: rgba(37, 99, 235, 0.18);
