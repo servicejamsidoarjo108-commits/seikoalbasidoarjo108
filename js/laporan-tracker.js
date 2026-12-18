@@ -894,7 +894,7 @@
     });
   }
 
-    document.addEventListener('click', (e) => {
+      document.addEventListener('click', (e) => {
     if (!isOwnerSafe()) return;
     let target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
     if (!target && e.target && e.target.closest) {
@@ -905,3 +905,7 @@
     const id = target.id || target.dataset.ltId;
     if (id) openTracker(id, target);
   });
+
+  setInterval(bindClickableRows, 1500);
+  window._horoposLaporanTrackerLoaded = true;
+})();
