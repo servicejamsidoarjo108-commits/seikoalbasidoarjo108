@@ -43,10 +43,11 @@
       btnWa: '💬 Kirim WA',
       btnLunas: '✅ Konfirmasi Lunas',
       noWaErr: 'Nomor WhatsApp klien belum diisi.',
-      waMsgUnpaid: (cust, noPo, trxId, total, link) =>
-        `Halo *${cust}*,\n\nBerikut kami kirimkan *Nota Tagihan* untuk pesanan sesuai *PO No. ${noPo}* (${trxId}) dari *${NAMA_TOKO}*.\n\nTotal Tagihan: *${total}*\nLink Nota Resmi:\n${link}\n\nMohon konfirmasi setelah melakukan transfer bank. Terima kasih 🙏`,
       waMsgPaid: (cust, noPo, trxId, total, link) =>
-        `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`
+        `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`,
+      btnDel: '🗑️ Hapus',
+      confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
+      okDel: 'Nota PO berhasil dihapus.'
     },
       btnDel: '🗑️ Hapus',
       confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
@@ -228,17 +229,31 @@
         box-shadow: 0 20px 50px rgba(0,0,0,.35); font-family: system-ui, -apple-system, sans-serif;
       }
       .npo-head {
-        background: #0f172a; color: #fff; padding: 14px 18px;
+        background: #0f172a; color: #fff; padding: 12px 14px;
         display: flex; justify-content: space-between; align-items: center; gap: 8px;
       }
-      .npo-head h3 { margin: 0; font-size: 16px; color: #ffffff !important; }
-      .npo-tabs { display: flex; gap: 8px; padding: 10px 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-      .npo-tab {
-        padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
-        font-weight: 700; font-size: 13px; cursor: pointer; color: #334155;
+      .npo-head h3 {
+        margin: 0 !important; padding: 0 !important; border: none !important;
+        font-size: 14.5px !important; line-height: 1.25 !important;
+        color: #ffffff !important; flex: 1; min-width: 0;
       }
-      .npo-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-      .npo-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+      .npo-head > div { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+      .npo-tabs {
+        display: flex; gap: 8px; padding: 10px 14px;
+        background: #f8fafc; border-bottom: 1px solid #e2e8f0; align-items: stretch;
+      }
+      .npo-tab {
+        flex: 1; margin: 0 !important; width: auto !important;
+        height: auto !important; min-height: 36px !important;
+        padding: 8px 10px !important; border-radius: 9px !important;
+        border: 1px solid #cbd5e1 !important; background: #fff !important;
+        font-weight: 700 !important; font-size: 12.5px !important; line-height: 1.2 !important;
+        cursor: pointer; color: #334155 !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px;
+        white-space: nowrap; box-sizing: border-box !important;
+      }
+      .npo-tab.active { background: #0f172a !important; color: #fff !important; border-color: #0f172a !important; }
+      .npo-body { padding: 14px; overflow-y: auto; flex: 1; }
       .npo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
       .npo-field label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
       .npo-field input, .npo-field select {
@@ -252,19 +267,24 @@
       .npo-item-top { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
       .npo-item-bot { display: grid; grid-template-columns: 80px 1fr 120px; gap: 8px; align-items: center; }
       .npo-btn {
-        border: none; border-radius: 8px; padding: 8px 13px; font-weight: 700;
-        font-size: 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+        width: auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important;
+        border: none !important; border-radius: 8px !important;
+        padding: 7px 10px !important; font-weight: 700 !important;
+        font-size: 12px !important; line-height: 1.2 !important;
+        cursor: pointer; text-decoration: none;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px;
+        white-space: nowrap; box-sizing: border-box !important;
       }
-      .npo-btn-dark { background: #0f172a; color: #fff; }
-      .npo-btn-blue { background: #2563eb; color: #fff; }
-      .npo-btn-green { background: #16a34a; color: #fff; }
-      .npo-btn-wa { background: #15803d; color: #fff; }
-      .npo-btn-red { background: #dc2626; color: #fff; }
-      .npo-btn-ghost { background: #334155; color: #fff; }
+      .npo-btn-dark { background: #0f172a !important; color: #fff !important; }
+      .npo-btn-blue { background: #2563eb !important; color: #fff !important; }
+      .npo-btn-green { background: #16a34a !important; color: #fff !important; }
+      .npo-btn-wa { background: #15803d !important; color: #fff !important; }
+      .npo-btn-red { background: #dc2626 !important; color: #fff !important; }
+      .npo-btn-ghost { background: #334155 !important; color: #fff !important; }
       .npo-card {
         border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fff;
       }
-      .npo-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+      .npo-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
       .npo-badge-paid { background: #dcfce7; color: #166534; }
       .npo-badge-unpaid { background: #fef3c7; color: #92400e; }
     `;
