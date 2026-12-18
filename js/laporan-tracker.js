@@ -337,7 +337,13 @@
       });
     };
 
-    const kasBln = (D.kas || []).filter(k => inPeriod(k.waktu, p));
+   const kasBln = (D.kas || []).filter(k => inPeriod(k.waktu, p));
+   const descServis = (s) => {
+   const cust = s.customer || s.cust_nama || s.nama || 'Pelanggan';
+   const unit = s.produk || s.merek || s.jam || '';
+   const ket = [s.keluhan, s.catatan].filter(Boolean).join(' • ');
+   return [cust, unit, ket].filter(Boolean).join(' — ');
+    };
 
     // === A. LABA RUGI ===
     if (id === 'lr_pen_jual' || id === 'lr_total_pendapatan') {
@@ -349,12 +355,12 @@
         pushRow(j.waktu, j.id, `${poTag}${j.cust_nama || j.customer || 'Walk-in'} (${j.metode || '-'})`, st, j.total, j.id);
       });
     }
-    if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
+   if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
       (D.servis || []).filter(s => inPeriod(s.waktu_diambil || s.waktu_selesai || s.waktu, p)).forEach(s => {
         const nom = Number(s.total || s.biaya || 0);
         if (nom <= 0) return;
         const st = s.paid ? { label: t('stPaid'), kind: 'ok' } : { label: s.status || t('stUnpaid'), kind: 'warn' };
-        pushRow(s.waktu_diambil || s.waktu, s.id, `${s.customer || '-'} — ${s.produk || ''}`, st, nom, '');
+        pushRow(s.waktu_diambil || s.waktu, s.id, descServis(s), st, nom, '');
       });
     }
     if (id === 'lr_pen_baterai' || id === 'lr_total_pendapatan') {
@@ -480,9 +486,9 @@
         pushRow(k.waktu, k.ref_id || k.id, `⚠️ Tanpa Bank ID: ${k.keterangan || '-'} (${k.metode})`, { label: t('stUnpaid'), kind: 'warn' }, signed, '');
       });
     }
-    if (id === 'nr_piutang') {
+   if (id === 'nr_piutang') {
       (D.servis || []).filter(s => !s.paid && Number(s.sisa || 0) > 0).forEach(s => {
-        pushRow(s.waktu, s.id, `${s.customer || '-'} — ${s.produk || ''} (DP: ${fmtRp(s.dp || 0)})`, { label: s.status || t('stUnpaid'), kind: 'warn' }, s.sisa, '');
+        pushRow(s.waktu, s.id, `${descServis(s)} (DP: ${fmtRp(s.dp || 0)})`, { label: s.status || t('stUnpaid'), kind: 'warn' }, s.sisa, '');
       });
     }
     if (id === 'nr_persediaan' && sb) {
@@ -515,11 +521,12 @@
         pushRow(x.waktu || x.tgl, x.no_faktur || x.id, `Supplier: ${x.supplier_nama || x.supplier_id || '-'} (JT: ${x.jatuh_tempo || '-'})`, { label: t('stDebt'), kind: 'warn' }, x.total, '');
       });
     }
-    if (id === 'nr_dp_servis') {
-      (D.servis || []).filter(s => !['selesai', 'diambil'].includes(String(s.status || '').toLowerCase()) && Number(s.dp || 0) > 0).forEach(s => {
-        pushRow(s.waktu, s.id, `${s.customer || '-'} — ${s.produk || ''}`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
+   if (id === 'nr_dp_servis') {
+      (D.servis || []).filter(s => !['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && Number(s.dp || 0) > 0).forEach(s => {
+        pushRow(s.waktu, s.id, `${descServis(s)} (Total: ${fmtRp(s.total || s.biaya || 0)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
       });
     }
+
     if (id === 'nr_utang_komisi' && sb) {
       const { data, error } = await sb.from('komisi_karyawan')
         .select('id, waktu, user_name, tipe, ref_id, nominal_komisi, keterangan')
@@ -529,14 +536,22 @@
         pushRow(k.waktu, k.ref_id || k.id, `${k.user_name || '-'} — ${k.keterangan || k.tipe || ''}`, { label: t('stUnpaid'), kind: 'warn' }, k.nominal_komisi, '');
       });
     }
-    if (id === 'nr_ekuitas' && sb) {
+        if (id === 'nr_ekuitas' && sb) {
       const { data, error } = await sb.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false });
       if (error) throw error;
+      let netModal = 0;
       (data || []).forEach(e => {
         const isPrive = e.jenis === 'prive';
         const signed = isPrive ? -Number(e.nominal || 0) : Number(e.nominal || 0);
+        netModal += signed;
         pushRow(e.tanggal, `EQ-${e.id}`, `${e.jenis} — ${e.keterangan || '-'} (${e.metode || '-'})`, { label: isPrive ? t('stOut') : t('stIn'), kind: isPrive ? 'warn' : 'ok' }, signed, '');
       });
+      const elEk = document.getElementById('nr_ekuitas');
+      const totalEkuitas = elEk ? parseRpText(elEk.textContent) : 0;
+      const saldoLaba = totalEkuitas - netModal;
+      if (saldoLaba !== 0) {
+        pushRow(new Date().toISOString(), 'SALDO-LABA', 'Saldo Laba (Akumulasi Laba Bersih / Aset - Kewajiban - Modal)', { label: t('stActive'), kind: 'ok' }, saldoLaba, '');
+      }
     }
 
     // === C. ARUS KAS (AUTO-MATCH SEMUA ID ak_*) ===
