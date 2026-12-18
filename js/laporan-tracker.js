@@ -294,10 +294,11 @@
   }
 
   function checkRefStatus(refTipe, refId) {
-    const D = window.db || {};
+    const D = getDb();
     if (!refId) return { label: '-', kind: 'neutral' };
+    const sid = String(refId);
     if (refTipe === 'penjualan') {
-      const trx = (D.jual || []).find(x => x.id === refId);
+      const trx = (D.jual || []).find(x => String(x.id) === sid);
       if (!trx) return { label: t('stGhost'), kind: 'ghost' };
       const st = String(trx.status_bayar || trx.status || 'lunas').toLowerCase();
       return st.includes('belum')
@@ -305,16 +306,16 @@
         : { label: t('stPaid'), kind: 'ok' };
     }
     if (refTipe === 'servis') {
-      const srv = (D.servis || []).find(x => x.id === refId);
+      const srv = (D.servis || []).find(x => String(x.id) === sid);
       return srv ? { label: srv.status || t('stActive'), kind: 'ok' } : { label: t('stGhost'), kind: 'ghost' };
     }
     if (refTipe === 'baterai') {
-      const bat = (D.baterai || []).find(x => x.id === refId || x.group_id === refId);
+      const bat = (D.baterai || []).find(x => String(x.id) === sid || String(x.group_id) === sid);
       return bat ? { label: t('stPaid'), kind: 'ok' } : { label: t('stGhost'), kind: 'ghost' };
     }
     return { label: refTipe || '-', kind: 'neutral' };
   }
-
+   
   // --- 4. PENGUMPUL DATA PER POS (READ-ONLY) ---
   async function fetchRowsForId(id, p) {
     const D = getDb();
