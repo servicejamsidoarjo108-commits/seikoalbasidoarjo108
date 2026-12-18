@@ -66,7 +66,7 @@
   // --- 2. KAMUS 3 BAHASA (ID / EN / ZH) ---
   const DICT = {
     id: {
-      hint: '💡 Mode Audit Pemilik: Klik angka mana saja di Laba Rugi, Neraca, atau Arus Kas untuk melacak rincian transaksinya.',
+      hint: '💡 Mode Audit Pemilik: Klik angka atau baris mana saja di Laba Rugi, Neraca, atau Arus Kas untuk melacak rincian transaksinya.',
       loading: 'Memuat rincian transaksi dari database...',
       errLoad: 'Gagal memuat rincian: ',
       noData: 'Tidak ada rincian transaksi untuk pos ini pada periode terpilih.',
@@ -122,11 +122,11 @@
         nr_dp_servis: 'Lacak Neraca: DP Servis Aktif',
         nr_utang_komisi: 'Lacak Neraca: Utang Komisi Karyawan',
         nr_ekuitas: 'Lacak Neraca: Modal Disetor, Prive & Saldo Laba',
-        ak_default: 'Lacak Arus Kas: Rincian Mutasi Kas',
+        ak_default: 'Lacak Arus Kas: Rincian Mutasi Kas'
       }
     },
     en: {
-      hint: '💡 Owner Audit Mode: Click any figure in Income Statement, Balance Sheet, or Cash Flow to trace its source transactions.',
+      hint: '💡 Owner Audit Mode: Click any figure or row in Income Statement, Balance Sheet, or Cash Flow to trace its source transactions.',
       loading: 'Loading transaction details from database...',
       errLoad: 'Failed to load details: ',
       noData: 'No source transactions found for this line item in the selected period.',
@@ -182,12 +182,11 @@
         nr_dp_servis: 'Trace Balance Sheet: Active Service Deposits',
         nr_utang_komisi: 'Trace Balance Sheet: Unpaid Commissions',
         nr_ekuitas: 'Trace Balance Sheet: Capital, Drawings & Retained Earnings',
-        ak_default: 'Trace Cash Flow: Cash Movements',
-        
+        ak_default: 'Trace Cash Flow: Cash Movements'
       }
     },
     zh: {
-      hint: '💡 店主审计模式：点击损益表、资产负债表或现金流量表中的任意数字，即可追踪明细单据。',
+      hint: '💡 店主审计模式：点击损益表、资产负债表或现金流量表中的任意数字或行，即可追踪明细单据。',
       loading: '正在从数据库加载明细...',
       errLoad: '加载明细失败：',
       noData: '所选期间内该项目暂无明细记录。',
@@ -243,8 +242,7 @@
         nr_dp_servis: '追踪资产负债表：预收维修定金',
         nr_utang_komisi: '追踪资产负债表：应付员工提成',
         nr_ekuitas: '追踪资产负债表：实收资本、提款与留存收益',
-        ak_default: '追踪现金流：现金变动明细',
-        
+        ak_default: '追踪现金流：现金变动明细'
       }
     }
   };
@@ -259,7 +257,7 @@
     const map = (DICT[lang] && DICT[lang].titles) || DICT.id.titles;
     if (map[id]) return map[id];
     if (id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(fallbackLabel || '')) {
-    return map.lr_beban_baterai_gratis;
+      return map.lr_beban_baterai_gratis;
     }
     if (id.startsWith('ak_')) {
       return fallbackLabel ? `${map.ak_default} — ${fallbackLabel}` : map.ak_default;
@@ -422,7 +420,7 @@
         pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || 'MDR'} (${k.metode || '-'})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
       });
     }
-      if (id === 'lr_beban_baterai_gratis' || id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(rowLabel || '')) {
+    if (id === 'lr_beban_baterai_gratis' || id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(rowLabel || '')) {
       let list = (D.bateraiGratis || []).filter(x => inPeriod(x.created_at || x.waktu, p));
       if (!list.length && sb) {
         const { data, error } = await sb.from('pemakaian_baterai_gratis')
@@ -622,7 +620,6 @@
       }
 
       const isNetMode = !key.includes('masuk') && !key.includes('keluar') && !key.includes('mdr') && !key.includes('kecil') && !key.includes('restock') && !key.includes('bulanan');
-
       filtered.slice().sort((a, b) => new Date(b.waktu) - new Date(a.waktu)).forEach(k => {
         const isIn = k.jenis === 'masuk';
         const val = isNetMode ? (isIn ? Number(k.nominal || 0) : -Number(k.nominal || 0)) : Number(k.nominal || 0);
@@ -891,8 +888,8 @@
   const TRACKABLE_IDS = [
     'lr_pen_jual', 'lr_pen_servis', 'lr_pen_baterai', 'lr_pen_lain', 'lr_total_pendapatan',
     'lr_hpp_produk', 'lr_hpp_part', 'lr_hpp_baterai', 'lr_total_hpp',
-    'lr_beban_mdr', 'lr_beban_kas_kecil', 'lr_beban_bulanan', 'lr_beban_lain',
-    'lr_beban_komisi', 'lr_beban_penyusutan', 'lr_beban_audit', 'lr_beban_pph',
+    'lr_beban_mdr', 'lr_beban_baterai_gratis', 'lr_beban_kas_kecil', 'lr_beban_bulanan',
+    'lr_beban_lain', 'lr_beban_komisi', 'lr_beban_penyusutan', 'lr_beban_audit', 'lr_beban_pph',
     'nr_kas_tunai', 'nr_saldo_bank', 'nr_piutang', 'nr_persediaan', 'nr_aset_tetap',
     'nr_hutang', 'nr_dp_servis', 'nr_utang_komisi', 'nr_ekuitas'
   ];
@@ -917,7 +914,7 @@
     const akIds = Array.from(document.querySelectorAll('[id^="ak_"]')).map(el => el.id);
     const allIds = [...new Set([...TRACKABLE_IDS, ...akIds])];
 
-        allIds.forEach(id => {
+    allIds.forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       if (!el.classList.contains('lt-clickable')) {
@@ -926,9 +923,8 @@
         el.title = 'Click to trace details';
       }
     });
-  }
 
-   document.querySelectorAll('tr').forEach(tr => {
+    document.querySelectorAll('tr').forEach(tr => {
       if (!/baterai\s*gratis|free\s*battery|免费电池/i.test(tr.textContent || '')) return;
       const valCell = tr.querySelector('[id^="lr_"]') || tr.lastElementChild;
       if (valCell && !valCell.classList.contains('lt-clickable')) {
@@ -937,6 +933,19 @@
         valCell.title = 'Click to trace details';
       }
     });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!isOwnerSafe()) return;
+    let target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
+    if (!target && e.target && e.target.closest) {
+      const tr = e.target.closest('tr');
+      if (tr) target = tr.querySelector('.lt-clickable');
+    }
+    if (!target) return;
+    const id = target.id || target.dataset.ltId;
+    if (id) openTracker(id, target);
+  });
 
   setInterval(bindClickableRows, 1500);
   window._horoposLaporanTrackerLoaded = true;
