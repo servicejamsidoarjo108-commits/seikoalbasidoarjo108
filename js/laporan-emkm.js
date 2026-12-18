@@ -332,6 +332,18 @@
         totalHpp = rMut.data.reduce((s, m) => s + (Number(m.qty || 0) * Number(m.harga_beli || 0)), 0);
       }
       const labaKotor = L.totalPendapatan - totalHpp;
+      set('lr_pen_jual', L.penJual);
+      set('lr_pen_servis', L.penServis);
+      set('lr_pen_baterai', L.penBat);
+      set('lr_pen_lain', L.penLain);
+      set('lr_total_pendapatan', L.totalPendapatan);
+      set('lr_total_hpp', totalHpp);
+      set('lr_laba_kotor', labaKotor);
+      set('lr_beban_mdr', L.bebanMdr);
+      set('lr_beban_kas_kecil', L.bebanKasKecil);
+      set('lr_beban_lain', L.bebanLain);
+      set('lr_beban_bulanan', L.bebanBulanan);
+
 
       const bebanKomisi = komList
         .filter(k => k.waktu >= awalBln && k.waktu < akhirBln)
