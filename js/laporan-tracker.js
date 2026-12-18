@@ -8,9 +8,9 @@
   window._horoposLaporanTrackerInit = true;
 
   // --- 1. PENGAMANAN & UTILITAS ---
-  function isOwnerSafe() {
-    return typeof window.isPemilik === 'function' && window.isPemilik() === true;
-  }
+  function getDb() { return typeof db !== 'undefined' ? db : (window.db || {}); }
+  function getSb() { return typeof supabaseClient !== 'undefined' ? supabaseClient : (window.supabaseClient || null); }
+  function isOwnerSafe() { return typeof isPemilik === 'function' && isPemilik() === true; }
 
   function getLang() {
     const raw = (
@@ -34,7 +34,7 @@
   }
 
   function fmtRp(n) {
-    if (typeof window.rp === 'function') return window.rp(Number(n || 0));
+    if (typeof rp === 'function') return rp(Number(n || 0));
     const num = Number(n || 0);
     const sign = num < 0 ? '-' : '';
     return sign + 'Rp ' + Math.abs(Math.round(num)).toLocaleString('id-ID');
@@ -277,7 +277,7 @@
   }
 
   function lookupItemName(tipe, itemId) {
-    const D = window.db || {};
+    const D = getDb();
     if (tipe === 'produk') {
       const f = (D.produk || []).find(x => x.id === itemId);
       return f ? f.nama : itemId;
@@ -317,8 +317,8 @@
 
   // --- 4. PENGUMPUL DATA PER POS (READ-ONLY) ---
   async function fetchRowsForId(id, p) {
-    const D = window.db || {};
-    const sb = window.supabaseClient;
+    const D = getDb();
+    const sb = getSb();
     const rows = [];
     let isCumulative = id.startsWith('nr_');
     let hasGhost = false;
@@ -454,7 +454,7 @@
       });
     }
     if (id === 'lr_beban_pph') {
-      const L = typeof window.hitungLaporan === 'function' ? window.hitungLaporan(p.bln, p.thn) : { totalPendapatan: 0 };
+      const L = typeof hitungLaporan === 'function' ? hitungLaporan(p.bln, p.thn) : { totalPendapatan: 0 };
       const pph = Math.round(Number(L.totalPendapatan || 0) * 0.005);
       pushRow(p.akhirISO, 'PPH-0.5%', `0,5% × ${fmtRp(L.totalPendapatan)}`, { label: t('stActive'), kind: 'neutral' }, pph, '');
     }
@@ -470,7 +470,7 @@
     }
     if (id === 'nr_saldo_bank') {
       (D.bank || []).forEach(b => {
-        const sal = typeof window.saldoBankSistem === 'function' ? window.saldoBankSistem(b) : Number(b.saldo_awal || 0);
+        const sal = typeof saldoBankSistem === 'function' ? saldoBankSistem(b) : Number(b.saldo_awal || 0);
         pushRow(b.updated_at || '', b.id, `${b.nama || b.bank || 'Bank'} (${b.no_rek || '-'})`, { label: t('stActive'), kind: 'ok' }, sal, '');
       });
       const orphanNonTunai = (D.kas || []).filter(k => k.metode !== 'tunai' && !k.bank_id);
