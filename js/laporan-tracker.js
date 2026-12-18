@@ -572,7 +572,12 @@
         filtered = kasBln.filter(k => k.jenis === 'masuk');
       } else if (lid.includes('keluar') && lid.includes('mdr')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'mdr');
+      } else if (lid.includes('keluar') && (lid.includes('kecil') || lid.includes('petty'))) {
+        filtered = kasBln.filter(k => k.jenis === 'keluar' && (k.sumber === 'kas_kecil' || String(k.keterangan || '').toLowerCase().includes('kas kecil')));
+      } else if (lid.includes('keluar') && lid.includes('bulanan')) {
+        filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'beban_bulanan');
       } else if (lid.includes('keluar') && (lid.includes('restock') || lid.includes('beli') || lid.includes('sup'))) {
+
         filtered = kasBln.filter(k => k.jenis === 'keluar' && sumberRestock.includes(k.sumber));
       } else if (lid.includes('keluar') && (lid.includes('ops') || lid.includes('beban') || lid.includes('lain'))) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber !== 'mdr' && !sumberRestock.includes(k.sumber));
@@ -874,15 +879,24 @@
     const akIds = Array.from(document.querySelectorAll('[id^="ak_"]')).map(el => el.id);
     const allIds = [...new Set([...TRACKABLE_IDS, ...akIds])];
 
-    allIds.forEach(id => {
+        allIds.forEach(id => {
       const el = document.getElementById(id);
-      if (!el || el.dataset.ltBound === '1') return;
-      el.dataset.ltBound = '1';
-      el.classList.add('lt-clickable');
-      el.title = 'Click to trace details';
-      el.addEventListener('click', () => openTracker(id, el));
+      if (!el) return;
+      if (!el.classList.contains('lt-clickable')) {
+        el.classList.add('lt-clickable');
+        el.dataset.ltId = id;
+        el.title = 'Click to trace details';
+      }
     });
   }
+
+  document.addEventListener('click', (e) => {
+    if (!isOwnerSafe()) return;
+    const target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
+    if (!target) return;
+    const id = target.dataset.ltId || target.id;
+    if (id) openTracker(id, target);
+  });
 
   setInterval(bindClickableRows, 1500);
   window._horoposLaporanTrackerLoaded = true;
