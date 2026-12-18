@@ -320,7 +320,7 @@
   }
 
   // --- 4. PENGUMPUL DATA PER POS (READ-ONLY) ---
-  async function fetchRowsForId(id, p) {
+  async function fetchRowsForId(id, p, rowLabel) {
     const D = getDb();
     const sb = getSb();
     const rows = [];
@@ -559,33 +559,33 @@
 
     // === C. ARUS KAS (AUTO-MATCH SEMUA ID ak_*) ===
     if (id.startsWith('ak_')) {
-      const lid = id.toLowerCase();
+      const key = (id + ' ' + (rowLabel || '')).toLowerCase();
       const sumberOps = ['jual', 'servis', 'baterai'];
       const sumberRestock = ['pembelian', 'pelunasan_hutang'];
       let filtered = kasBln;
 
-      if (lid.includes('masuk') && lid.includes('ops')) {
+      if (key.includes('masuk') && (key.includes('ops') || key.includes('jual') || key.includes('servis'))) {
         filtered = kasBln.filter(k => k.jenis === 'masuk' && sumberOps.includes(k.sumber));
-      } else if (lid.includes('masuk') && lid.includes('lain')) {
+      } else if (key.includes('masuk') && key.includes('lain')) {
         filtered = kasBln.filter(k => k.jenis === 'masuk' && !sumberOps.includes(k.sumber));
-      } else if (lid.includes('masuk')) {
+      } else if (key.includes('masuk')) {
         filtered = kasBln.filter(k => k.jenis === 'masuk');
-      } else if (lid.includes('keluar') && lid.includes('mdr')) {
+      } else if (key.includes('mdr') || key.includes('bank')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'mdr');
-      } else if (lid.includes('keluar') && (lid.includes('kecil') || lid.includes('petty'))) {
+      } else if (key.includes('kecil') || key.includes('petty') || key.includes('_kk')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && (k.sumber === 'kas_kecil' || String(k.keterangan || '').toLowerCase().includes('kas kecil')));
-      } else if (lid.includes('keluar') && lid.includes('bulanan')) {
+      } else if (key.includes('bulanan') || key.includes('tetap')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'beban_bulanan');
-      } else if (lid.includes('keluar') && (lid.includes('restock') || lid.includes('beli') || lid.includes('sup'))) {
-
+      } else if (key.includes('restock') || key.includes('beli') || key.includes('sup')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && sumberRestock.includes(k.sumber));
-      } else if (lid.includes('keluar') && (lid.includes('ops') || lid.includes('beban') || lid.includes('lain'))) {
+      } else if (key.includes('keluar') && (key.includes('ops') || key.includes('beban') || key.includes('lain'))) {
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber !== 'mdr' && !sumberRestock.includes(k.sumber));
-      } else if (lid.includes('keluar')) {
+      } else if (key.includes('keluar')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar');
       }
 
-      const isNetMode = !lid.includes('masuk') && !lid.includes('keluar');
+      const isNetMode = !key.includes('masuk') && !key.includes('keluar') && !key.includes('mdr') && !key.includes('kecil') && !key.includes('restock') && !key.includes('bulanan');
+
       filtered.slice().sort((a, b) => new Date(b.waktu) - new Date(a.waktu)).forEach(k => {
         const isIn = k.jenis === 'masuk';
         const val = isNetMode ? (isIn ? Number(k.nominal || 0) : -Number(k.nominal || 0)) : Number(k.nominal || 0);
@@ -748,7 +748,7 @@
     document.getElementById('ltBtnCloseTop').addEventListener('click', () => { ov.style.display = 'none'; });
 
     try {
-      const { rows, isCumulative, hasGhost } = await fetchRowsForId(id, p);
+      const { rows, isCumulative, hasGhost } = await fetchRowsForId(id, p, rowLabel);
       const totalDetail = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
       const diff = reportVal - totalDetail;
       const isMatch = Math.abs(diff) <= 1;
@@ -894,7 +894,7 @@
     if (!isOwnerSafe()) return;
     const target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
     if (!target) return;
-    const id = target.dataset.ltId || target.id;
+    const id = target.id || target.dataset.ltId;
     if (id) openTracker(id, target);
   });
 
