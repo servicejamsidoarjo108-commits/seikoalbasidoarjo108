@@ -7,7 +7,7 @@
   if (window._horoposLaporanTrackerInit) return;
   window._horoposLaporanTrackerInit = true;
 
-  // --- 1. PENGAMANAN & UTILITAS ---
+  // --- 1. PENGAMANAN & AKSES GLOBAL AMAN ---
   function getDb() { return typeof db !== 'undefined' ? db : (window.db || {}); }
   function getSb() { return typeof supabaseClient !== 'undefined' ? supabaseClient : (window.supabaseClient || null); }
   function isOwnerSafe() { return typeof isPemilik === 'function' && isPemilik() === true; }
@@ -57,7 +57,6 @@
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Neutralize CSV formula injection (=, +, -, @, tab, CR)
   function safeCsvCell(v) {
     let s = String(v == null ? '' : v).replace(/\r?\n/g, ' ');
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -94,6 +93,7 @@
       stIn: 'Masuk',
       stOut: 'Keluar',
       periodAll: 'Posisi Saat Ini (Akumulasi)',
+      saldoLabaDesc: 'Saldo Laba (Akumulasi Laba Bersih / Aset - Kewajiban - Modal)',
       titles: {
         lr_pen_jual: 'Lacak: Penjualan Produk',
         lr_pen_servis: 'Lacak: Pendapatan Servis',
@@ -120,7 +120,7 @@
         nr_hutang: 'Lacak Neraca: Hutang Supplier',
         nr_dp_servis: 'Lacak Neraca: DP Servis Aktif',
         nr_utang_komisi: 'Lacak Neraca: Utang Komisi Karyawan',
-        nr_ekuitas: 'Lacak Neraca: Modal Disetor & Prive',
+        nr_ekuitas: 'Lacak Neraca: Modal Disetor, Prive & Saldo Laba',
         ak_default: 'Lacak Arus Kas: Rincian Mutasi Kas'
       }
     },
@@ -152,6 +152,7 @@
       stIn: 'Cash In',
       stOut: 'Cash Out',
       periodAll: 'Current Position (Cumulative)',
+      saldoLabaDesc: 'Retained Earnings (Accumulated Net Profit / Assets - Liabilities - Capital)',
       titles: {
         lr_pen_jual: 'Trace: Product Sales',
         lr_pen_servis: 'Trace: Service Fees',
@@ -178,7 +179,7 @@
         nr_hutang: 'Trace Balance Sheet: Supplier Payables',
         nr_dp_servis: 'Trace Balance Sheet: Active Service Deposits',
         nr_utang_komisi: 'Trace Balance Sheet: Unpaid Commissions',
-        nr_ekuitas: 'Trace Balance Sheet: Capital & Drawings',
+        nr_ekuitas: 'Trace Balance Sheet: Capital, Drawings & Retained Earnings',
         ak_default: 'Trace Cash Flow: Cash Movements'
       }
     },
@@ -210,6 +211,7 @@
       stIn: '流入',
       stOut: '流出',
       periodAll: '当前时点（累计）',
+      saldoLabaDesc: '未分配利润（累计净利润 / 资产 - 负债 - 资本）',
       titles: {
         lr_pen_jual: '追踪：商品销售收入',
         lr_pen_servis: '追踪：维修服务收入',
@@ -236,7 +238,7 @@
         nr_hutang: '追踪资产负债表：应付供应商账款',
         nr_dp_servis: '追踪资产负债表：预收维修定金',
         nr_utang_komisi: '追踪资产负债表：应付员工提成',
-        nr_ekuitas: '追踪资产负债表：实收资本与提款',
+        nr_ekuitas: '追踪资产负债表：实收资本、提款与留存收益',
         ak_default: '追踪现金流：现金变动明细'
       }
     }
@@ -278,19 +280,20 @@
 
   function lookupItemName(tipe, itemId) {
     const D = getDb();
+    const sid = String(itemId || '');
     if (tipe === 'produk') {
-      const f = (D.produk || []).find(x => x.id === itemId);
-      return f ? f.nama : itemId;
+      const f = (D.produk || []).find(x => String(x.id) === sid);
+      return f ? f.nama : sid;
     }
     if (tipe === 'sparepart') {
-      const f = (D.sparePart || []).find(x => x.id === itemId);
-      return f ? f.nama : itemId;
+      const f = (D.sparePart || []).find(x => String(x.id) === sid);
+      return f ? f.nama : sid;
     }
     if (tipe === 'stok_baterai') {
-      const f = (D.stokBaterai || []).find(x => x.id === itemId);
-      return f ? (f.tipe || f.nama || itemId) : itemId;
+      const f = (D.stokBaterai || []).find(x => String(x.id) === sid);
+      return f ? (f.tipe || f.nama || sid) : sid;
     }
-    return itemId || '-';
+    return sid || '-';
   }
 
   function checkRefStatus(refTipe, refId) {
@@ -315,7 +318,7 @@
     }
     return { label: refTipe || '-', kind: 'neutral' };
   }
-   
+
   // --- 4. PENGUMPUL DATA PER POS (READ-ONLY) ---
   async function fetchRowsForId(id, p) {
     const D = getDb();
@@ -337,13 +340,14 @@
       });
     };
 
-   const kasBln = (D.kas || []).filter(k => inPeriod(k.waktu, p));
-   const descServis = (s) => {
-   const cust = s.customer || s.cust_nama || s.nama || 'Pelanggan';
-   const unit = s.produk || s.merek || s.jam || '';
-   const ket = [s.keluhan, s.catatan].filter(Boolean).join(' • ');
-   return [cust, unit, ket].filter(Boolean).join(' — ');
+    const descServis = (s) => {
+      const cust = s.customer || s.cust_nama || s.nama || 'Pelanggan';
+      const unit = s.produk || s.merek || s.jam || '';
+      const ket = [s.keluhan, s.catatan].filter(Boolean).join(' • ');
+      return [cust, unit, ket].filter(Boolean).join(' — ');
     };
+
+    const kasBln = (D.kas || []).filter(k => inPeriod(k.waktu, p));
 
     // === A. LABA RUGI ===
     if (id === 'lr_pen_jual' || id === 'lr_total_pendapatan') {
@@ -355,7 +359,7 @@
         pushRow(j.waktu, j.id, `${poTag}${j.cust_nama || j.customer || 'Walk-in'} (${j.metode || '-'})`, st, j.total, j.id);
       });
     }
-       if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
+    if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
       (D.servis || []).filter(s => inPeriod(s.tgl_diambil || s.tgl_selesai || s.waktu, p)).forEach(s => {
         const nom = Number(s.biaya_pelanggan ?? s.total ?? s.biaya ?? 0);
         if (nom <= 0) return;
@@ -363,7 +367,6 @@
         pushRow(s.tgl_diambil || s.tgl_selesai || s.waktu, s.id, descServis(s), st, nom, '');
       });
     }
-
     if (id === 'lr_pen_baterai' || id === 'lr_total_pendapatan') {
       (D.baterai || []).filter(b => inPeriod(b.waktu, p)).forEach(b => {
         const nom = Number(b.biaya || b.total || 0);
@@ -469,25 +472,24 @@
 
     // === B. NERACA ===
     if (id === 'nr_kas_tunai') {
-      const list = (D.kas || []).filter(k => k.metode === 'tunai')
-        .sort((a, b) => new Date(b.waktu) - new Date(a.waktu));
-      list.forEach(k => {
-        const signed = k.jenis === 'masuk' ? Number(k.nominal || 0) : -Number(k.nominal || 0);
-        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${k.sumber || '-'})`, { label: k.jenis === 'masuk' ? t('stIn') : t('stOut'), kind: k.jenis === 'masuk' ? 'ok' : 'warn' }, signed, '');
-      });
+      (D.kas || []).filter(k => k.metode === 'tunai')
+        .slice().sort((a, b) => new Date(b.waktu) - new Date(a.waktu))
+        .forEach(k => {
+          const signed = k.jenis === 'masuk' ? Number(k.nominal || 0) : -Number(k.nominal || 0);
+          pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${k.sumber || '-'})`, { label: k.jenis === 'masuk' ? t('stIn') : t('stOut'), kind: k.jenis === 'masuk' ? 'ok' : 'warn' }, signed, '');
+        });
     }
     if (id === 'nr_saldo_bank') {
       (D.bank || []).forEach(b => {
         const sal = typeof saldoBankSistem === 'function' ? saldoBankSistem(b) : Number(b.saldo_awal || 0);
         pushRow(b.updated_at || '', b.id, `${b.nama || b.bank || 'Bank'} (${b.no_rek || '-'})`, { label: t('stActive'), kind: 'ok' }, sal, '');
       });
-      const orphanNonTunai = (D.kas || []).filter(k => k.metode !== 'tunai' && !k.bank_id);
-      orphanNonTunai.forEach(k => {
+      (D.kas || []).filter(k => k.metode !== 'tunai' && !k.bank_id).forEach(k => {
         const signed = k.jenis === 'masuk' ? Number(k.nominal || 0) : -Number(k.nominal || 0);
         pushRow(k.waktu, k.ref_id || k.id, `⚠️ Tanpa Bank ID: ${k.keterangan || '-'} (${k.metode})`, { label: t('stUnpaid'), kind: 'warn' }, signed, '');
       });
     }
-   if (id === 'nr_piutang') {
+    if (id === 'nr_piutang') {
       (D.servis || []).filter(s => !s.paid && Number(s.sisa || 0) > 0).forEach(s => {
         pushRow(s.waktu, s.id, `${descServis(s)} (DP: ${fmtRp(s.dp || 0)})`, { label: s.status || t('stUnpaid'), kind: 'warn' }, s.sisa, '');
       });
@@ -522,13 +524,12 @@
         pushRow(x.waktu || x.tgl, x.no_faktur || x.id, `Supplier: ${x.supplier_nama || x.supplier_id || '-'} (JT: ${x.jatuh_tempo || '-'})`, { label: t('stDebt'), kind: 'warn' }, x.total, '');
       });
     }
-   if (id === 'nr_dp_servis') {
+    if (id === 'nr_dp_servis') {
       (D.servis || []).filter(s => !['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && Number(s.dp || 0) > 0).forEach(s => {
         const tot = Number(s.biaya_pelanggan ?? s.total ?? s.biaya ?? 0);
         pushRow(s.waktu, s.id, `${descServis(s)} (Total: ${fmtRp(tot)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
       });
     }
-
     if (id === 'nr_utang_komisi' && sb) {
       const { data, error } = await sb.from('komisi_karyawan')
         .select('id, waktu, user_name, tipe, ref_id, nominal_komisi, keterangan')
@@ -538,7 +539,7 @@
         pushRow(k.waktu, k.ref_id || k.id, `${k.user_name || '-'} — ${k.keterangan || k.tipe || ''}`, { label: t('stUnpaid'), kind: 'warn' }, k.nominal_komisi, '');
       });
     }
-        if (id === 'nr_ekuitas' && sb) {
+    if (id === 'nr_ekuitas' && sb) {
       const { data, error } = await sb.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false });
       if (error) throw error;
       let netModal = 0;
@@ -552,7 +553,7 @@
       const totalEkuitas = elEk ? parseRpText(elEk.textContent) : 0;
       const saldoLaba = totalEkuitas - netModal;
       if (saldoLaba !== 0) {
-        pushRow(new Date().toISOString(), 'SALDO-LABA', 'Saldo Laba (Akumulasi Laba Bersih / Aset - Kewajiban - Modal)', { label: t('stActive'), kind: 'ok' }, saldoLaba, '');
+        pushRow(new Date().toISOString(), 'SALDO-LABA', t('saldoLabaDesc'), { label: t('stActive'), kind: 'ok' }, saldoLaba, '');
       }
     }
 
@@ -704,13 +705,7 @@
     const header = [t('colDate'), t('colRef'), t('colDesc'), t('colStatus'), t('colAmount')];
     const lines = [header.map(safeCsvCell).join(',')];
     rows.forEach(r => {
-      lines.push([
-        fmtDate(r.waktu),
-        r.ref,
-        r.desc,
-        r.status,
-        r.amount
-      ].map(safeCsvCell).join(','));
+      lines.push([fmtDate(r.waktu), r.ref, r.desc, r.status, r.amount].map(safeCsvCell).join(','));
     });
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -729,7 +724,6 @@
     const box = document.getElementById('ltBox');
     const p = getPeriode();
 
-    // Ambil label baris terdekat sebagai fallback judul
     let rowLabel = '';
     const tr = el.closest('tr');
     if (tr && tr.firstElementChild && tr.firstElementChild !== el) {
@@ -752,7 +746,7 @@
       const { rows, isCumulative, hasGhost } = await fetchRowsForId(id, p);
       const totalDetail = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
       const diff = reportVal - totalDetail;
-      const isMatch = Math.abs(diff) <= 1; // toleransi pembulatan Rp 1
+      const isMatch = Math.abs(diff) <= 1;
 
       const statusBadge = isMatch
         ? `<span class="lt-badge lt-b-ok">${escHtml(t('statusMatch'))}</span>`
@@ -852,12 +846,10 @@
 
   // --- 6. PASANG KLIK OTOMATIS KE SEMUA BARIS LAPORAN (KHUSUS PEMILIK) ---
   const TRACKABLE_IDS = [
-    // Laba Rugi
     'lr_pen_jual', 'lr_pen_servis', 'lr_pen_baterai', 'lr_pen_lain', 'lr_total_pendapatan',
     'lr_hpp_produk', 'lr_hpp_part', 'lr_hpp_baterai', 'lr_total_hpp',
     'lr_beban_mdr', 'lr_beban_kas_kecil', 'lr_beban_bulanan', 'lr_beban_lain',
     'lr_beban_komisi', 'lr_beban_penyusutan', 'lr_beban_audit', 'lr_beban_pph',
-    // Neraca
     'nr_kas_tunai', 'nr_saldo_bank', 'nr_piutang', 'nr_persediaan', 'nr_aset_tetap',
     'nr_hutang', 'nr_dp_servis', 'nr_utang_komisi', 'nr_ekuitas'
   ];
@@ -866,7 +858,6 @@
     if (!isOwnerSafe()) return;
     ensureStyle();
 
-    // Tampilkan banner petunjuk kecil sekali di atas info periode laporan
     const infoEl = document.getElementById('keuPeriodeInfo');
     if (infoEl && infoEl.parentElement) {
       let hint = document.getElementById('ltHintBar');
@@ -880,7 +871,6 @@
       if (hint.textContent !== txt) hint.textContent = txt;
     }
 
-    // Gabungkan ID L/R & Neraca + semua ID Arus Kas (ak_*) yang ada di DOM
     const akIds = Array.from(document.querySelectorAll('[id^="ak_"]')).map(el => el.id);
     const allIds = [...new Set([...TRACKABLE_IDS, ...akIds])];
 
@@ -894,7 +884,6 @@
     });
   }
 
-  // Pantau setiap kali Laporan Keuangan selesai dirender (termasuk baris sisipan EMKM)
   setInterval(bindClickableRows, 1500);
   window._horoposLaporanTrackerLoaded = true;
 })();
