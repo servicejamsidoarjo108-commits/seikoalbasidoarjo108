@@ -105,6 +105,7 @@
         lr_hpp_baterai: 'Lacak: HPP Baterai (FIFO)',
         lr_total_hpp: 'Lacak: Total HPP (FIFO)',
         lr_beban_mdr: 'Lacak: Biaya Bank (MDR)',
+        lr_beban_baterai_gratis: 'Lacak: Beban Baterai Gratis / Internal',
         lr_beban_kas_kecil: 'Lacak: Beban Kas Kecil',
         lr_beban_bulanan: 'Lacak: Beban Bulanan',
         lr_beban_lain: 'Lacak: Beban Operasional Lainnya',
@@ -121,7 +122,7 @@
         nr_dp_servis: 'Lacak Neraca: DP Servis Aktif',
         nr_utang_komisi: 'Lacak Neraca: Utang Komisi Karyawan',
         nr_ekuitas: 'Lacak Neraca: Modal Disetor, Prive & Saldo Laba',
-        ak_default: 'Lacak Arus Kas: Rincian Mutasi Kas'
+        ak_default: 'Lacak Arus Kas: Rincian Mutasi Kas',
       }
     },
     en: {
@@ -164,6 +165,7 @@
         lr_hpp_baterai: 'Trace: Battery COGS (FIFO)',
         lr_total_hpp: 'Trace: Total COGS (FIFO)',
         lr_beban_mdr: 'Trace: Bank Fees (MDR)',
+        lr_beban_baterai_gratis: 'Trace: Free / Internal Battery Expense',
         lr_beban_kas_kecil: 'Trace: Petty Cash Expenses',
         lr_beban_bulanan: 'Trace: Monthly Fixed Expenses',
         lr_beban_lain: 'Trace: Other Operating Expenses',
@@ -180,7 +182,8 @@
         nr_dp_servis: 'Trace Balance Sheet: Active Service Deposits',
         nr_utang_komisi: 'Trace Balance Sheet: Unpaid Commissions',
         nr_ekuitas: 'Trace Balance Sheet: Capital, Drawings & Retained Earnings',
-        ak_default: 'Trace Cash Flow: Cash Movements'
+        ak_default: 'Trace Cash Flow: Cash Movements',
+        
       }
     },
     zh: {
@@ -223,6 +226,7 @@
         lr_hpp_baterai: '追踪：电池成本 (FIFO)',
         lr_total_hpp: '追踪：总销售成本 (FIFO)',
         lr_beban_mdr: '追踪：银行手续费 (MDR)',
+        lr_beban_baterai_gratis: '追踪：免费 / 内部电池费用',
         lr_beban_kas_kecil: '追踪：备用金支出',
         lr_beban_bulanan: '追踪：月度固定费用',
         lr_beban_lain: '追踪：其他营业费用',
@@ -239,7 +243,8 @@
         nr_dp_servis: '追踪资产负债表：预收维修定金',
         nr_utang_komisi: '追踪资产负债表：应付员工提成',
         nr_ekuitas: '追踪资产负债表：实收资本、提款与留存收益',
-        ak_default: '追踪现金流：现金变动明细'
+        ak_default: '追踪现金流：现金变动明细',
+        
       }
     }
   };
@@ -253,6 +258,9 @@
     const lang = getLang();
     const map = (DICT[lang] && DICT[lang].titles) || DICT.id.titles;
     if (map[id]) return map[id];
+    if (id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(fallbackLabel || '')) {
+    return map.lr_beban_baterai_gratis;
+    }
     if (id.startsWith('ak_')) {
       return fallbackLabel ? `${map.ak_default} — ${fallbackLabel}` : map.ak_default;
     }
@@ -412,6 +420,35 @@
     if (id === 'lr_beban_mdr') {
       kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'mdr').forEach(k => {
         pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || 'MDR'} (${k.metode || '-'})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
+      });
+    }
+      if (id === 'lr_beban_baterai_gratis' || id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(rowLabel || '')) {
+      let list = (D.bateraiGratis || []).filter(x => inPeriod(x.created_at || x.waktu, p));
+      if (!list.length && sb) {
+        const { data, error } = await sb.from('pemakaian_baterai_gratis')
+          .select('id, nama_baterai, qty, hpp_satuan, total_hpp, kategori, no_nota, keterangan, dibuat_oleh, created_at')
+          .gte('created_at', p.awalISO)
+          .lt('created_at', p.akhirISO)
+          .order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) list = data;
+      }
+      list.forEach(x => {
+        const qty = Number(x.qty || 1);
+        const hppSat = Number(x.hpp_satuan || 0);
+        const tot = Number(x.total_hpp ?? (qty * hppSat));
+        const ket = [
+          `${x.nama_baterai || 'Baterai'} — ${qty} × ${fmtRp(hppSat)}`,
+          x.keterangan || '',
+          x.dibuat_oleh ? `(${x.dibuat_oleh})` : ''
+        ].filter(Boolean).join(' • ');
+        pushRow(
+          x.created_at || x.waktu,
+          x.no_nota || String(x.id || '-').slice(0, 12),
+          ket,
+          { label: x.kategori || t('stOut'), kind: 'warn' },
+          tot,
+          ''
+        );
       });
     }
     if (id === 'lr_beban_kas_kecil') {
@@ -891,17 +928,15 @@
     });
   }
 
-      document.addEventListener('click', (e) => {
-    if (!isOwnerSafe()) return;
-    let target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
-    if (!target && e.target && e.target.closest) {
-      const tr = e.target.closest('tr');
-      if (tr) target = tr.querySelector('.lt-clickable');
-    }
-    if (!target) return;
-    const id = target.id || target.dataset.ltId;
-    if (id) openTracker(id, target);
-  });
+   document.querySelectorAll('tr').forEach(tr => {
+      if (!/baterai\s*gratis|free\s*battery|免费电池/i.test(tr.textContent || '')) return;
+      const valCell = tr.querySelector('[id^="lr_"]') || tr.lastElementChild;
+      if (valCell && !valCell.classList.contains('lt-clickable')) {
+        valCell.classList.add('lt-clickable');
+        valCell.dataset.ltId = valCell.id || 'lr_beban_baterai_gratis';
+        valCell.title = 'Click to trace details';
+      }
+    });
 
   setInterval(bindClickableRows, 1500);
   window._horoposLaporanTrackerLoaded = true;
