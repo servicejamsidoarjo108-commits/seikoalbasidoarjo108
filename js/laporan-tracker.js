@@ -615,8 +615,12 @@
         text-decoration: underline dotted #2563eb;
         text-underline-offset: 3px;
         transition: background 0.15s ease;
-        border-radius: 4px;
-        padding: 1px 4px;
+        border-radius: 6px;
+        padding: 4px 10px;
+        display: inline-block;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: rgba(37, 99, 235, 0.18);
       }
       .lt-clickable:hover { background: #eff6ff !important; color: #1d4ed8 !important; }
       #ltOverlay {
@@ -890,14 +894,14 @@
     });
   }
 
-  document.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
     if (!isOwnerSafe()) return;
-    const target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
+    let target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
+    if (!target && e.target && e.target.closest) {
+      const tr = e.target.closest('tr');
+      if (tr) target = tr.querySelector('.lt-clickable');
+    }
     if (!target) return;
     const id = target.id || target.dataset.ltId;
     if (id) openTracker(id, target);
   });
-
-  setInterval(bindClickableRows, 1500);
-  window._horoposLaporanTrackerLoaded = true;
-})();
