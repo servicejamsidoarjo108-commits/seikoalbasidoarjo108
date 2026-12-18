@@ -947,6 +947,6 @@
     if (id) openTracker(id, target);
   });
 
-  setInterval(bindClickableRows, 1500);
+  setInterval(bindClickableRows, 400);
   window._horoposLaporanTrackerLoaded = true;
 })();
