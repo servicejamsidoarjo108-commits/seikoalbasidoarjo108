@@ -355,14 +355,15 @@
         pushRow(j.waktu, j.id, `${poTag}${j.cust_nama || j.customer || 'Walk-in'} (${j.metode || '-'})`, st, j.total, j.id);
       });
     }
-   if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
-      (D.servis || []).filter(s => inPeriod(s.waktu_diambil || s.waktu_selesai || s.waktu, p)).forEach(s => {
-        const nom = Number(s.total || s.biaya || 0);
+       if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
+      (D.servis || []).filter(s => inPeriod(s.tgl_diambil || s.tgl_selesai || s.waktu, p)).forEach(s => {
+        const nom = Number(s.biaya_pelanggan ?? s.total ?? s.biaya ?? 0);
         if (nom <= 0) return;
         const st = s.paid ? { label: t('stPaid'), kind: 'ok' } : { label: s.status || t('stUnpaid'), kind: 'warn' };
-        pushRow(s.waktu_diambil || s.waktu, s.id, descServis(s), st, nom, '');
+        pushRow(s.tgl_diambil || s.tgl_selesai || s.waktu, s.id, descServis(s), st, nom, '');
       });
     }
+
     if (id === 'lr_pen_baterai' || id === 'lr_total_pendapatan') {
       (D.baterai || []).filter(b => inPeriod(b.waktu, p)).forEach(b => {
         const nom = Number(b.biaya || b.total || 0);
@@ -523,7 +524,8 @@
     }
    if (id === 'nr_dp_servis') {
       (D.servis || []).filter(s => !['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && Number(s.dp || 0) > 0).forEach(s => {
-        pushRow(s.waktu, s.id, `${descServis(s)} (Total: ${fmtRp(s.total || s.biaya || 0)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
+        const tot = Number(s.biaya_pelanggan ?? s.total ?? s.biaya ?? 0);
+        pushRow(s.waktu, s.id, `${descServis(s)} (Total: ${fmtRp(tot)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
       });
     }
 
