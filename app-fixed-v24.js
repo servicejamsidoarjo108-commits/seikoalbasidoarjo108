@@ -5051,7 +5051,23 @@ async function simpanShiftClosing(cetak = false, kirimWA = false) {
 
   try {
     await catatLog('SHIFT_CLOSING', `Tutup kasir oleh ${user} | Sistem: ${rp(d.tunaiSistem)} | Fisik: ${rp(fisik)} | Selisih: ${statusTeks} | Non-Tunai: ${rp(d.nonTunaiMasuk)}${catatan ? ' | Ket: ' + catatan : ''}`);
-    flash('Laporan Tutup Kasir berhasil dicatat!');
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    const { error: errShift } = await supabaseClient.rpc('simpan_tutup_kasir', {
+    p_kasir_nama: user,
+    p_tunai_masuk: Number(d.tunaiMasuk || 0),
+    p_tunai_keluar: Number(d.tunaiKeluar || 0),
+    p_kas_sistem: Number(d.tunaiSistem || 0),
+    p_kas_fisik: Number(fisik || 0),
+    p_non_tunai_masuk: Number(d.nonTunaiMasuk || 0),
+    p_mdr_hari: Number(d.mdrHari || 0),
+    p_jml_jual: Number(d.jmlJual ?? d.jual ?? 0),
+    p_jml_servis: Number(d.jmlServis ?? d.servis ?? 0),
+    p_jml_baterai: Number(d.jmlBaterai ?? d.baterai ?? 0),
+    p_catatan: catatan || null
+  });
+  if (errShift) console.error('Gagal simpan tutup_kasir ke DB:', errShift);
+}
+       flash('Laporan Tutup Kasir berhasil dicatat!');
     $('modalShiftClosing')?.remove();
 
     if (cetak) {
