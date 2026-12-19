@@ -366,3 +366,173 @@
 
   setInterval(mountButton, 800);
 })();
+
+// === RIWAYAT TUTUP KASIR DI DALAM POPUP AUDIT 1-KLIK (ID / EN / ZH) ===
+(function initRiwayatTutupKasirDiAudit() {
+  if (window._riwayatShiftAuditInit) return;
+  window._riwayatShiftAuditInit = true;
+
+  const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+  function getLang() {
+    const l = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (l.startsWith('zh')) return 'zh';
+    if (l.startsWith('en')) return 'en';
+    return 'id';
+  }
+
+  const T = {
+    id: {
+      judul: '🧾 Riwayat Tutup Kasir (10 Terakhir)',
+      refresh: '↻ Muat Ulang',
+      loading: 'Memuat riwayat tutup kasir...',
+      noDb: 'Koneksi database tidak ditemukan.',
+      kosong: 'Belum ada data tutup kasir tersimpan di database.',
+      cocok: 'COCOK',
+      kurang: 'KURANG',
+      lebih: 'LEBIH',
+      sistem: 'Sistem',
+      fisik: 'Fisik',
+      nonTunai: 'Non-Tunai',
+      ket: 'Ket',
+      akumulasi: n => `Akumulasi selisih (${n} shift terakhir):`,
+      nolCocok: 'Rp 0 (Cocok)',
+      gagal: 'Gagal memuat tutup kasir:'
+    },
+    en: {
+      judul: '🧾 Shift Closing History (Last 10)',
+      refresh: '↻ Refresh',
+      loading: 'Loading shift closing history...',
+      noDb: 'Database connection not found.',
+      kosong: 'No shift closing records saved in database yet.',
+      cocok: 'MATCH',
+      kurang: 'SHORT',
+      lebih: 'OVER',
+      sistem: 'System',
+      fisik: 'Physical',
+      nonTunai: 'Non-Cash',
+      ket: 'Note',
+      akumulasi: n => `Total variance (last ${n} shifts):`,
+      nolCocok: 'Rp 0 (Match)',
+      gagal: 'Failed to load shift closing:'
+    },
+    zh: {
+      judul: '🧾 交班结账记录（最近10次）',
+      refresh: '↻ 刷新',
+      loading: '正在加载交班记录...',
+      noDb: '未找到数据库连接。',
+      kosong: '数据库中暂无交班结账记录。',
+      cocok: '一致',
+      kurang: '短款',
+      lebih: '长款',
+      sistem: '系统',
+      fisik: '实盘',
+      nonTunai: '非现金',
+      ket: '备注',
+      akumulasi: n => `累计差异（最近 ${n} 个班次）：`,
+      nolCocok: 'Rp 0（一致）',
+      gagal: '加载交班记录失败：'
+    }
+  };
+
+  async function muatRiwayatTutupKasir(wadah) {
+    const t = T[getLang()];
+    const sb = window.supabaseClient || window.sb;
+    if (!sb) {
+      wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.noDb}</div>`;
+      return;
+    }
+
+    wadah.innerHTML = `<div style="color:#64748b;font-size:12px;">${t.loading}</div>`;
+
+    try {
+      const { data, error } = await sb
+        .from('tutup_kasir')
+        .select('tanggal, waktu_tutup, kasir_nama, kas_sistem, kas_fisik, selisih, non_tunai_masuk, catatan')
+        .order('waktu_tutup', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+
+      if (!data || !data.length) {
+        wadah.innerHTML = `<div style="color:#64748b;font-size:12px;">${t.kosong}</div>`;
+        return;
+      }
+
+      const totalSelisih = data.reduce((acc, r) => acc + Number(r.selisih || 0), 0);
+      const warnaTotal = totalSelisih === 0 ? '#15803d' : (totalSelisih < 0 ? '#b91c1c' : '#1d4ed8');
+      const teksTotal = totalSelisih === 0
+        ? t.nolCocok
+        : (totalSelisih < 0 ? '-' + fmtRp(Math.abs(totalSelisih)) : '+' + fmtRp(totalSelisih));
+
+      const baris = data.map(r => {
+        const s = Number(r.selisih || 0);
+        const badge = s === 0
+          ? `<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-weight:700;">${t.cocok}</span>`
+          : (s < 0
+            ? `<span style="background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:6px;font-weight:700;">${t.kurang} ${fmtRp(Math.abs(s))}</span>`
+            : `<span style="background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:6px;font-weight:700;">${t.lebih} +${fmtRp(s)}</span>`);
+
+        const jam = r.waktu_tutup
+          ? new Date(r.waktu_tutup).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '';
+
+        return `
+          <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#f8fafc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <b style="color:#0f172a;font-size:12.5px;">${r.tanggal || '-'} ${jam ? '• ' + jam : ''} — ${r.kasir_nama || 'kasir'}</b>
+              <span style="font-size:11px;">${badge}</span>
+            </div>
+            <div style="font-size:12px;color:#334155;display:flex;flex-wrap:wrap;gap:10px;">
+              <span>${t.sistem}: <b>${fmtRp(r.kas_sistem)}</b></span>
+              <span>${t.fisik}: <b>${fmtRp(r.kas_fisik)}</b></span>
+              <span>${t.nonTunai}: <b>${fmtRp(r.non_tunai_masuk)}</b></span>
+            </div>
+            ${r.catatan ? `<div style="font-size:11.5px;color:#64748b;margin-top:3px;">${t.ket}: ${r.catatan}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      wadah.innerHTML = `
+        <div style="font-size:12px;margin-bottom:8px;color:#334155;">
+          ${t.akumulasi(data.length)} <b style="color:${warnaTotal};">${teksTotal}</b>
+        </div>
+        <div style="max-height:240px;overflow-y:auto;">${baris}</div>`;
+    } catch (e) {
+      wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.gagal} ${e.message || e}</div>`;
+    }
+  }
+
+  function pasangPanelDiPopupAudit() {
+    const polaJudul = /Hasil Audit 1-Klik Database|1-Click Database Audit|一键数据库审计/i;
+    const kandidat = Array.from(document.querySelectorAll('div, section')).find(el =>
+      el.offsetParent !== null &&
+      polaJudul.test(el.textContent || '') &&
+      el.querySelector('button')
+    );
+    if (!kandidat) return;
+
+    const modalBox = kandidat.closest('[style*="background:#fff"], [style*="background: #fff"], [style*="border-radius"]') || kandidat;
+    if (modalBox.querySelector('#panelAuditTutupKasir')) return;
+
+    const t = T[getLang()];
+    const panel = document.createElement('div');
+    panel.id = 'panelAuditTutupKasir';
+    panel.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;color:#0f172a;';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="font-size:13.5px;color:#0f172a;">${t.judul}</b>
+        <button type="button" id="btnRefreshAuditShift" style="font-size:11.5px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0f172a;cursor:pointer;">${t.refresh}</button>
+      </div>
+      <div id="isiAuditTutupKasir"></div>`;
+
+    modalBox.appendChild(panel);
+    const isi = panel.querySelector('#isiAuditTutupKasir');
+    panel.querySelector('#btnRefreshAuditShift').onclick = () => muatRiwayatTutupKasir(isi);
+    muatRiwayatTutupKasir(isi);
+  }
+
+  const obs = new MutationObserver(() => pasangPanelDiPopupAudit());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
