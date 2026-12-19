@@ -437,7 +437,7 @@
 
   async function muatRiwayatTutupKasir(wadah) {
     const t = T[getLang()];
-    const sb = window.supabaseClient || window.sb;
+    const sb = (typeof supabaseClient !== 'undefined' ? supabaseClient : null) || window.supabaseClient || window.sb;
     if (!sb) {
       wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.noDb}</div>`;
       return;
@@ -517,7 +517,7 @@
     const t = T[getLang()];
     const panel = document.createElement('div');
     panel.id = 'panelAuditTutupKasir';
-    panel.style.cssText = 'margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;color:#0f172a;';
+    panel.style.cssText = 'margin-top:14px;padding:12px 16px 16px;border-top:1px solid #e2e8f0;color:#0f172a;';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b style="font-size:13.5px;color:#0f172a;">${t.judul}</b>
