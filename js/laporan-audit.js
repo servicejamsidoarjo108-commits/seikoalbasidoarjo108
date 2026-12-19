@@ -219,7 +219,7 @@
 
       const [resAudit, resSync] = await Promise.all([
         sb.rpc('audit_laporan_keuangan', { p_bulan: bulan, p_tahun: tahun }),
-        sb.rpc('cek_sinkron_modal_fifo').catch(() => ({ data: null, error: true }))
+        sb.rpc('cek_sinkron_modal_fifo').then(r => r, () => ({ data: null, error: true }))
       ]);
 
       if (resAudit.error) throw resAudit.error;
