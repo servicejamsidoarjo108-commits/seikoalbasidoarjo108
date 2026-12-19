@@ -605,10 +605,11 @@
       Array.from(document.querySelectorAll('select')).find(s => s.offsetParent !== null && Array.from(s.options).some(o => /^202\d$/.test(o.value)));
 
     if (elB) {
-      const v = parseInt(elB.value, 10);
-      if (!isNaN(v)) bulan = v >= 1 && v <= 12 ? v : (v >= 0 && v <= 11 ? v + 1 : bulan);
-      else bulan = elB.selectedIndex + 1;
-    }
+  const v = parseInt(elB.value, 10);
+  const isZeroBased = Array.from(elB.options).some(o => o.value === '0');
+  if (!isNaN(v)) bulan = isZeroBased ? v + 1 : v;
+  else bulan = elB.selectedIndex + 1;
+   }
     if (elT) {
       const v = parseInt(elT.value, 10);
       if (!isNaN(v) && v >= 2020) tahun = v;
