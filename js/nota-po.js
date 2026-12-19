@@ -33,7 +33,11 @@
       errNoPo: 'Nomor PO wajib diisi.',
       errCust: 'Nama Perusahaan / Klien wajib diisi.',
       errItems: 'Minimal isi 1 barang dengan nama dan harga yang valid.',
+      errNoDb: 'Koneksi database belum siap.',
       okGenerated: 'Nota PO berhasil dibuat!',
+      lblNotaNo: 'No. Nota',
+      lblStock: 'Stok',
+      lblPoDate: 'Tgl PO',
       confirmLunas: 'Konfirmasi bahwa transfer bank untuk Nota PO ini sudah diterima? Uang akan otomatis dicatat ke Kas.',
       okLunas: 'Pelunasan berhasil dicatat ke Kas!',
       emptyList: 'Belum ada Nota PO yang tercatat.',
@@ -43,15 +47,14 @@
       btnWa: '💬 Kirim WA',
       btnLunas: '✅ Konfirmasi Lunas',
       noWaErr: 'Nomor WhatsApp klien belum diisi.',
+      waMsgUnpaid: (cust, noPo, trxId, total, link) =>
+        `Halo *${cust}*,\n\nBerikut *Nota Resmi* untuk *PO No. ${noPo}* (${trxId}) dari *${NAMA_TOKO}*.\n\nTotal Tagihan: *${total}*\nLink Nota Digital:\n${link}\n\nMohon konfirmasi setelah transfer bank dilakukan. Terima kasih 🙏`,
       waMsgPaid: (cust, noPo, trxId, total, link) =>
         `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`,
       btnDel: '🗑️ Hapus',
       confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
       okDel: 'Nota PO berhasil dihapus.'
     },
-      btnDel: '🗑️ Hapus',
-      confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
-      okDel: 'Nota PO berhasil dihapus.',
     en: {
       fabBtn: 'PO Invoice',
       title: '📄 Corporate / Client PO Invoice',
@@ -82,7 +85,11 @@
       errNoPo: 'PO Number is required.',
       errCust: 'Company / Client Name is required.',
       errItems: 'Please enter at least 1 valid item with name and price.',
+      errNoDb: 'Database connection is not ready.',
       okGenerated: 'PO Invoice successfully generated!',
+      lblNotaNo: 'Invoice No.',
+      lblStock: 'Stock',
+      lblPoDate: 'PO Date',
       confirmLunas: 'Confirm bank transfer has been received for this PO Invoice? Amount will be recorded into Cash Book.',
       okLunas: 'Payment confirmed and recorded to Cash Book!',
       emptyList: 'No PO Invoices recorded yet.',
@@ -95,12 +102,11 @@
       waMsgUnpaid: (cust, noPo, trxId, total, link) =>
         `Hello *${cust}*,\n\nHere is the official *Invoice* for your *PO No. ${noPo}* (${trxId}) from *${NAMA_TOKO}*.\n\nTotal Amount: *${total}*\nDigital Invoice Link:\n${link}\n\nPlease confirm once the bank transfer is completed. Thank you 🙏`,
       waMsgPaid: (cust, noPo, trxId, total, link) =>
-        `Hello *${cust}*,\n\nThank you! Payment for *PO No. ${noPo}* (${trxId}) of *${total}* has been received (*PAID*).\n\nOfficial Digital Invoice Link:\n${link}\n\nThank you for your business 🙏`
-    },
+        `Hello *${cust}*,\n\nThank you! Payment for *PO No. ${noPo}* (${trxId}) of *${total}* has been received (*PAID*).\n\nOfficial Digital Invoice Link:\n${link}\n\nThank you for your business 🙏`,
       btnDel: '🗑️ Delete',
       confirmDel: 'Are you sure you want to delete this PO Invoice? Stock and Cash (if paid) will be reversed.',
-      okDel: 'PO Invoice deleted.',
-
+      okDel: 'PO Invoice deleted.'
+    },
     zh: {
       fabBtn: 'PO 订单发票',
       title: '📄 企业 / 客户 PO 订单发票',
@@ -131,7 +137,11 @@
       errNoPo: '请填写 PO 编号。',
       errCust: '请填写公司或客户名称。',
       errItems: '请至少填写 1 项有效的商品名称和单价。',
+      errNoDb: '数据库连接尚未就绪。',
       okGenerated: 'PO 发票已成功生成！',
+      lblNotaNo: '单据编号',
+      lblStock: '库存',
+      lblPoDate: 'PO 日期',
       confirmLunas: '确认已收到此 PO 发票的银行转账？金额将自动记入现金账簿。',
       okLunas: '收款已确认并记入账簿！',
       emptyList: '暂无 PO 发票记录。',
@@ -144,15 +154,17 @@
       waMsgUnpaid: (cust, noPo, trxId, total, link) =>
         `您好 *${cust}*，\n\n这是 *${NAMA_TOKO}* 为您的 *PO 编号 ${noPo}* (${trxId}) 开具的正式发票。\n\n应付总额: *${total}*\n电子发票链接:\n${link}\n\n完成银行转账后请告知我们，谢谢合作 🙏`,
       waMsgPaid: (cust, noPo, trxId, total, link) =>
-        `您好 *${cust}*，\n\n我们已收到您 *PO 编号 ${noPo}* (${trxId}) 的款项 *${total}* (*已付款*)。\n\n正式电子发票链接:\n${link}\n\n感谢您的信任与支持 🙏`
-    },
+        `您好 *${cust}*，\n\n我们已收到您 *PO 编号 ${noPo}* (${trxId}) 的款项 *${total}* (*已付款*)。\n\n正式电子发票链接:\n${link}\n\n感谢您的信任与支持 🙏`,
       btnDel: '🗑️ 删除',
       confirmDel: '确定要删除此 PO 发票吗？库存和账簿收款记录（如已付款）将自动恢复。',
-      okDel: 'PO 发票已删除。',
+      okDel: 'PO 发票已删除。'
+    }
   };
 
   function getLang() {
-    const raw = (
+    const raw = String(
+      localStorage.getItem('ta_lang') ||
+      (typeof db !== 'undefined' && db.settings?.bahasa_default) ||
       window.currentLang ||
       localStorage.getItem('horopos_lang') ||
       localStorage.getItem('app_lang') ||
@@ -185,7 +197,7 @@
     return d;
   }
 
-   function getSb() {
+  function getSb() {
     if (typeof sb !== 'undefined' && sb && sb.from) return sb;
     if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.from) return supabaseClient;
     if (typeof _sb !== 'undefined' && _sb && _sb.from) return _sb;
@@ -291,7 +303,7 @@
     document.head.appendChild(st);
   }
 
-    async function loadStok() {
+  async function loadStok() {
     try {
       const sb = getSb();
       if (sb) {
@@ -327,13 +339,20 @@
     poHistory = data || [];
   }
 
+  function syncFabLang() {
+    const fab = document.getElementById('npo-fab');
+    if (fab) {
+      const txt = `📄 ${T().fabBtn}`;
+      if (fab.textContent.trim() !== txt) fab.innerHTML = `📄 ${esc(T().fabBtn)}`;
+    }
+  }
+
   function renderModal() {
     const t = T();
     const modal = document.getElementById('npo-modal');
     if (!modal) return;
 
-    const fab = document.getElementById('npo-fab');
-    if (fab) fab.innerHTML = `📄 ${esc(t.fabBtn)}`;
+    syncFabLang();
 
     modal.innerHTML = `
       <div class="npo-head">
@@ -372,7 +391,7 @@
 
     const stokOpts = stokList.map(p => {
       const hrg = Number(p.harga_jual ?? p.harga ?? 0);
-      return `<option value="${esc(p.id)}">${esc(p.nama)} (Stok: ${p.stok} | ${rp(hrg)})</option>`;
+      return `<option value="${esc(p.id)}">${esc(p.nama)} (${esc(t.lblStock)}: ${p.stok} | ${rp(hrg)})</option>`;
     }).join('');
 
     body.innerHTML = `
@@ -530,7 +549,7 @@
       if (!cleanItems.length) return alert(t.errItems);
 
       const sb = getSb();
-      if (!sb) return alert('Koneksi database belum siap.');
+      if (!sb) return alert(t.errNoDb);
 
       btn.disabled = true;
       btn.textContent = t.btnProcessing;
@@ -546,7 +565,7 @@
         });
         if (error) throw error;
 
-        alert(`${t.okGenerated}\nNo. Nota: ${data.id}`);
+        alert(`${t.okGenerated}\n${t.lblNotaNo}: ${data.id}`);
         if (typeof loadAll === 'function') await loadAll();
         else if (typeof loadData === 'function') await loadData();
         formItems = [{ produk_id: '', nama: '', qty: 1, harga: 0 }];
@@ -576,7 +595,7 @@
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
             <div>
               <div style="font-weight:800;font-size:14px;">PO: ${esc(p.no_po)}</div>
-              <div style="font-size:12px;color:#64748b;">${esc(p.id)} • Tgl PO: ${esc(p.tgl_po || '-')}</div>
+              <div style="font-size:12px;color:#64748b;">${esc(p.id)} • ${esc(t.lblPoDate)}: ${esc(p.tgl_po || '-')}</div>
             </div>
             <span class="npo-badge ${isPaid ? 'npo-badge-paid' : 'npo-badge-unpaid'}">
               ${esc(isPaid ? t.badgePaid : t.badgeUnpaid)}
@@ -590,7 +609,7 @@
             <a class="npo-btn npo-btn-blue" href="/nota/?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(t.btnOpenNota)}</a>
             <button type="button" class="npo-btn npo-btn-wa" data-wa="${idx}">${esc(t.btnWa)}</button>
             ${!isPaid ? `<button type="button" class="npo-btn npo-btn-green" data-lunas="${esc(p.id)}">${esc(t.btnLunas)}</button>` : ''}
-            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel || '🗑️ Hapus')}</button>
+            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel)}</button>
           </div>
         </div>
       `;
@@ -630,8 +649,8 @@
         }
       };
     });
-    
-     body.querySelectorAll('button[data-del]').forEach(btn => {
+
+    body.querySelectorAll('button[data-del]').forEach(btn => {
       btn.onclick = async () => {
         if (!confirm(t.confirmDel)) return;
         const sb = getSb();
@@ -679,6 +698,12 @@
       }
       renderModal();
     };
+
+    syncFabLang();
+    setTimeout(syncFabLang, 800);
+    document.addEventListener('click', () => setTimeout(syncFabLang, 150));
+    document.addEventListener('change', () => setTimeout(syncFabLang, 150));
+    window.addEventListener('storage', syncFabLang);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
