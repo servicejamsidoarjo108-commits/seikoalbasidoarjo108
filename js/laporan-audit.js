@@ -536,3 +536,202 @@
     obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   }
 })();
+
+// === TUTUP BUKU BULANAN (PERIOD LOCK) DI LAPORAN KEUANGAN (ID / EN / ZH) ===
+(function initTutupBukuBulanan() {
+  if (window._tutupBukuInit) return;
+  window._tutupBukuInit = true;
+
+  function getLang() {
+    const l = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (l.startsWith('zh')) return 'zh';
+    if (l.startsWith('en')) return 'en';
+    return 'id';
+  }
+
+  const T = {
+    id: {
+      kunci: '🔒 Kunci Bulan',
+      terkunci: '🔓 Bulan Terkunci',
+      loading: '⏳ Mengecek...',
+      konfirmKunci: (b, t) => `Kunci Tutup Buku untuk periode ${b}/${t}?\nData bulan ini akan ditandai selesai diaudit.`,
+      konfirmBuka: (b, t) => `Buka kembali kunci Tutup Buku periode ${b}/${t}?`,
+      promptCatatan: 'Catatan tutup buku (opsional):',
+      suksesKunci: (b, t) => `✅ Periode ${b}/${t} berhasil dikunci!`,
+      suksesBuka: (b, t) => `🔓 Kunci periode ${b}/${t} berhasil dibuka!`,
+      gagal: 'Gagal memproses tutup buku: '
+    },
+    en: {
+      kunci: '🔒 Lock Month',
+      terkunci: '🔓 Month Locked',
+      loading: '⏳ Checking...',
+      konfirmKunci: (b, t) => `Lock Period Closing for ${b}/${t}?\nThis month will be marked as audited.`,
+      konfirmBuka: (b, t) => `Unlock Period Closing for ${b}/${t}?`,
+      promptCatatan: 'Closing note (optional):',
+      suksesKunci: (b, t) => `✅ Period ${b}/${t} is now locked!`,
+      suksesBuka: (b, t) => `🔓 Period ${b}/${t} has been unlocked!`,
+      gagal: 'Failed to update period lock: '
+    },
+    zh: {
+      kunci: '🔒 锁定月份',
+      terkunci: '🔓 本月已锁定',
+      loading: '⏳ 检查中...',
+      konfirmKunci: (b, t) => `确定锁定 ${t}年${b}月 的账期吗？\n锁定后该月将标记为已审计。`,
+      konfirmBuka: (b, t) => `确定解锁 ${t}年${b}月 的账期吗？`,
+      promptCatatan: '结账备注（可选）：',
+      suksesKunci: (b, t) => `✅ ${t}年${b}月 账期已锁定！`,
+      suksesBuka: (b, t) => `🔓 ${t}年${b}月 账期已解锁！`,
+      gagal: '更新账期锁定失败：'
+    }
+  };
+
+  function getSb() {
+    return (typeof supabaseClient !== 'undefined' ? supabaseClient : null) || window.supabaseClient || window.sb;
+  }
+
+  function isOwner() {
+    if (typeof getRole === 'function') return String(getRole() || '').toLowerCase() === 'pemilik';
+    return String(sessionStorage.getItem('ta_role') || '').toLowerCase() === 'pemilik';
+  }
+
+  function getPeriodeAktif() {
+    const now = new Date();
+    let bulan = now.getMonth() + 1;
+    let tahun = now.getFullYear();
+
+    const elB = document.getElementById('lapBulan') || document.getElementById('filterBulan') ||
+      Array.from(document.querySelectorAll('select')).find(s => s.offsetParent !== null && s.options.length === 12);
+    const elT = document.getElementById('lapTahun') || document.getElementById('filterTahun') ||
+      Array.from(document.querySelectorAll('select')).find(s => s.offsetParent !== null && Array.from(s.options).some(o => /^202\d$/.test(o.value)));
+
+    if (elB) {
+      const v = parseInt(elB.value, 10);
+      if (!isNaN(v)) bulan = v >= 1 && v <= 12 ? v : (v >= 0 && v <= 11 ? v + 1 : bulan);
+      else bulan = elB.selectedIndex + 1;
+    }
+    if (elT) {
+      const v = parseInt(elT.value, 10);
+      if (!isNaN(v) && v >= 2020) tahun = v;
+    }
+    return { bulan, tahun, elB, elT };
+  }
+
+  let statusTerkunci = false;
+
+  async function refreshStatusTombol(btn) {
+    const sb = getSb();
+    const t = T[getLang()];
+    if (!sb || !btn) return;
+
+    const { bulan, tahun } = getPeriodeAktif();
+    btn.disabled = true;
+    btn.textContent = t.loading;
+
+    try {
+      const { data, error } = await sb
+        .from('tutup_buku')
+        .select('id, catatan, waktu_kunci')
+        .eq('tahun', tahun)
+        .eq('bulan', bulan)
+        .maybeSingle();
+
+      if (error) throw error;
+      statusTerkunci = !!data;
+
+      if (statusTerkunci) {
+        btn.textContent = t.terkunci;
+        btn.style.background = '#dc2626';
+        btn.style.color = '#ffffff';
+        btn.title = data.catatan ? `${data.catatan}` : '';
+      } else {
+        btn.textContent = t.kunci;
+        btn.style.background = '#0f172a';
+        btn.style.color = '#ffffff';
+        btn.title = '';
+      }
+    } catch (e) {
+      btn.textContent = t.kunci;
+      console.error('Cek tutup_buku error:', e);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function toggleKunciBulan(btn) {
+    const sb = getSb();
+    const t = T[getLang()];
+    if (!sb) return;
+
+    const { bulan, tahun } = getPeriodeAktif();
+
+    if (!statusTerkunci) {
+      if (!confirm(t.konfirmKunci(bulan, tahun))) return;
+      const catatan = prompt(t.promptCatatan, '') || null;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.rpc('kunci_bulan', {
+          p_tahun: tahun,
+          p_bulan: bulan,
+          p_catatan: catatan
+        });
+        if (error) throw error;
+        if (typeof flash === 'function') flash(t.suksesKunci(bulan, tahun));
+        else alert(t.suksesKunci(bulan, tahun));
+      } catch (e) {
+        alert(t.gagal + (e.message || e));
+      }
+    } else {
+      if (!confirm(t.konfirmBuka(bulan, tahun))) return;
+      btn.disabled = true;
+      try {
+        const { error } = await sb.rpc('buka_kunci_bulan', {
+          p_tahun: tahun,
+          p_bulan: bulan
+        });
+        if (error) throw error;
+        if (typeof flash === 'function') flash(t.suksesBuka(bulan, tahun));
+        else alert(t.suksesBuka(bulan, tahun));
+      } catch (e) {
+        alert(t.gagal + (e.message || e));
+      }
+    }
+    await refreshStatusTombol(btn);
+  }
+
+  function pasangTombolTutupBuku() {
+    if (!isOwner()) return;
+    if (document.getElementById('btnTutupBukuBulanan')) return;
+
+    const polaAudit = /Audit 1-Klik|1-Click Audit|一键审计/i;
+    const btnAudit = Array.from(document.querySelectorAll('button')).find(b =>
+      b.offsetParent !== null && polaAudit.test(b.textContent || '')
+    );
+    if (!btnAudit) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'btnTutupBukuBulanan';
+    btn.type = 'button';
+    btn.className = btnAudit.className;
+    btn.style.cssText = 'margin-left:6px;padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#0f172a;color:#fff;';
+    btn.onclick = () => toggleKunciBulan(btn);
+
+    btnAudit.insertAdjacentElement('afterend', btn);
+
+    const { elB, elT } = getPeriodeAktif();
+    if (elB && !elB.dataset.tbBound) {
+      elB.dataset.tbBound = '1';
+      elB.addEventListener('change', () => refreshStatusTombol(btn));
+    }
+    if (elT && !elT.dataset.tbBound) {
+      elT.dataset.tbBound = '1';
+      elT.addEventListener('change', () => refreshStatusTombol(btn));
+    }
+
+    refreshStatusTombol(btn);
+  }
+
+  const obs = new MutationObserver(() => pasangTombolTutupBuku());
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
