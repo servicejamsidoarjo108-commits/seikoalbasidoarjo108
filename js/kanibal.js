@@ -297,4 +297,22 @@
       btn.textContent = L.submit;
     }
   };
+  
+    // Sinkronisasi label tombol Kanibal otomatis (ID / EN / ZH)
+  const BTN_LABEL = { id: 'Kanibal', en: 'Split', zh: '拆件' };
+
+  function syncTombolKanibal() {
+    const label = BTN_LABEL[getLang()] || BTN_LABEL.id;
+    document.querySelectorAll('button[onclick*="bukaModalKanibal"]').forEach((btn) => {
+      if (btn.textContent.trim() !== label) btn.textContent = label;
+    });
+  }
+
+  syncTombolKanibal();
+  document.addEventListener('DOMContentLoaded', syncTombolKanibal);
+  setTimeout(syncTombolKanibal, 800); // antisipasi setelah db.settings selesai dimuat
+  document.addEventListener('click', () => setTimeout(syncTombolKanibal, 150));
+  document.addEventListener('change', () => setTimeout(syncTombolKanibal, 150));
+  window.addEventListener('storage', syncTombolKanibal);
+
 })();
