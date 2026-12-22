@@ -6388,7 +6388,7 @@ async function toggleAktifKaryawan(userId) {
   const fungsiDilindungi = [
     'simpanKasKecilKasir', 'simpanKasManual', 'simpanIsiKasKecilAdmin',
     'simpanProduk', 'prosesRestock', 'tambahSparePart', 'tambahStokBaterai',
-    'simpanBaterai', 'simpanSupplier', 'simpanAuditGlobal',
+    'simpanBaterai', 'simpanBateraiGratisManual', 'simpanSupplier', 'simpanAuditGlobal',
     'simpanShiftClosing', 'absenMasuk', 'absenPulang',
     'bayarBebanTetap', 'tambahBebanTetap', 'kirimHitungStok'
   ];
@@ -7173,17 +7173,23 @@ function tutupModalBateraiGratis() {
   if (modal) modal.style.display = 'none';
 }
 
+let isSavingBateraiGratis = false;
 async function simpanBateraiGratisManual() {
+  if (isSavingBateraiGratis) return;
   const kategori = document.getElementById('bgKategori')?.value;
   const bateraiId = document.getElementById('bgBateraiId')?.value;
   const keterangan = document.getElementById('bgKeterangan')?.value || '';
 
+  isSavingBateraiGratis = true;
   try {
     const res = await catatBateraiGratis({ bateraiId, kategori, keterangan, qty: 1 });
-    alert(`Berhasil dicatat: ${res.nama_baterai} (Rp 0)`);
     tutupModalBateraiGratis();
+    await tarikSemuaData();
+    alert(`Berhasil dicatat: ${res.nama_baterai} (Rp 0)`);
   } catch (err) {
     alert(err.message);
+  } finally {
+    isSavingBateraiGratis = false;
   }
 }
 
@@ -7474,7 +7480,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         const servisRaw = $('mhNewServis')?.value;
         const hargaServis = (servisRaw !== '' && servisRaw != null) ? Math.max(0, +servisRaw || 0) : null;
         newId = genId('SP');
-        data = { id: newId, nama, kategori: 'Lainnya', harga_jual: jual, harga_servis: hargaServis, stok: 0, min_stok: 2, updated_at: nowISO() };
+        data = { id: newId, nama, kategori: 'Lainnya', harga_jual: jual, harga_servis: hargaServis, stok: stokAwal, min_stok: 2, updated_at: nowISO() };
       } else {
             const tipeBat = nama.toUpperCase();
       if ((db.stokBaterai || []).some(b => b.tipe.toUpperCase() === tipeBat)) return flash('Tipe Baterai ini sudah ada di Master Harga', 'err');
@@ -7488,12 +7494,26 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         harga_jual: jual,
         harga_khusus: khusus > 0 ? khusus : null,
         harga_servis: hargaServis,
-        stok: 0,
+        stok: stokAwal,
         min_stok: 5
       };
       }
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
+      if (stokAwal > 0 && beli >= 0) {
+        try {
+          const { error: errFifo } = await supabaseClient.rpc('fifo_masuk_batch', {
+            p_tipe: tipe,
+            p_item_id: newId,
+            p_qty: stokAwal,
+            p_harga_beli: beli > 0 ? beli : null,
+            p_referensi: 'MASTER_AWAL:' + newId
+          });
+          if (errFifo) console.warn('Gagal fifo_masuk_batch master awal:', errFifo.message);
+        } catch (errFifo) {
+          console.warn('Gagal fifo_masuk_batch master awal:', errFifo.message);
+        }
+      }
       const logExtraNew = (tipe === 'stok_baterai' || tipe === 'sparepart')
         ? `${data.harga_khusus ? ', Khusus ' + rp(data.harga_khusus) : ''}${data.harga_servis !== null && data.harga_servis !== undefined ? ', Harga Servis ' + rp(data.harga_servis) : ''}`
         : '';
