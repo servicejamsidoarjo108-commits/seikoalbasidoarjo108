@@ -52,7 +52,47 @@
       btnWa: 'Chat WA',
       btnCancel: 'Batalkan',
       confirmCancel: 'Batalkan pesanan',
+      confirmComplete: (id) => `Selesaikan pesanan ${id}? Stok produk akan otomatis dikurangi dan nominal masuk ke Kas/Neraca.`,
       errUpdate: 'Gagal mengubah status: ',
+      shippingFee: 'Ongkir (Rp):',
+      insurance: 'Asuransi (0,2% + 5rb):',
+      plusShipping: ' (+ Ongkir)',
+      courierPh: 'Kurir (JNE/J&T)',
+      resiPh: 'Masukkan No. Resi...',
+      btnSaveResi: 'Simpan & WA Resi',
+      btnNota: 'Nota',
+      btnSendNotaWa: 'Kirim Nota WA',
+      errEmptyResi: 'Masukkan nomor resi terlebih dahulu.',
+      errSaveResi: 'Gagal menyimpan resi: ',
+      errInvalidWa: 'Nomor WhatsApp pembeli tidak valid.',
+      waResi: (nama, id, kurir, resi) =>
+        `Halo Kak *${nama}*, pesanan Anda (*${id}*) di *Toko Seiko Alba Sidoarjo 108* sudah kami kirim! 📦\n\n` +
+        (kurir ? `Kurir: *${kurir}*\n` : '') +
+        `No. Resi: *${resi}*\n\n` +
+        `Mohon ditunggu kedatangan paketnya ya Kak. Terima kasih 🙏`,
+      waNota: (nama, id, linkNota) =>
+        `Halo Kak *${nama}*, terima kasih sudah berbelanja di *Toko Seiko Alba Sidoarjo 108* 🙏\n\nPembayaran untuk pesanan *${id}* telah kami terima.\nBerikut link *Nota Digital Resmi* Anda:\n${linkNota}\n\nTerima kasih dan sehat selalu!`,
+      waOrder: (p, daftarItem, isKurir, ongkir, asuransi, grandTotal, infoRek, rpFn) => {
+        let pesan = `Halo Kak *${p.nama_pembeli}*, terima kasih sudah memesan di *Toko Seiko Alba Sidoarjo 108*.\n\n`;
+        pesan += `No. Pesanan: *${p.id}*\n`;
+        pesan += `Rincian:\n${daftarItem}\n\n`;
+        pesan += `Subtotal Barang: ${rpFn(p.total)}\n`;
+        if (isKurir) {
+          pesan += `Ongkir Kurir: ${rpFn(ongkir)}\n`;
+          if (asuransi > 0) pesan += `Asuransi Pengiriman: ${rpFn(asuransi)}\n`;
+          pesan += `Alamat: ${p.alamat || '-'}\n`;
+        } else {
+          pesan += `Pengiriman: Ambil di Toko (Gratis Ongkir)\n`;
+        }
+        pesan += `*Total Pembayaran: ${rpFn(grandTotal)}*\n\n`;
+        if (p.metode_bayar === 'transfer') {
+          pesan += `Silakan transfer ke:\n*${infoRek}*\n\n`;
+          pesan += `Jika sudah transfer, mohon kirim *bukti transfer* di chat ini ya Kak agar pesanan segera kami proses/kirim. Terima kasih 🙏`;
+        } else {
+          pesan += `Pembayaran dilakukan saat pengambilan di toko (Tunai / QRIS / EDC). Ditunggu kedatangannya ya Kak 🙏`;
+        }
+        return pesan;
+      },
       tickerNew: (n, list) => `🔔 ADA ${n} PESANAN ONLINE BARU!  ${list}  —  Klik di sini untuk melihat & memproses pesanan`,
       st: {
         menunggu_konfirmasi: 'Menunggu Konfirmasi',
@@ -83,7 +123,47 @@
       btnWa: 'Chat WA',
       btnCancel: 'Cancel',
       confirmCancel: 'Cancel order',
+      confirmComplete: (id) => `Complete order ${id}? Product stock will be automatically deducted and revenue recorded in Cash/Balance Sheet.`,
       errUpdate: 'Failed to update status: ',
+      shippingFee: 'Shipping Fee (Rp):',
+      insurance: 'Insurance (0.2% + 5k):',
+      plusShipping: ' (+ Shipping)',
+      courierPh: 'Courier (JNE/J&T)',
+      resiPh: 'Enter tracking number...',
+      btnSaveResi: 'Save & WA Tracking',
+      btnNota: 'Receipt',
+      btnSendNotaWa: 'Send Receipt WA',
+      errEmptyResi: 'Please enter a tracking number first.',
+      errSaveResi: 'Failed to save tracking number: ',
+      errInvalidWa: 'Invalid customer WhatsApp number.',
+      waResi: (nama, id, kurir, resi) =>
+        `Hello *${nama}*, your order (*${id}*) from *Toko Seiko Alba Sidoarjo 108* has been shipped! 📦\n\n` +
+        (kurir ? `Courier: *${kurir}*\n` : '') +
+        `Tracking No.: *${resi}*\n\n` +
+        `Please wait for your package to arrive. Thank you 🙏`,
+      waNota: (nama, id, linkNota) =>
+        `Hello *${nama}*, thank you for shopping at *Toko Seiko Alba Sidoarjo 108* 🙏\n\nWe have received your payment for order *${id}*.\nHere is your *Official Digital Receipt*:\n${linkNota}\n\nThank you and stay healthy!`,
+      waOrder: (p, daftarItem, isKurir, ongkir, asuransi, grandTotal, infoRek, rpFn) => {
+        let pesan = `Hello *${p.nama_pembeli}*, thank you for ordering from *Toko Seiko Alba Sidoarjo 108*.\n\n`;
+        pesan += `Order No.: *${p.id}*\n`;
+        pesan += `Details:\n${daftarItem}\n\n`;
+        pesan += `Items Subtotal: ${rpFn(p.total)}\n`;
+        if (isKurir) {
+          pesan += `Shipping Fee: ${rpFn(ongkir)}\n`;
+          if (asuransi > 0) pesan += `Shipping Insurance: ${rpFn(asuransi)}\n`;
+          pesan += `Address: ${p.alamat || '-'}\n`;
+        } else {
+          pesan += `Shipping: Store Pickup (Free)\n`;
+        }
+        pesan += `*Total Payment: ${rpFn(grandTotal)}*\n\n`;
+        if (p.metode_bayar === 'transfer') {
+          pesan += `Please transfer to:\n*${infoRek}*\n\n`;
+          pesan += `Once transferred, please send the *payment proof* in this chat so we can process/ship your order right away. Thank you 🙏`;
+        } else {
+          pesan += `Payment is made upon store pickup (Cash / QRIS / EDC). We look forward to your visit 🙏`;
+        }
+        return pesan;
+      },
       tickerNew: (n, list) => `🔔 ${n} NEW ONLINE ORDER(S)!  ${list}  —  Click here to view & process`,
       st: {
         menunggu_konfirmasi: 'Pending',
@@ -114,7 +194,47 @@
       btnWa: '联系 WA',
       btnCancel: '取消',
       confirmCancel: '确定取消订单',
+      confirmComplete: (id) => `确认完成订单 ${id}？商品库存将自动扣减，金额将计入现金/资产负债表。`,
       errUpdate: '更新状态失败：',
+      shippingFee: '运费 (Rp)：',
+      insurance: '保价费 (0.2% + 5千)：',
+      plusShipping: ' (+ 运费)',
+      courierPh: '快递公司 (JNE/J&T)',
+      resiPh: '输入快递单号...',
+      btnSaveResi: '保存并发送单号',
+      btnNota: '单据',
+      btnSendNotaWa: 'WA 发送单据',
+      errEmptyResi: '请先输入快递单号。',
+      errSaveResi: '保存快递单号失败：',
+      errInvalidWa: '客户 WhatsApp 号码无效。',
+      waResi: (nama, id, kurir, resi) =>
+        `您好 *${nama}*，您在 *Toko Seiko Alba Sidoarjo 108* 的订单（*${id}*）已发货！📦\n\n` +
+        (kurir ? `快递公司：*${kurir}*\n` : '') +
+        `快递单号：*${resi}*\n\n` +
+        `请耐心等待包裹送达，谢谢惠顾 🙏`,
+      waNota: (nama, id, linkNota) =>
+        `您好 *${nama}*，感谢您在 *Toko Seiko Alba Sidoarjo 108* 购物 🙏\n\n我们已收到订单 *${id}* 的款项。\n以下是您的*官方电子收据*链接：\n${linkNota}\n\n感谢支持，祝您生活愉快！`,
+      waOrder: (p, daftarItem, isKurir, ongkir, asuransi, grandTotal, infoRek, rpFn) => {
+        let pesan = `您好 *${p.nama_pembeli}*，感谢您在 *Toko Seiko Alba Sidoarjo 108* 下单。\n\n`;
+        pesan += `订单号：*${p.id}*\n`;
+        pesan += `商品明细：\n${daftarItem}\n\n`;
+        pesan += `商品小计：${rpFn(p.total)}\n`;
+        if (isKurir) {
+          pesan += `快递运费：${rpFn(ongkir)}\n`;
+          if (asuransi > 0) pesan += `运输保价：${rpFn(asuransi)}\n`;
+          pesan += `收货地址：${p.alamat || '-'}\n`;
+        } else {
+          pesan += `配送方式：到店自取（免运费）\n`;
+        }
+        pesan += `*应付总额：${rpFn(grandTotal)}*\n\n`;
+        if (p.metode_bayar === 'transfer') {
+          pesan += `请转账至：\n*${infoRek}*\n\n`;
+          pesan += `转账后请在此发送*转账凭证*，我们将尽快为您处理/发货。谢谢 🙏`;
+        } else {
+          pesan += `请于到店自取时付款（现金 / QRIS / 刷卡）。期待您的光临 🙏`;
+        }
+        return pesan;
+      },
       tickerNew: (n, list) => `🔔 有 ${n} 笔新的在线订单！ ${list}  —  点击此处查看并处理`,
       st: {
         menunggu_konfirmasi: '待确认',
@@ -319,7 +439,7 @@
     const sb = getSb();
     if (!sb) return;
     if (statusBaru === 'selesai') {
-      if (!confirm('Selesaikan pesanan ' + id + '? Stok produk akan otomatis dikurangi dan nominal masuk ke Kas/Neraca.')) return;
+      if (!confirm(L().confirmComplete(id))) return;
       const { error } = await sb.rpc('selesaikan_pesanan_online', { p_order_id: id });
       if (error) return alert(L().errUpdate + error.message);
     } else {
@@ -375,14 +495,14 @@
             ${itemsHtml}
             ${isKurir ? `
               <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <label style="font-size:12px;font-weight:700;color:#475569;">🚚 Ongkir (Rp):</label>
+                <label style="font-size:12px;font-weight:700;color:#475569;">🚚 ${esc(t.shippingFee)}</label>
                 <input type="number" class="po-ongkir-inp" data-idx="${idx}" value="${ongkirAwal}" min="0" step="1000"
                   style="width:120px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;font-weight:700;text-align:right;">
               </div>
               <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <label style="font-size:12px;font-weight:700;color:#475569;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
                   <input type="checkbox" class="po-asuransi-chk" data-idx="${idx}" ${pakaiAsuransiAwal ? 'checked' : ''}>
-                  🛡️ Asuransi (0,2% + 5rb):
+                  🛡️ ${esc(t.insurance)}
                 </label>
                 <input type="number" class="po-asuransi-inp" data-idx="${idx}" value="${asuransiAwal}" min="0" step="1000"
                   ${pakaiAsuransiAwal ? '' : 'disabled'}
@@ -390,25 +510,25 @@
               </div>
             ` : ''}
             <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;">
-              <span>${esc(t.total)}${isKurir ? ' (+ Ongkir)' : ''}:</span>
+              <span>${esc(t.total)}${isKurir ? esc(t.plusShipping) : ''}:</span>
               <span class="po-total-akhir" data-idx="${idx}">${rp(totalAkhir)}</span>
             </div>
           </div>
           ${isKurir && (p.status === 'diproses' || p.status === 'selesai') ? `
             <div style="margin:8px 0 10px;padding:10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <input type="text" class="po-kurir-inp" data-idx="${idx}" value="${esc(p.kurir || '')}" placeholder="Kurir (JNE/J&T)"
+              <input type="text" class="po-kurir-inp" data-idx="${idx}" value="${esc(p.kurir || '')}" placeholder="${esc(t.courierPh)}"
                 style="width:110px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
-              <input type="text" class="po-resi-inp" data-idx="${idx}" value="${esc(p.no_resi || '')}" placeholder="Masukkan No. Resi..."
+              <input type="text" class="po-resi-inp" data-idx="${idx}" value="${esc(p.no_resi || '')}" placeholder="${esc(t.resiPh)}"
                 style="flex:1;min-width:140px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:700;">
-              <button type="button" class="po-btn po-btn-blue" data-resi-idx="${idx}">📦 Simpan &amp; WA Resi</button>
+              <button type="button" class="po-btn po-btn-blue" data-resi-idx="${idx}">📦 ${esc(t.btnSaveResi)}</button>
             </div>
           ` : ''}
           <div class="po-actions">
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-blue" data-act="diproses" data-id="${esc(p.id)}">⚙️ ${esc(t.btnProcess)}</button>` : ''}
             ${p.status !== 'selesai' && p.status !== 'dibatalkan' ? `<button type="button" class="po-btn po-btn-ok" data-act="selesai" data-id="${esc(p.id)}">✅ ${esc(t.btnDone)}</button>` : ''}
             <button type="button" class="po-btn po-btn-wa" data-wa-idx="${idx}">💬 ${esc(t.btnWa)}</button>
-            ${p.status === 'selesai' && p.trx_id ? `<a class="po-btn po-btn-blue" href="/nota/?id=${encodeURIComponent(p.trx_id)}" target="_blank" rel="noopener">🧾 Nota</a>` : ''}
-            ${p.status === 'selesai' && p.trx_id ? `<button type="button" class="po-btn po-btn-ok" data-nota-wa-idx="${idx}">📲 Kirim Nota WA</button>` : ''}
+            ${p.status === 'selesai' && p.trx_id ? `<a class="po-btn po-btn-blue" href="/nota/?id=${encodeURIComponent(p.trx_id)}" target="_blank" rel="noopener">🧾 ${esc(t.btnNota)}</a>` : ''}
+            ${p.status === 'selesai' && p.trx_id ? `<button type="button" class="po-btn po-btn-ok" data-nota-wa-idx="${idx}">📲 ${esc(t.btnSendNotaWa)}</button>` : ''}
             ${p.status === 'menunggu_konfirmasi' ? `<button type="button" class="po-btn po-btn-red" data-act="dibatalkan" data-id="${esc(p.id)}">❌ ${esc(t.btnCancel)}</button>` : ''}
           </div>
         </div>
@@ -444,20 +564,17 @@
         const p = list[idx];
         const kurir = (body.querySelector(`.po-kurir-inp[data-idx="${idx}"]`)?.value || '').trim();
         const resi = (body.querySelector(`.po-resi-inp[data-idx="${idx}"]`)?.value || '').trim();
-        if (!resi) return alert('Masukkan nomor resi terlebih dahulu.');
+        if (!resi) return alert(L().errEmptyResi);
 
         const sb = getSb();
         if (sb) {
           const { error } = await sb.from('pesanan_online').update({ kurir: kurir || null, no_resi: resi }).eq('id', p.id);
-          if (error) return alert('Gagal menyimpan resi: ' + error.message);
+          if (error) return alert(L().errSaveResi + error.message);
         }
 
         const waNo = normWa(p.telp);
         if (waNo) {
-          const pesan = `Halo Kak *${p.nama_pembeli}*, pesanan Anda (*${p.id}*) di *Toko Seiko Alba Sidoarjo 108* sudah kami kirim! 📦\n\n` +
-            (kurir ? `Kurir: *${kurir}*\n` : '') +
-            `No. Resi: *${resi}*\n\n` +
-            `Mohon ditunggu kedatangan paketnya ya Kak. Terima kasih 🙏`;
+          const pesan = L().waResi(p.nama_pembeli, p.id, kurir, resi);
           window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
         }
         await muatPesanan(true);
@@ -469,9 +586,9 @@
         const idx = Number(btn.dataset.notaWaIdx);
         const p = list[idx];
         const waNo = normWa(p.telp);
-        if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
+        if (!waNo) return alert(L().errInvalidWa);
         const linkNota = `${window.location.origin}/nota/?id=${encodeURIComponent(p.trx_id)}`;
-        const pesan = `Halo Kak *${p.nama_pembeli}*, terima kasih sudah berbelanja di *Toko Seiko Alba Sidoarjo 108* 🙏\n\nPembayaran untuk pesanan *${p.id}* telah kami terima.\nBerikut link *Nota Digital Resmi* Anda:\n${linkNota}\n\nTerima kasih dan sehat selalu!`;
+        const pesan = L().waNota(p.nama_pembeli, p.id, linkNota);
         window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
       };
     });
@@ -481,7 +598,7 @@
         const idx = Number(btn.dataset.waIdx);
         const p = list[idx];
         const waNo = normWa(p.telp);
-        if (!waNo) return alert('Nomor WhatsApp pembeli tidak valid.');
+        if (!waNo) return alert(L().errInvalidWa);
 
         const isKurir = p.metode_kirim === 'kurir';
         const inpOngkir = body.querySelector(`.po-ongkir-inp[data-idx="${idx}"]`);
@@ -493,25 +610,7 @@
         const daftarItem = (Array.isArray(p.items) ? p.items : [])
           .map(it => `• ${it.nama} × ${it.qty} (${rp(it.subtotal)})`).join('\n');
 
-        let pesan = `Halo Kak *${p.nama_pembeli}*, terima kasih sudah memesan di *Toko Seiko Alba Sidoarjo 108*.\n\n`;
-        pesan += `No. Pesanan: *${p.id}*\n`;
-        pesan += `Rincian:\n${daftarItem}\n\n`;
-        pesan += `Subtotal Barang: ${rp(p.total)}\n`;
-        if (isKurir) {
-          pesan += `Ongkir Kurir: ${rp(ongkir)}\n`;
-          if (asuransi > 0) pesan += `Asuransi Pengiriman: ${rp(asuransi)}\n`;
-          pesan += `Alamat: ${p.alamat || '-'}\n`;
-        } else {
-          pesan += `Pengiriman: Ambil di Toko (Gratis Ongkir)\n`;
-        }
-        pesan += `*Total Pembayaran: ${rp(grandTotal)}*\n\n`;
-        if (p.metode_bayar === 'transfer') {
-          pesan += `Silakan transfer ke:\n*${INFO_REKENING}*\n\n`;
-          pesan += `Jika sudah transfer, mohon kirim *bukti transfer* di chat ini ya Kak agar pesanan segera kami proses/kirim. Terima kasih 🙏`;
-        } else {
-          pesan += `Pembayaran dilakukan saat pengambilan di toko (Tunai / QRIS / EDC). Ditunggu kedatangannya ya Kak 🙏`;
-        }
-
+        const pesan = L().waOrder(p, daftarItem, isKurir, ongkir, asuransi, grandTotal, INFO_REKENING, rp);
         window.open(`https://wa.me/${waNo}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
       };
     });

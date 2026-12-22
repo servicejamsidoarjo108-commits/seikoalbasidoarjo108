@@ -53,7 +53,9 @@
         `Halo *${cust}*,\n\nTerima kasih, pembayaran untuk *PO No. ${noPo}* (${trxId}) sebesar *${total}* telah kami terima (*LUNAS*).\n\nLink Nota Digital Resmi:\n${link}\n\nTerima kasih atas kerja samanya 🙏`,
       btnDel: '🗑️ Hapus',
       confirmDel: 'Yakin ingin menghapus Nota PO ini? Stok dan Kas (jika sudah lunas) akan otomatis dikembalikan.',
-      okDel: 'Nota PO berhasil dihapus.'
+      okDel: 'Nota PO berhasil dihapus.',
+      errPrefix: 'Gagal: ',
+      lblTotalShort: 'Total'
     },
     en: {
       fabBtn: 'PO Invoice',
@@ -105,7 +107,9 @@
         `Hello *${cust}*,\n\nThank you! Payment for *PO No. ${noPo}* (${trxId}) of *${total}* has been received (*PAID*).\n\nOfficial Digital Invoice Link:\n${link}\n\nThank you for your business 🙏`,
       btnDel: '🗑️ Delete',
       confirmDel: 'Are you sure you want to delete this PO Invoice? Stock and Cash (if paid) will be reversed.',
-      okDel: 'PO Invoice deleted.'
+      okDel: 'PO Invoice deleted.',
+      errPrefix: 'Error: ',
+      lblTotalShort: 'Total'
     },
     zh: {
       fabBtn: 'PO 订单发票',
@@ -157,11 +161,14 @@
         `您好 *${cust}*，\n\n我们已收到您 *PO 编号 ${noPo}* (${trxId}) 的款项 *${total}* (*已付款*)。\n\n正式电子发票链接:\n${link}\n\n感谢您的信任与支持 🙏`,
       btnDel: '🗑️ 删除',
       confirmDel: '确定要删除此 PO 发票吗？库存和账簿收款记录（如已付款）将自动恢复。',
-      okDel: 'PO 发票已删除。'
+      okDel: 'PO 发票已删除。',
+      errPrefix: '错误：',
+      lblTotalShort: '总计'
     }
   };
 
   function getLang() {
+    if (typeof getLangAktif === 'function') return getLangAktif();
     const raw = String(
       localStorage.getItem('ta_lang') ||
       (typeof db !== 'undefined' && db.settings?.bahasa_default) ||
@@ -574,7 +581,7 @@
         renderModal();
         window.open(`/nota/?id=${encodeURIComponent(data.id)}`, '_blank', 'noopener');
       } catch (err) {
-        alert('Error: ' + (err.message || err));
+        alert(t.errPrefix + (err.message || err));
         btn.disabled = false;
         btn.textContent = t.btnGenerate;
       }
@@ -603,7 +610,7 @@
           </div>
           <div style="font-size:13px;margin-bottom:8px;">
             <strong>${esc(p.cust_nama || '-')}</strong> ${p.cust_hp ? `(${esc(p.cust_hp)})` : ''}<br>
-            Total: <strong style="color:#0f172a;">${rp(p.total)}</strong>
+            ${esc(t.lblTotalShort)}: <strong style="color:#0f172a;">${rp(p.total)}</strong>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             <a class="npo-btn npo-btn-blue" href="/nota/?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(t.btnOpenNota)}</a>
@@ -644,7 +651,7 @@
           await loadHistory();
           renderModal();
         } catch (err) {
-          alert('Error: ' + (err.message || err));
+          alert(t.errPrefix + (err.message || err));
           btn.disabled = false;
         }
       };
@@ -665,7 +672,7 @@
           await Promise.all([loadStok(), loadHistory()]);
           renderModal();
         } catch (err) {
-          alert('Error: ' + (err.message || err));
+          alert(t.errPrefix + (err.message || err));
           btn.disabled = false;
         }
       };
