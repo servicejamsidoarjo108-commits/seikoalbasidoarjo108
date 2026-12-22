@@ -56,8 +56,8 @@ const MENU_BY_ROLE = {
 function getLangAktif() {
   const l = (typeof window.getLang === 'function' ? window.getLang() : null)
     || (typeof langAktif !== 'undefined' ? langAktif : null)
-    || localStorage.getItem('horopos_lang')
     || localStorage.getItem('ta_lang')
+    || localStorage.getItem('horopos_lang')
     || document.documentElement.lang
     || 'id';
   return l.startsWith('zh') ? 'zh' : (l.startsWith('en') ? 'en' : 'id');
@@ -231,7 +231,9 @@ const waPhone = hp => (hp || '').replace(/\D/g, '').replace(/^0/, '62');
 const tglLokal = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const tambahBulan = (tglStr, n) => { const d = new Date(tglStr + 'T00:00:00'); d.setMonth(d.getMonth() + n); return tglLokal(d); };
 const linkLacak = (param, nilai) => `${TRACK_URL}?${param}=${encodeURIComponent(nilai)}`;
-const qrUrl = link => `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(link)}`;
+function normText(s) {
+  return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
 
 function formatNama(str) {
   if (!str) return '';
@@ -296,17 +298,6 @@ async function ubahStok(tabel, id, delta) {
 async function catatKas(o) {
   await dbOk(supabaseClient.from('kas').insert([{ id: genId('KAS'), waktu: nowISO(), ...o }]));
 }
-async function catatMDR(mdr, metode, ket, refId, bankId = null) {
-  if (mdr > 0) await catatKas({ jenis: 'keluar', metode, nominal: mdr, keterangan: ket, sumber: 'mdr', ref_id: refId, bank_id: bankId });
-}
-
-function cariExistingMH(tipe, nama) {
-    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const n = norm(nama);
-    if (tipe === 'produk') return (db.produk || []).find(x => norm(x.nama) === n);
-    if (tipe === 'sparepart') return (db.sparePart || []).find(x => norm(x.nama) === n);
-    return (db.stokBaterai || []).find(x => norm(x.tipe) === n);
-  }
 
 function getBankId(selectId, metode) {
   if (!metode || metode === 'tunai' || metode === 'hutang') return null;
@@ -383,21 +374,6 @@ function pilihPembayaranModal({ judul, defaultNominal = null, maxNominal = null,
       selesai({ metode, bankId, nominal });
     };
   });
-}
-
-// Poin pelanggan: tambah / pakai. Otomatis mendaftarkan pelanggan baru.
-async function updatePoin({ nama, telp, tambah = 0, pakai = 0 }) {
-  const hp = (telp || '').trim(); const adaHp = hp && hp !== '-';
-  if (!nama && !adaHp) return;
-  let q = supabaseClient.from('pelanggan').select('*');
-  q = adaHp ? q.eq('telp', hp) : q.ilike('nama', escapeLike(nama));
-  const { data: ex, error } = await q.limit(1).maybeSingle();
-  if (error) throw error;
-  if (ex) {
-    await dbOk(supabaseClient.from('pelanggan').update({ poin: Math.max(0, (ex.poin || 0) - pakai + tambah), terakhir_transaksi: nowISO() }).eq('id', ex.id));
-  } else {
-    await dbOk(supabaseClient.from('pelanggan').insert([{ id: genId('CUST'), nama: nama || 'Tanpa Nama', telp: adaHp ? hp : '-', poin: Math.max(0, tambah - pakai), terakhir_transaksi: nowISO() }]));
-  }
 }
 
 function cariPelangganLokal(nama, telp) {
@@ -929,19 +905,9 @@ async function simpanProduk() {
   const hargaBeli = num('pHBeli'), hargaJual = num('pHJual'), stokInput = num('pStok');
   if (hargaBeli < 0 || hargaJual < 0 || stokInput < 0) return flash('Harga/stok tidak boleh negatif', 'err');
 
-  const lama = id ? db.produk.find(p => p.id === id) : null;
   const existing = id ? null : db.produk.find(p => p.nama.toLowerCase() === nama.toLowerCase() && (p.merek || '').toLowerCase() === merek.toLowerCase());
   const targetId = id || existing?.id;
   if (barcode && db.produk.some(p => p.barcode === barcode && p.id !== targetId)) return flash('Barcode sudah dipakai produk lain', 'err');
-
-  // Helper catat batch FIFO khusus Pemilik agar Neraca selalu sinkron
-  const catatBatchFifo = async (itemId, qtyTambah, modal, ref) => {
-    if (!isPemilik() || qtyTambah <= 0) return;
-    const tokoId = lama?.toko_id || existing?.toko_id || db.produk[0]?.toko_id;
-    const row = { tipe: 'produk', item_id: itemId, qty_awal: qtyTambah, qty_sisa: qtyTambah, harga_beli: modal || 0, referensi: ref };
-    if (tokoId) row.toko_id = tokoId;
-    await dbOk(supabaseClient.from('stok_batch').insert([row]));
-  };
 
   try {
     if (id) {
@@ -950,8 +916,6 @@ async function simpanProduk() {
       await dbOk(supabaseClient.from('produk').update(data).eq('id', id));
       if (isPemilik()) {
         await simpanModal('produk', id, hargaBeli);
-        const selisihStok = stokInput - (lama?.stok || 0);
-        //if (selisihStok > 0) await catatBatchFifo(id, selisihStok, hargaBeli || lama?.harga_beli || 0, 'EDIT_STOK_PRODUK');
       }
       flash('Produk diperbarui');
     } else if (existing) {
@@ -964,7 +928,6 @@ async function simpanProduk() {
       await dbOk(supabaseClient.from('produk').update(data).eq('id', existing.id));
       if (isPemilik()) {
         await simpanModal('produk', existing.id, hppBaru);
-        //await catatBatchFifo(existing.id, stokInput, hargaBeli, 'TAMBAH_STOK_PRODUK');
       }
       flash(`Stok ${nama} berhasil ditambahkan (Total: ${totalStok})`);
     } else {
@@ -1401,9 +1364,6 @@ function hitungTotalServis() {
   const totalBaterai = cartBateraiServis.reduce((s, c) => s + c.harga * c.qty, 0);
   const totalBiaya = jasa + totalParts + totalBaterai;
   const label = isKlaim ? `${rp(totalBiaya)} (Klaim)` : (gratisJasa ? `${rp(totalBiaya)} (Jasa Gratis)` : rp(totalBiaya));
-  const dp = num('sDp');
-  if ($('sTotalBiaya')) $('sTotalBiaya').value = label;
-  if ($('sSisa')) $('sSisa').value = rp(Math.max(0, totalBiaya - dp));
   if ($('sTotalBiayaDisplay')) $('sTotalBiayaDisplay').innerText = label;
 }
 
@@ -1567,7 +1527,9 @@ async function simpanSemuaServis() {
       data = ulang.data; error = ulang.error;
     }
     if (error) throw error;
-    await simpanFotoKondisiPascaRpc(data, cartServisGabungan);
+    if (typeof simpanFotoKondisiPascaRpc === 'function') {
+      await simpanFotoKondisiPascaRpc(data, cartServisGabungan);
+    }
 
     flash('Semua servis berhasil disimpan!');
     const hasilCetak = data.items.map((h, i) => ({ ...items[i], srvId: h.id, dpAlokasi: h.dp, sisaAlokasi: h.sisa, biayaPelanggan: h.biaya_pelanggan }));
@@ -1773,9 +1735,7 @@ async function tambahStokBaterai() {
 
 function pilihBaterai() {
   const sb = db.stokBaterai.find(x => x.id === $('bTipeSel').value);
-  const info = $('bStokInfo');
-  if (!sb) { if (info) info.value = '-'; return; }
-  if (info) info.value = `${sb.stok} unit (min ${sb.min_stok})`;
+  if (!sb) return;
   cekKlaimBaterai(txt('bNama'));
 }
 
@@ -2548,25 +2508,6 @@ function prosesBarcodeKasir(barcode) {
   flash(`✅ ${p.nama} dimasukkan ke keranjang`);
 }
 
-function resizeImage(file) {
-  return new Promise(resolve => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas'); const MAX = 200;
-        let w = img.width, h = img.height;
-        if (w > h && w > MAX) { h *= MAX / w; w = MAX; } else if (h > MAX) { w *= MAX / h; h = MAX; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.5));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function kompresFotoUntukAI(file, maxWidth = 1024) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -2973,16 +2914,10 @@ function waAdminLaporan() {
 
 // === NOTA & KARTU ===
 const CSS_STRUK = `@page{margin:0}body{font-family:'Courier New',monospace;font-size:11px;width:58mm;margin:auto;padding:4px}.c{text-align:center}.b{font-weight:bold}hr{border:none;border-top:1px dashed #000;margin:4px 0}table{width:100%}`;
-const blokQR = (link, label) => `<div class="c" style="margin-top:8px;"><div style="font-size:9px;margin-bottom:2px;">${label}</div><img src="${qrUrl(link)}" width="80" height="80" alt="QR Code"></div><div class="c" style="font-size:9px;margin-top:5px;word-break:break-all;"><b>${esc(link)}</b></div>`;
 
 function cetakNotaServis(id) {
   if (!id) return;
   window.open(`https://horopos.com/nota/?id=${encodeURIComponent(id)}`, '_blank', 'noopener');
-}
-
-function cetakNotaGabunganServis(groupId) {
-  if (!groupId) return;
-  window.open(`https://horopos.com/nota/?id=${encodeURIComponent(groupId)}`, '_blank', 'noopener');
 }
 
 function cetakStrukGabunganBaterai(listData, nama, telp, totalBiaya) {
@@ -3682,17 +3617,6 @@ function render() {
   // 13. Setting, audit
   isiFormSetting();
   if ($('listAuditGlobal')) renderAuditGlobal();
-  const elAudit = $('listAuditBarang');
-  if (elAudit) {
-    elAudit.innerHTML = (db.auditBarang || []).slice(0, 15).map(a => `
-      <div style="font-size:12px; border-bottom:1px solid #eee; padding:8px 0;">
-        <div style="display:flex; justify-content:space-between;"><b>${new Date(a.waktu).toLocaleDateString(getDateLocale())}</b>
-        <span class="badge ${a.user_name === 'admin' || a.user_name === 'pemilik' ? 'danger' : 'proses'}">${esc((a.user_name || 'user').toUpperCase())}</span></div>
-        ${esc(a.tipe ? a.tipe.toUpperCase() : 'ITEM')} - ${esc(a.nama_produk)}<br>
-        Sistem: ${a.stok_sistem} | Fisik: ${a.stok_fisik} | <span style="color:${a.selisih < 0 ? '#dc2626' : '#16a34a'};font-weight:bold;">Selisih: ${a.selisih} Qty</span><br>
-        <span style="font-size:11px; color:${a.nilai_selisih < 0 ? '#dc2626' : '#16a34a'};">Nilai: ${a.nilai_selisih < 0 ? '- ' : '+ '}${rp(Math.abs(a.nilai_selisih || 0))} (HPP: ${rp(a.harga_beli || 0)})</span><br>
-        <small>Ket: ${esc(a.catatan)}</small></div>`).join('') || '<div class="empty">Belum ada riwayat audit.</div>';
-  }
   if ($('listAuditLog')) renderAuditLog();
   if ($('listSemuaStok') && isPemilik()) renderSemuaStok();
   if ($('listLaporanAuditRingkas') && isPemilik()) renderLaporanAuditRingkas();
@@ -5208,13 +5132,7 @@ localStorage.removeItem('ta_rawbt_aktif');
 
 // 3. WHATSAPP GATEWAY API (FONNTE / CUSTOM)
 function muatPrefApiSetting() {
-  if ($('chkPakaiBT')) $('chkPakaiBT').checked = localStorage.getItem('ta_bt_aktif') === '1' || localStorage.getItem('ta_rawbt_aktif') === '1';
-  if (localStorage.getItem('ta_rawbt_aktif') === '1' && !btCharacteristic) updateBtStatus('✅ Mode Bluetooth APK (RawBT) AKTIF', true);
-  if ($('waApiUrl')) $('waApiUrl').value = localStorage.getItem('ta_wa_api_url') || 'https://api.fonnte.com/send';
-  if ($('waApiToken')) $('waApiToken').value = localStorage.getItem('ta_wa_api_token') || '';
   if ($('waApiAktif')) $('waApiAktif').checked = localStorage.getItem('ta_wa_api_aktif') === '1';
-  if ($('tgBotToken')) $('tgBotToken').value = localStorage.getItem('ta_tg_token') || '';
-  if ($('tgChatId')) $('tgChatId').value = localStorage.getItem('ta_tg_chat_id') || '';
   if ($('tgAktif')) $('tgAktif').checked = localStorage.getItem('ta_tg_aktif') === '1';
   terapkanBahasa();
 }
@@ -7202,38 +7120,6 @@ async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota
   return { nama_baterai: bat.tipe, hpp_satuan: hppSatuan };
 }
 
-async function getRingkasanBebanBaterai(tglMulaiISO, tglSelesaiISO) {
-  const { data, error } = await supabaseClient
-    .from('pemakaian_baterai_gratis')
-    .select('kategori, qty, total_hpp')
-    .gte('created_at', tglMulaiISO)
-    .lte('created_at', tglSelesaiISO);
-
-  if (error || !data) return { totalHpp: 0, totalQty: 0, rincian: {} };
-
-  const rincian = {
-    bonus_beli_jam: { qty: 0, hpp: 0 },
-    kenalan_saudara: { qty: 0, hpp: 0 },
-    display_rusak: { qty: 0, hpp: 0 }
-  };
-
-  let totalHpp = 0;
-  let totalQty = 0;
-
-  for (const row of data) {
-    const q = Number(row.qty || 0);
-    const h = Number(row.total_hpp || 0);
-    if (rincian[row.kategori]) {
-      rincian[row.kategori].qty += q;
-      rincian[row.kategori].hpp += h;
-    }
-    totalQty += q;
-    totalHpp += h;
-  }
-
-  return { totalHpp, totalQty, rincian };
-}
-
 // --- Helper UI untuk Checkout & Modal Cepat ---
 
 async function muatDropdownBateraiGratis(selectElementId) {
@@ -7425,7 +7311,6 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   }
   
     window.tempFotoMH = '';
-    window.tempFotoMH = '';
   window.uploadFotoMasterHarga = async function (file) {
     const inp = $('mhNewFoto');
     if (!file) return;
@@ -7577,13 +7462,9 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       let newId, data;
         if (tipe === 'produk') {
         if ((db.produk || []).some(p => p.nama.toLowerCase() === nama.toLowerCase())) return flash('Produk ini sudah ada di Master Harga', 'err');
-                if (!barcode) {
-          const maxNum = (db.produk || []).reduce((max, p) => {
-            const m = String(p.barcode || '').match(/^HPos(\d+)$/i);
-            return m ? Math.max(max, parseInt(m[1], 10)) : max;
-          }, 0);
-          barcode = 'HPos' + String(maxNum + 1).padStart(5, '0');
-        }  
+        if (!barcode) {
+          barcode = generateNextBarcodeSas();
+        }
         if (barcode && (db.produk || []).some(p => p.barcode === barcode)) return flash('Barcode sudah dipakai produk lain', 'err');
         newId = genId('PRD');
         data = { id: newId, nama, merek, barcode, harga_jual: jual, stok: stokAwal, updated_at: nowISO() };
@@ -7659,11 +7540,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         toggleFieldMasterHarga();
         const bcEl = $('mhNewBarcode');
     if (bcEl && !bcEl.value && ($('mhNewTipe')?.value || 'produk') === 'produk' && (db.produk || []).length > 0) {
-      const maxNum = db.produk.reduce((max, p) => {
-        const m = String(p.barcode || '').match(/^HPos(\d+)$/i);
-        return m ? Math.max(max, parseInt(m[1], 10)) : max;
-      }, 0);
-      bcEl.value = 'HPos' + String(maxNum + 1).padStart(5, '0');
+      bcEl.value = generateNextBarcodeSas();
     }
     const q = txt('cariMasterHarga').toLowerCase();
     const f = $('filterMasterHarga')?.value || 'semua';
