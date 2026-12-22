@@ -1209,7 +1209,15 @@
 <script>
   const SUPABASE_URL = 'https://khgooqasgscsxgegdqzc.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_2adK53mvsJXzoDerImtgNQ_zpfe-6Hd';
-  const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+  const supabaseClient = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      })
+    : null;
   if (!supabaseClient) {
     var el = document.getElementById('loginErr');
     if (el) el.textContent = 'Error: Library Supabase gagal dimuat.';
@@ -1218,7 +1226,7 @@
 
 <!-- LOGIKA APLIKASI -->
 <script src="js/kamus-bahasa.js?v=6"></script>
-<script src="app-fixed-v24.js?v=157" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="app-fixed-v24.js?v=158" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=16"></script>
 <script src="js/booking-online.js?v=1"></script>
 <script src="js/foto-servis.js?v=1"></script>

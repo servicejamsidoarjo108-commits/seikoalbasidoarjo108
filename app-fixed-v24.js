@@ -4324,7 +4324,14 @@ async function inisialisasi() {
   // Sesi dicek ke server; role dibentuk ulang dari akun yang sedang login (bukan dari sessionStorage)
   const { data } = await supabaseClient.auth.getSession();
   const sesi = data?.session;
-  if (!sesi) { sessionStorage.clear(); $('loginOverlay')?.classList.remove('hidden'); return; }
+  if (!sesi) {
+    Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('ta_session_token');
+    localStorage.removeItem('ta_uid');
+    sessionStorage.clear();
+    $('loginOverlay')?.classList.remove('hidden');
+    return;
+  }
   try {
     const tenant = await muatProfilDanToko(sesi.user.id);
     const username = tenant.profil.username || (sesi.user.email || '').split('@')[0];
