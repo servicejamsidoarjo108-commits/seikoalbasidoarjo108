@@ -2435,24 +2435,7 @@ async function simpanAuditGlobal() {
         catatan, user_name: sessionStorage.getItem('ta_user') || 'admin'
       }]));
 
-      // Sinkron otomatis ke Batch FIFO (kurang = potong batch tertua, lebih = tambah batch)
-      if (selisih < 0) {
-        await supabaseClient.rpc('fifo_potong_stok', {
-          p_tipe: tabel,
-          p_item_id: id,
-          p_qty: Math.abs(selisih),
-          p_ref_tipe: 'audit',
-          p_ref_id: audId
-        });
-      } else if (selisih > 0) {
-        await supabaseClient.rpc('fifo_masuk_batch', {
-          p_tipe: tabel,
-          p_item_id: id,
-          p_qty: selisih,
-          p_harga_beli: hargaBeli > 0 ? hargaBeli : null,
-          p_referensi: 'AUDIT:' + audId
-        });
-      }
+      // Sinkronisasi FIFO saat update stok sudah ditangani otomatis oleh trigger trg_fifo_sync_deferred di Supabase.
     }
     await catatLog('AUDIT_STOK', `Audit stok: ${itemBerubah} barang disesuaikan. ${catatan}`);
     flash(`Audit selesai. ${itemBerubah} barang disesuaikan.`, 'ok');
