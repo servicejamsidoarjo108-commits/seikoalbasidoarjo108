@@ -122,7 +122,6 @@
 // === AUTO-TRANSLATE SEMUA NOTIFIKASI / WARNING (flash) ===
 (function () {
   if (typeof window.flash !== 'function') return;
-  const _flash = window.flash;
 
   function trFlash(msg) {
     if (typeof msg !== 'string') return msg;
@@ -411,14 +410,8 @@
     return out;
   }
 
-    if (typeof window.flash === 'function' && !window.flash.__i18nWrapped) {
-    const _flash = window.flash;
-    const wrappedFlash = function (text, type) {
-      return _flash.call(this, trFlash(text), type);
-    };
-    wrappedFlash.__i18nWrapped = true;
-    window.flash = wrappedFlash;
-  }
+  // Ekspos ke wrapper flash tunggal di blok bawah agar tidak double-wrap
+  window.trFlash = trFlash;
 })();
 
 // === AUTO-TRANSLATE MODAL DINAMIS (Top-Up Kas Kecil, dll.) ===
@@ -594,13 +587,10 @@
   const area = document.getElementById('listServis') || document.body;
   new MutationObserver(() => trQuickText(area)).observe(area, { childList: true, subtree: true });
 
-  if (typeof window.terapkanBahasa === 'function') {
-    const _orig = window.terapkanBahasa;
-    window.terapkanBahasa = function () {
-      _orig.apply(this, arguments);
-      trQuickText(document.getElementById('listServis') || document.body);
-    };
-  }
+  // Ekspos ke wrapper terapkanBahasa tunggal di blok bawah agar tidak double-wrap
+  window._trQuickTextServis = function () {
+    trQuickText(document.getElementById('listServis') || document.body);
+  };
 })();
 
 // === AUTO-TRANSLATE KARTU E-WARRANTY SEBELUM RENDER PNG ===
@@ -1019,8 +1009,17 @@
     '✅ Absen Pulang berhasil dicatat!': ['✅ Clock-out recorded!', '✅ 下班打卡成功！'],
     'Nama tidak boleh kosong': ['Name cannot be empty', '名称不能为空'],
     'Hanya Pemilik yang bisa mengubah hak akses.': ['Only Owner can change access permissions.', '仅店主可修改权限。'],
-    '📷 Foto Produk': { en: '📷 Product Photo', zh: '📷 产品图片' },
-
+    '📷 Foto Produk': ['📷 Product Photo', '📷 产品图片'],
+    'Fitur simpan PDF tidak didukung langsung di perangkat ini. Gunakan tautan Nota Digital via WA.': ['Direct PDF save is not supported on this device. Use the Digital Receipt link via WA.', '此设备不支持直接保存 PDF。请通过 WhatsApp 使用电子收据链接。'],
+    'Mode klaim garansi produk aktif. Isi keluhan lalu "Tambah Jam Ini ke List".': ['Product warranty claim mode active. Fill in the issue then click "Add Watch to List".', '产品保修索赔模式已开启。请填写故障说明，然后点击“添加此手表到列表”。'],
+    'Produk ini sudah ada di Master Harga': ['This product already exists in Master Price', '该产品已存在于主价格表中'],
+    'Spare Part ini sudah ada di Master Harga': ['This spare part already exists in Master Price', '该配件已存在于主价格表中'],
+    'Isi nama aset dan harga beli.': ['Please fill in asset name and purchase price.', '请填写资产名称和采购价格。'],
+    'Aset tetap disimpan.': ['Fixed asset saved.', '固定资产已保存。'],
+    'Isi nominal lebih dari 0.': ['Please enter an amount greater than 0.', '请输入大于 0 的金额。'],
+    'Transaksi ekuitas disimpan.': ['Equity transaction saved.', '权益交易已保存。'],
+    'Scan Teks AI pada foto produk dinonaktifkan.': ['AI text scan on product photos is disabled.', '产品照片的 AI 文字扫描已禁用。'],
+    'Isi Merek/Tipe Jam untuk baterai bergaransi': ['Fill in Watch Brand/Model for warranty battery', '请填写保修电池的手表品牌/型号']
   };
 
   const REGEX_RULES = [
@@ -1030,7 +1029,14 @@
     [/^Gagal menghapus \(mungkin sudah dipakai di transaksi\):\s*/i, 'Delete failed (may be used in transactions): ', '删除失败（可能已关联交易）：'],
     [/^Gagal restock:\s*/i, 'Restock failed: ', '补货失败：'],
     [/^Gagal melunasi hutang:\s*/i, 'Failed to pay debt: ', '结清欠款失败：'],
+    [/^Transaksi tersimpan, tapi baterai gratis gagal dicatat:\s*/i, 'Transaction saved, but free battery failed to record: ', '交易已保存，但免费电池记录失败：'],
     [/^Transaksi tersimpan, tetapi struk gagal dicetak:\s*/i, 'Transaction saved, but receipt print failed: ', '交易已保存，但打印小票失败：'],
+    [/^Gagal scan AI:\s*/i, 'AI scan failed: ', 'AI 扫描失败：'],
+    [/^Gagal scan nota Gemini:\s*/i, 'Gemini receipt scan failed: ', 'Gemini 单据扫描失败：'],
+    [/^Gagal upload foto:\s*/i, 'Photo upload failed: ', '照片上传失败：'],
+    [/^Gagal menambah master:\s*/i, 'Failed to add master item: ', '添加主数据失败：'],
+    [/^Gagal update harga:\s*/i, 'Failed to update price: ', '更新价格失败：'],
+    [/^Gagal menyimpan sebagian data:\s*/i, 'Failed to save some data: ', '部分数据保存失败：'],
     [/^Servis tersimpan, tetapi nota gagal dicetak:\s*/i, 'Service saved, but ticket print failed: ', '维修单已保存，但打印失败：'],
     [/^Data tersimpan, tetapi struk gagal dicetak:\s*/i, 'Data saved, but receipt print failed: ', '数据已保存，但打印小票失败：'],
     [/^Gagal melunasi:\s*/i, 'Payment failed: ', '结算失败：'],
@@ -1081,16 +1087,29 @@
     [/^Saldo kas kecil berhasil ditambah (.+)$/i, 'Petty cash topped up by $1', '零用现金已充值 $1'],
     [/^File Excel \(CSV\) (.+?) berhasil diunduh!$/i, 'Excel (CSV) file $1 downloaded!', 'Excel (CSV) 文件 $1 已下载！'],
     [/^Status (.+?) diubah menjadi (AKTIF|NONAKTIF)$/i, 'Status of $1 changed to $2', '$1 的状态已更改为 $2'],
-    [/^Hak akses menu (.+?) berhasil disimpan!$/i, 'Menu permissions for $1 saved!', '$1 的菜单权限已保存！']
+    [/^Hak akses menu (.+?) berhasil disimpan!$/i, 'Menu permissions for $1 saved!', '$1 的菜单权限已保存！'],
+    [/^✅ Kode klaim valid! Sisa kuota: (.+)$/i, '✅ Claim code valid! Remaining quota: $1', '✅ 兑换码有效！剩余额度：$1'],
+    [/^Batas pengeluaran kas kecil harian \(Rp500\.000\) terlampaui\. Terpakai hari ini: (.+)$/i, 'Daily petty cash limit (Rp500,000) exceeded. Used today: $1', '已超过每日零用现金限额（Rp500,000）。今日已用：$1'],
+    [/^Hasil hitung (\d+) barang terkirim ke Pemilik$/i, 'Count result for $1 item(s) sent to Owner', '已将 $1 件商品的盘点结果发送给店主'],
+    [/^Master "(.+?)" berhasil ditambahkan!$/i, 'Master "$1" added successfully!', '主数据“$1”添加成功！'],
+    [/^Master "(.+?)" dihapus!$/i, 'Master "$1" deleted!', '主数据“$1”已删除！'],
+    [/^Harga Jual untuk "(.+?)" belum diisi\.$/i, 'Selling price for "$1" is not filled in.', '“$1”的售价尚未填写。'],
+    [/^Berhasil menyimpan (\d+) item ke Master Harga\.$/i, 'Successfully saved $1 item(s) to Master Price.', '成功保存 $1 项到主价格表。'],
+    [/^Stok tidak cukup \(sisa (.+?)\)$/i, 'Insufficient stock (remaining $1)', '库存不足（剩余 $1）'],
+    [/^Stok spare part tidak cukup \(sisa (.+?)\)$/i, 'Insufficient spare part stock (remaining $1)', '配件库存不足（剩余 $1）'],
+    [/^Foto kondisi (\d+) tersimpan$/i, 'Condition photo $1 saved', '状态照片 $1 已保存']
   ];
 
-    window.trFlash = function (msg) {
+  window.trFlash = function (msg) {
     if (typeof msg !== 'string') return msg;
-    let lang = '';
-    for (const k of Object.keys(localStorage)) {
-      if (/lang|bahasa/i.test(k)) {
-        const v = (localStorage.getItem(k) || '').toLowerCase();
-        if (v === 'en' || v === 'zh' || v === 'id') { lang = v; break; }
+    let lang = (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || '').toLowerCase();
+    if (lang !== 'en' && lang !== 'zh' && lang !== 'id') {
+      lang = '';
+      for (const k of Object.keys(localStorage)) {
+        if (/lang|bahasa/i.test(k)) {
+          const v = (localStorage.getItem(k) || '').toLowerCase();
+          if (v === 'en' || v === 'zh' || v === 'id') { lang = v; break; }
+        }
       }
     }
     if (!lang) {
@@ -1274,13 +1293,14 @@
     }
   }
 
-  // Sambungkan ke terapkanBahasa bawaan jika ada
+  // Sambungkan ke terapkanBahasa bawaan secara sinkron (1 wrapper tunggal, tanpa kedip 50ms)
   if (typeof window.terapkanBahasa === 'function' && !window._terapkanBahasaPatched) {
     window._terapkanBahasaPatched = true;
     const _origTB = window.terapkanBahasa;
     window.terapkanBahasa = function () {
       const r = _origTB.apply(this, arguments);
-      setTimeout(terapkanPatchBahasa, 50);
+      if (typeof window._trQuickTextServis === 'function') window._trQuickTextServis();
+      terapkanPatchBahasa();
       return r;
     };
   }

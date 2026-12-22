@@ -287,12 +287,12 @@ async function ubahStok(tabel, id, delta) {
     const { data: cur, error } = await supabaseClient.from(tabel).select('stok').eq('id', id).single();
     if (error) throw error;
     const baru = (cur.stok || 0) + delta;
-    if (baru < 0) throw new Error('Stok tidak cukup (' + id + ')');
+    if (baru < 0) throw new Error(t3(`Stok tidak cukup (${id})`, `Insufficient stock (${id})`, `库存不足（${id}）`));
     const { data: upd, error: e2 } = await supabaseClient.from(tabel).update({ stok: baru }).eq('id', id).eq('stok', cur.stok).select('id');
     if (e2) throw e2;
     if (upd && upd.length) return baru;
   }
-  throw new Error('Stok sedang berubah, coba lagi');
+  throw new Error(t3('Stok sedang berubah, coba lagi', 'Stock is being updated, please try again', '库存正在变动，请重试'));
 }
 
 async function catatKas(o) {
@@ -330,29 +330,29 @@ function pilihPembayaranModal({ judul, defaultNominal = null, maxNominal = null,
     ov.innerHTML = `
       <div style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:12px;max-width:420px;width:100%;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.5);">
         <h3 style="margin:0 0 10px;color:#fbbf24;font-size:14px;">💳 ${esc(judul)}</h3>
-        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">Metode Pembayaran</label>
+        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">${t3('Metode Pembayaran', 'Payment Method', '支付方式')}</label>
         <select id="mbaMetode" style="${gaya}">
-          <option value="tunai">Tunai</option>
-          <option value="transfer">Transfer</option>
+          <option value="tunai">${t3('Tunai', 'Cash', '现金')}</option>
+          <option value="transfer">${t3('Transfer', 'Transfer', '转账')}</option>
           <option value="qris">QRIS</option>
-          <option value="edc_cc_bca">BCA Card (1,5%)</option>
+          <option value="edc_cc_bca">${t3('BCA Card (1,5%)', 'BCA Card (1.5%)', 'BCA信用卡 (1.5%)')}</option>
           <option value="edc_cc_vm">Visa/Master/JCB (2%)</option>
           <option value="edc_cc_amex">Amex (3,25%)</option>
-          <option value="edc_dc_bca">Debit BCA (0,15%)</option>
-          <option value="edc_dc_lain">Debit Bank Lain (1%)</option>
+          <option value="edc_dc_bca">${t3('Debit BCA (0,15%)', 'BCA Debit (0.15%)', 'BCA借记卡 (0.15%)')}</option>
+          <option value="edc_dc_lain">${t3('Debit Bank Lain (1%)', 'Other Debit (1%)', '其他借记卡 (1%)')}</option>
           <option value="edc_dc_maestro">Maestro (2%)</option>
         </select>
         <div id="mbaWrapBank" style="display:none;">
-          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">Rekening Bank</label>
-          <select id="mbaBank" style="${gaya}">${optBank || '<option value="">(Belum ada rekening)</option>'}</select>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">${t3('Rekening Bank', 'Bank Account', '银行账户')}</label>
+          <select id="mbaBank" style="${gaya}">${optBank || `<option value="">${t3('(Belum ada rekening)', '(No bank account)', '（暂无银行账户）')}</option>`}</select>
         </div>
         ${defaultNominal !== null ? `
           <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px;">${esc(labelNominal)}</label>
           <input id="mbaNominal" type="number" min="1" ${maxNominal ? `max="${maxNominal}"` : ''} value="${defaultNominal}" style="${gaya}">
         ` : ''}
         <div style="display:flex;gap:8px;margin-top:6px;">
-          <button id="mbaBatal" style="flex:1;padding:10px;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-weight:700;cursor:pointer;">Batal</button>
-          <button id="mbaOk" style="flex:1;padding:10px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">Lanjutkan</button>
+          <button id="mbaBatal" style="flex:1;padding:10px;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-weight:700;cursor:pointer;">${t3('Batal', 'Cancel', '取消')}</button>
+          <button id="mbaOk" style="flex:1;padding:10px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">${t3('Lanjutkan', 'Continue', '继续')}</button>
         </div>
       </div>`;
     document.body.appendChild(ov);
@@ -416,21 +416,21 @@ async function muatProfilDanToko(userId) {
     .select('*')
     .eq('user_id', userId)
     .maybeSingle();
-  if (e1) throw new Error('Gagal membaca profil user: ' + e1.message);
-  if (!profil) throw new Error('Akun ini belum terdaftar di tabel profil_user. Hubungi admin.');
-  if (profil.aktif === false) throw new Error('Akun Anda sedang dinonaktifkan.');
+  if (e1) throw new Error(t3('Gagal membaca profil user: ', 'Failed to read user profile: ', '读取用户资料失败：') + e1.message);
+  if (!profil) throw new Error(t3('Akun ini belum terdaftar di tabel profil_user. Hubungi admin.', 'This account is not registered in profil_user. Please contact admin.', '该账号尚未在 profil_user 表中注册，请联系管理员。'));
+  if (profil.aktif === false) throw new Error(t3('Akun Anda sedang dinonaktifkan.', 'Your account is currently disabled.', '您的账号已被停用。'));
 
   const { data: toko, error: e2 } = await supabaseClient
     .from('toko')
     .select('*')
     .eq('id', profil.toko_id)
     .single();
-  if (e2 || !toko) throw new Error('Data toko tidak ditemukan.');
-  if (toko.aktif === false) throw new Error('Akses toko sedang dinonaktifkan. Hubungi pengelola.');
+  if (e2 || !toko) throw new Error(t3('Data toko tidak ditemukan.', 'Store data not found.', '未找到门店数据。'));
+  if (toko.aktif === false) throw new Error(t3('Akses toko sedang dinonaktifkan. Hubungi pengelola.', 'Store access is currently disabled. Contact administrator.', '门店访问已被停用，请联系管理员。'));
 
   if (toko.masa_aktif_sampai && new Date(toko.masa_aktif_sampai) < new Date()) {
     const tglExp = new Date(toko.masa_aktif_sampai).toLocaleDateString(getDateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
-    throw new Error('Masa langganan toko (' + toko.nama_toko + ') berakhir pada ' + tglExp + '. Silakan perpanjang langganan.');
+    throw new Error(t3(`Masa langganan toko (${toko.nama_toko}) berakhir pada ${tglExp}. Silakan perpanjang langganan.`, `Store subscription (${toko.nama_toko}) expired on ${tglExp}. Please renew your subscription.`, `门店（${toko.nama_toko}）订阅已于 ${tglExp} 到期，请续费。`));
   }
 
   const { data: peng } = await supabaseClient
@@ -772,7 +772,7 @@ async function verifikasiSesiTunggal() {
     if (error || !data) return true;
     if (data.session_token && data.session_token !== lokal) {
       sedangKickSesi = true;
-      alert('⚠️ Akun ini baru saja login di perangkat lain.\nAnda akan dikeluarkan demi keamanan.');
+      alert(t3('⚠️ Akun ini baru saja login di perangkat lain.\nAnda akan dikeluarkan demi keamanan.', '⚠️ This account just logged in on another device.\nYou will be signed out for security.', '⚠️ 该账号刚刚在其他设备登录。\n为保障安全，您将被退出登录。'));
       await logout(true);
       sedangKickSesi = false;
       return false;
@@ -811,7 +811,7 @@ function setupRealtime() {
       const lokal = localStorage.getItem('ta_session_token') || sessionStorage.getItem('ta_session_token');
       if (baru && lokal && baru !== lokal && !sedangKickSesi) {
         sedangKickSesi = true;
-        alert('⚠️ Akun ini baru saja login di perangkat lain.\nAnda akan dikeluarkan demi keamanan.');
+        alert(t3('⚠️ Akun ini baru saja login di perangkat lain.\nAnda akan dikeluarkan demi keamanan.', '⚠️ This account just logged in on another device.\nYou will be signed out for security.', '⚠️ 该账号刚刚在其他设备登录。\n为保障安全，您将被退出登录。'));
         logout(true).finally(() => { sedangKickSesi = false; });
       }
     });
@@ -997,7 +997,7 @@ function editProduk(id) {
 
 async function hapusProduk(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus produk', 'err');
-  if (!confirm('Hapus produk ini?')) return;
+  if (!confirm(t3('Hapus produk ini?', 'Delete this product?', '确定删除此商品吗？'))) return;
   try {
     await dbOk(supabaseClient.from('produk').delete().eq('id', id));
     await catatLog('HAPUS_PRODUK', 'Menghapus produk ID: ' + id);
@@ -1105,7 +1105,7 @@ function renderCart() {
           </div>
         </div>`;
       }).join('')
-    : '<div class="empty">Belum ada item dipilih</div>';
+    : `<div class="empty">${t3('Belum ada item dipilih', 'No items selected yet', '尚未选择商品')}</div>`;
   updateTotalKasir();
 }
 
@@ -1131,10 +1131,10 @@ function updateTotalKasir() {
   const metode = $('metodeBayar')?.value || 'tunai';
   const mdr = hitungMDR(h.total, metode);
   $('cartTotal').innerHTML = `
-    <div class="cs-row"><span>Subtotal</span><b>${rp(h.subtotal)}</b></div>
-    ${h.potongan > 0 ? `<div class="cs-row" style="color:#b91c1c;"><span>Diskon</span><b>-${rp(h.potongan)}</b></div>` : ''}
-    ${h.potonganPoin > 0 ? `<div class="cs-row" style="color:#b45309;"><span>Tukar Poin</span><b>-${rp(h.potonganPoin)}</b></div>` : ''}
-    <div class="cs-row total"><span>TOTAL BAYAR</span><span>${rp(h.total)}</span></div>`;
+    <div class="cs-row"><span>${t3('Subtotal', 'Subtotal', '小计')}</span><b>${rp(h.subtotal)}</b></div>
+    ${h.potongan > 0 ? `<div class="cs-row" style="color:#b91c1c;"><span>${t3('Diskon', 'Discount', '折扣')}</span><b>-${rp(h.potongan)}</b></div>` : ''}
+    ${h.potonganPoin > 0 ? `<div class="cs-row" style="color:#b45309;"><span>${t3('Tukar Poin', 'Redeem Points', '积分抵扣')}</span><b>-${rp(h.potonganPoin)}</b></div>` : ''}
+    <div class="cs-row total"><span>${t3('TOTAL BAYAR', 'TOTAL DUE', '应付总额')}</span><span>${rp(h.total)}</span></div>`;
   const el = $('mdrInfo'), netEl = $('netTerimaInfo');
   if (el) {
     if (mdr > 0) {
@@ -1322,12 +1322,12 @@ function renderServisCart() {
     ? cartServis.map((c, i) => {
         const sp = db.sparePart.find(x => x.id === c.id);
         const tag = c.gratis
-          ? ' <span class="badge ok" style="font-size:10px;background:#0f766e;color:#fff;">Gratis (Termasuk Jasa)</span>'
+          ? ` <span class="badge ok" style="font-size:10px;background:#0f766e;color:#fff;">${t3('Gratis (Termasuk Jasa)', 'Free (Included)', '免费（含工费）')}</span>`
           : (sp && sp.harga_servis !== null && sp.harga_servis !== undefined && +sp.harga_servis !== +sp.harga_jual
-              ? ' <span class="badge proses" style="font-size:10px;">Harga Servis</span>' : '');
-        return `<div class="cart-item"><div><strong>${esc(c.nama)}</strong> x${c.qty}${tag}<br><small>${rp(c.harga * c.qty)}</small></div><button class="btn-sm danger" onclick="hapusPartServis(${i})">Batal</button></div>`;
+              ? ` <span class="badge proses" style="font-size:10px;">${t3('Harga Servis', 'Service Price', '维修价')}</span>` : '');
+        return `<div class="cart-item"><div><strong>${esc(c.nama)}</strong> x${c.qty}${tag}<br><small>${rp(c.harga * c.qty)}</small></div><button class="btn-sm danger" onclick="hapusPartServis(${i})">${t3('Batal', 'Remove', '取消')}</button></div>`;
       }).join('')
-    : '<div class="empty">Belum ada part</div>';
+    : `<div class="empty">${t3('Belum ada part', 'No parts added', '暂无配件')}</div>`;
   $('cartServisTotal').textContent = rp(cartServis.reduce((s, c) => s + c.harga * c.qty, 0));
 }
 
@@ -1498,7 +1498,7 @@ function resetKeranjangServis() {
   renderKeranjangServis();
 }
 function batalKeranjangServis() {
-  if (!confirm('Kosongkan semua list servis?')) return;
+  if (!confirm(t3('Kosongkan semua list servis?', 'Clear all items in the service list?', '清空所有维修列表项吗？'))) return;
   resetKeranjangServis();
 }
 
@@ -1654,7 +1654,7 @@ async function hapusServis(id) {
   if (!isAdmin()) return flash('Akses ditolak.', 'err');
   const s = db.servis.find(x => x.id === id);
   if (!s) return;
-  if (!confirm('Hapus servis ini?\n\nStok part/baterai akan dikembalikan, catatan kas/MDR servis ini ikut dibatalkan, dan kuota klaim (jika ada) dikembalikan.')) return;
+  if (!confirm(t3('Hapus servis ini?\n\nStok part/baterai akan dikembalikan, catatan kas/MDR servis ini ikut dibatalkan, dan kuota klaim (jika ada) dikembalikan.', 'Delete this service ticket?\n\nPart/battery stock will be restored, cash/MDR entries will be reversed, and any claim quota will be restored.', '确定删除此维修单吗？\n\n配件/电池库存将回滚，相关现金/MDR记录将撤销，保修额度（如有）也将恢复。'))) return;
   try {
     const { error } = await supabaseClient.rpc('hapus_servis_aman', { p_id: id });
         if (error) throw error;
@@ -1810,7 +1810,7 @@ function renderBateraiCart() {
       <div class="item-servis-cart">
         <div class="info">
           <strong>${i + 1}. ${esc(c.produk)} (${esc(c.tipe)}) x${c.qty}</strong><br>
-          Harga: ${rp(c.harga)} | Subtotal: ${rp(c.harga * c.qty)}
+          ${t3('Harga', 'Price', '单价')}: ${rp(c.harga)} | ${t3('Subtotal', 'Subtotal', '小计')}: ${rp(c.harga * c.qty)}
         </div>
         <button type="button" class="btn-sm danger" onclick="hapusBateraiCart(${i})">X</button>
       </div>`).join('');
@@ -1830,7 +1830,7 @@ function updateTotalBaterai() {
 }
 
 function batalKeranjangBaterai() {
-  if (!confirm('Kosongkan list baterai?')) return;
+  if (!confirm(t3('Kosongkan list baterai?', 'Clear battery list?', '清空电池列表吗？'))) return;
   cartBaterai = [];
   renderBateraiCart();
 }
@@ -1953,7 +1953,7 @@ const inputKode = prompt(teksPrompt);
 
 async function hapusBaterai(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
-  if (!confirm('Hapus data riwayat baterai ini?')) return;
+  if (!confirm(t3('Hapus data riwayat baterai ini?', 'Delete this battery history record?', '确定删除此电池历史记录吗？'))) return;
   try {
     await dbOk(supabaseClient.from('baterai').delete().eq('id', id));
     await catatLog('HAPUS_BATERAI', 'Menghapus riwayat baterai ID: ' + id);
@@ -1966,9 +1966,9 @@ async function editStokBaterai(id) {
   if (!isAdmin()) return flash('Akses ditolak', 'err');
   const sb = db.stokBaterai.find(x => x.id === id);
   if (!sb) return;
-  const min = prompt('Min Stok:', sb.min_stok); if (min === null) return;
-  const beli = prompt('Harga Beli:', sb.harga_beli); if (beli === null) return;
-  const jual = prompt('Harga Jual:', sb.harga_jual); if (jual === null) return;
+  const min = prompt(t3('Min Stok:', 'Min Stock:', '最低库存：'), sb.min_stok); if (min === null) return;
+  const beli = prompt(t3('Harga Beli:', 'Purchase Price:', '进货价：'), sb.harga_beli); if (beli === null) return;
+  const jual = prompt(t3('Harga Jual:', 'Selling Price:', '售价：'), sb.harga_jual); if (jual === null) return;
   try {
     await dbOk(supabaseClient.from('stok_baterai').update({ min_stok: +min || 0, harga_jual: +jual || 0 }).eq('id', id));
     if (isPemilik()) await simpanModal('stok_baterai', id, +beli || 0);
@@ -1981,7 +1981,7 @@ async function editStokBaterai(id) {
 
 async function hapusStokBaterai(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
-  if (!confirm('Hapus tipe baterai ini?')) return;
+  if (!confirm(t3('Hapus tipe baterai ini?', 'Delete this battery type?', '确定删除此电池型号吗？'))) return;
   try {
     await dbOk(supabaseClient.from('stok_baterai').delete().eq('id', id));
     await catatLog('HAPUS_STOK_BATERAI', 'Menghapus tipe baterai ID: ' + id);
@@ -2081,7 +2081,7 @@ async function editBank(id) {
   if (!isAdmin()) return flash('Akses ditolak', 'err');
   const b = db.bank.find(x => x.id === id);
   if (!b) return;
-  const input = prompt(`Masukkan Saldo Awal baru untuk ${b.nama} (Rp):`, b.saldo_awal);
+  const input = prompt(t3(`Masukkan Saldo Awal baru untuk ${b.nama} (Rp):`, `Enter new Opening Balance for ${b.nama} (Rp):`, `请输入 ${b.nama} 的新期初余额（Rp）：`), b.saldo_awal);
   if (input === null) return;
   const saldo = +input;
   if (isNaN(saldo)) return flash('Nominal tidak valid', 'err');
@@ -2094,7 +2094,7 @@ async function editBank(id) {
 }
 
 async function hapusBank(id) {
-  if (!isAdmin() || !confirm('Hapus rekening bank ini?')) return;
+  if (!isAdmin() || !confirm(t3('Hapus rekening bank ini?', 'Delete this bank account?', '确定删除此银行账户吗？'))) return;
   try {
     await dbOk(supabaseClient.from('bank').delete().eq('id', id));
     await catatLog('HAPUS_BANK', 'Menghapus rekening ID: ' + id);
@@ -2114,14 +2114,14 @@ async function rekonsiliasiBank(id) {
   const b = db.bank.find(x => x.id === id);
   if (!b) return;
   const saldoSistem = saldoBankSistem(b);
-  const inputSaldo = prompt(`REKONSILIASI BANK ${b.nama}\n\nSaldo Sistem: ${rp(saldoSistem)}\n\nMasukkan Saldo Aktual (sesuai m-banking/ATM):`);
+  const inputSaldo = prompt(t3(`REKONSILIASI BANK ${b.nama}\n\nSaldo Sistem: ${rp(saldoSistem)}\n\nMasukkan Saldo Aktual (sesuai m-banking/ATM):`, `BANK RECONCILIATION ${b.nama}\n\nSystem Balance: ${rp(saldoSistem)}\n\nEnter Actual Balance (per m-banking/ATM):`, `银行对账 ${b.nama}\n\n系统余额：${rp(saldoSistem)}\n\n请输入实际余额（以网银/ATM为准）：`));
   if (inputSaldo === null) return;
   const saldoAktual = +inputSaldo;
   if (isNaN(saldoAktual)) return flash('Nominal tidak valid', 'err');
   const selisih = saldoAktual - saldoSistem;
   if (selisih === 0) return flash('Rekonsiliasi selesai. Saldo sudah sesuai 100%.', 'ok');
 
-  const alasan = prompt(`Selisih: ${selisih > 0 ? '+' : ''}${rp(selisih)}\n\nMasukkan alasan penyesuaian (contoh: Bunga Bank, Biaya Admin, Koreksi Transfer):`);
+  const alasan = prompt(t3(`Selisih: ${selisih > 0 ? '+' : ''}${rp(selisih)}\n\nMasukkan alasan penyesuaian (contoh: Bunga Bank, Biaya Admin, Koreksi Transfer):`, `Difference: ${selisih > 0 ? '+' : ''}${rp(selisih)}\n\nEnter adjustment reason (e.g. Bank Interest, Admin Fee, Transfer Correction):`, `差额：${selisih > 0 ? '+' : ''}${rp(selisih)}\n\n请输入调整原因（例如：银行利息、手续费、转账更正）：`));
   if (!alasan) return flash('Alasan penyesuaian wajib diisi', 'err');
   const jenis = selisih > 0 ? 'masuk' : 'keluar', nominal = Math.abs(selisih);
   try {
@@ -2175,7 +2175,7 @@ async function simpanKasKecilKasir() {
 
 async function hapusJual(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus transaksi penjualan', 'err');
-  if (!confirm('⚠️ Hapus transaksi penjualan ini?\n\nStok produk akan dikembalikan, dan catatan kas terkait ikut terhapus.')) return;
+  if (!confirm(t3('⚠️ Hapus transaksi penjualan ini?\n\nStok produk akan dikembalikan, dan catatan kas terkait ikut terhapus.', '⚠️ Delete this sales transaction?\n\nProduct stock will be restored and related cash records will be deleted.', '⚠️ 确定删除此销售记录吗？\n\n商品库存将恢复，相关现金记录也将一并删除。'))) return;
   try {
     const { error } = await supabaseClient.rpc('hapus_jual', { p_id: id });
     if (error) throw error;
@@ -2186,7 +2186,7 @@ async function hapusJual(id) {
 
 async function hapusKas(id) {
   if (!isAdmin()) return flash('Akses ditolak. Hanya Admin/Pemilik yang bisa menghapus.', 'err');
-  if (!confirm('⚠️ Yakin ingin menghapus riwayat kas ini?\n\nTindakan ini menghapus data secara permanen dan mempengaruhi total saldo.')) return;
+  if (!confirm(t3('⚠️ Yakin ingin menghapus riwayat kas ini?\n\nTindakan ini menghapus data secara permanen dan mempengaruhi total saldo.', '⚠️ Are you sure you want to delete this cash record?\n\nThis action permanently deletes the data and affects the total balance.', '⚠️ 确定要删除此现金记录吗？\n\n此操作将永久删除数据并影响总余额。'))) return;
   try {
     const k = db.kas.find(x => x.id === id);
     await dbOk(supabaseClient.from('kas').delete().eq('id', id));
@@ -2253,9 +2253,16 @@ function isiFormSetting(paksa = false) {
 // === LABEL & MDR ===
 function labelMetode(m) {
   const labels = {
-    tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS', hutang: 'Hutang',
-    edc_cc_bca: 'BCA Card', edc_cc_vm: 'Visa/Master/JCB', edc_cc_amex: 'Amex',
-    edc_dc_bca: 'Debit BCA', edc_dc_lain: 'Debit Bank Lain', edc_dc_maestro: 'Maestro'
+    tunai: t3('Tunai', 'Cash', '现金'),
+    transfer: t3('Transfer', 'Transfer', '转账'),
+    qris: 'QRIS',
+    hutang: t3('Hutang', 'Debt', '赊账'),
+    edc_cc_bca: t3('BCA Card', 'BCA Card', 'BCA信用卡'),
+    edc_cc_vm: 'Visa/Master/JCB',
+    edc_cc_amex: 'Amex',
+    edc_dc_bca: t3('Debit BCA', 'BCA Debit', 'BCA借记卡'),
+    edc_dc_lain: t3('Debit Bank Lain', 'Other Debit', '其他借记卡'),
+    edc_dc_maestro: 'Maestro'
   };
   return labels[m] || m;
 }
@@ -2409,7 +2416,7 @@ async function simpanAuditGlobal() {
       const i = key.indexOf('_');
       const tipe = key.slice(0, i), id = key.slice(i + 1);
       const fisik = Math.floor(tempAuditData[key]);
-      if (isNaN(fisik) || fisik < 0) throw new Error('Stok fisik tidak valid pada ' + key);
+      if (isNaN(fisik) || fisik < 0) throw new Error(t3('Stok fisik tidak valid pada ', 'Invalid physical stock on ', '实物库存无效：') + key);
 
       let item, tabel;
       if (tipe === 'produk') { item = db.produk.find(x => x.id === id); tabel = 'produk'; }
@@ -2479,7 +2486,7 @@ function playBeep() {
 
 async function scanBarcode(targetId, mode = 'input') {
   scanTarget = targetId; scanMode = mode;
-  if (!('BarcodeDetector' in window)) return alert('Browser tidak mendukung scan kamera. Gunakan Chrome Android.');
+  if (!('BarcodeDetector' in window)) return alert(t3('Browser tidak mendukung scan kamera. Gunakan Chrome Android.', 'Browser does not support camera scanning. Use Chrome on Android.', '浏览器不支持摄像头扫码，请使用 Android 版 Chrome。'));
   try {
     stopScan();
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -2499,7 +2506,7 @@ async function scanBarcode(targetId, mode = 'input') {
         else { $(scanTarget).value = nilai; flash('Barcode: ' + nilai); }
       } catch (e) { }
     }, 500);
-  } catch (e) { stopScan(); alert('Tidak bisa akses kamera: ' + e.message); }
+  } catch (e) { stopScan(); alert(t3('Tidak bisa akses kamera: ', 'Cannot access camera: ', '无法访问摄像头：') + e.message); }
 }
 
 function stopScan() {
@@ -2559,7 +2566,7 @@ async function scanFotoAI() {
       body: { imageBase64 }
     });
 
-    if (error) throw new Error(error.message || 'Gagal menghubungi server AI');
+    if (error) throw new Error(error.message || t3('Gagal menghubungi server AI', 'Failed to reach AI server', '无法连接 AI 服务器'));
     if (data?.error) throw new Error(data.error);
 
     if (data?.nama && $('pNama')) $('pNama').value = data.nama;
@@ -2593,7 +2600,7 @@ async function cetakBarcode(id) {
     catch (e) { flash('Gagal menyimpan barcode: ' + e.message, 'err'); return; }
   }
   const win = window.open('', '_blank');
-  if (!win) return alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak barcode.');
+  if (!win) return alert(t3('Pop-up diblokir browser. Izinkan pop-up untuk mencetak barcode.', 'Pop-up blocked by browser. Please allow pop-ups to print barcodes.', '浏览器拦截了弹窗。请允许弹窗以打印条形码。'));
   win.document.write(`<html><head><title>Print Barcode</title>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
     <style>@page{size:50mm 30mm;margin:2mm}body{text-align:center;font-family:sans-serif;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh}h4{margin:0;font-size:10px;white-space:nowrap;overflow:hidden}p{margin:2px 0;font-size:9px}</style>
@@ -2610,7 +2617,7 @@ function toggleAllProduk(source) { document.querySelectorAll('.chk-barcode').for
 
 async function cetakBarcodeMassal() {
   const ids = Array.from(document.querySelectorAll('.chk-barcode:checked')).map(cb => cb.value);
-  if (!ids.length) return alert('Pilih minimal 1 produk dengan mencentang kotaknya!');
+  if (!ids.length) return alert(t3('Pilih minimal 1 produk dengan mencentang kotaknya!', 'Select at least 1 product by checking its box!', '请至少勾选 1 件商品！'));
 
   // Produk yang belum punya barcode: buat & SIMPAN dulu, supaya stiker yang
   // dicetak sama dengan yang tersimpan di sistem (bisa dikenali saat discan).
@@ -2633,7 +2640,7 @@ async function cetakBarcodeMassal() {
       <svg class="barcode-svg" data-value="${esc(p.barcode)}"></svg></div>`;
   }).join('');
   const win = window.open('', '_blank');
-  if (!win) return alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak barcode.');
+  if (!win) return alert(t3('Pop-up diblokir browser. Izinkan pop-up untuk mencetak barcode.', 'Pop-up blocked by browser. Please allow pop-ups to print barcodes.', '浏览器拦截了弹窗。请允许弹窗以打印条形码。'));
   win.document.write(`<html><head><title>Cetak Barcode Massal</title>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
     <style>@page{size:A4;margin:5mm}body{margin:0;padding:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2mm}.label-box{width:50mm;height:30mm;border:1px dashed #ccc;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-inside:avoid;box-sizing:border-box;padding:2mm}</style>
@@ -2688,7 +2695,7 @@ async function generateDigitalWarranty(id, tipe) {
 async function openWA(hp, text, noFallback = false) {
   let phone = waPhone(hp);
   if (phone.startsWith('8')) phone = '62' + phone;
-  if (!phone || phone === '62' || phone.length < 9) return alert('Nomor HP tidak valid.');
+  if (!phone || phone === '62' || phone.length < 9) return alert(t3('Nomor HP tidak valid.', 'Invalid phone number.', '手机号码无效。'));
 
     // Kirim WA otomatis lewat Supabase Edge Function (token aman di server)
   const apiAktif = localStorage.getItem('ta_wa_api_aktif') === '1';
@@ -2778,7 +2785,7 @@ function _waHeader(judul) {
 
 function waServisMasuk(id) {
   const s = db.servis.find(x => x.id === id);
-  if (!s || !s.telp) return alert('Nomor HP tidak ada');
+  if (!s || !s.telp) return alert(t3('Nomor HP tidak ada', 'Phone number not available', '没有手机号码'));
   const toko = getToko(), lang = _getWaLang(), g = '-------------------------';
   const T = {
     id: { judul: 'TANDA TERIMA SERVIS', halo: `Halo *${s.customer}*, unit Anda telah kami terima.`, no: 'No', unit: 'Unit', kel: 'Keluhan', kond: 'Kondisi Awal', def: 'Normal', lacak: 'Lacak Servis', sk: 'S&K' },
@@ -2990,7 +2997,7 @@ function waPelanggan(id) {
 }
 
 async function hapusPelanggan(id) {
-  if (!isAdmin() || !confirm('Hapus pelanggan ini?')) return;
+  if (!isAdmin() || !confirm(t3('Hapus pelanggan ini?', 'Delete this customer?', '确定删除此客户吗？'))) return;
   try {
     await dbOk(supabaseClient.from('pelanggan').delete().eq('id', id));
     await catatLog('HAPUS_PELANGGAN', 'Menghapus pelanggan ID: ' + id);
@@ -3042,10 +3049,10 @@ async function hapusPelanggan(id) {
 async function editSparePart(id) {
   if (!isAdmin()) return flash('Akses ditolak', 'err');
   const sp = db.sparePart.find(x => x.id === id); if (!sp) return;
-  const nama = prompt('Nama Sparepart:', sp.nama); if (nama === null) return;
-  const beli = prompt('Harga Beli:', sp.harga_beli); if (beli === null) return;
-  const jual = prompt('Harga Jual:', sp.harga_jual); if (jual === null) return;
-  const min = prompt('Min Stok:', sp.min_stok); if (min === null) return;
+  const nama = prompt(t3('Nama Sparepart:', 'Spare Part Name:', '配件名称：'), sp.nama); if (nama === null) return;
+  const beli = prompt(t3('Harga Beli:', 'Purchase Price:', '进货价：'), sp.harga_beli); if (beli === null) return;
+  const jual = prompt(t3('Harga Jual:', 'Selling Price:', '售价：'), sp.harga_jual); if (jual === null) return;
+  const min = prompt(t3('Min Stok:', 'Min Stock:', '最低库存：'), sp.min_stok); if (min === null) return;
   try {
     await dbOk(supabaseClient.from('sparepart').update({ nama: nama.trim() || sp.nama, harga_jual: +jual || 0, min_stok: +min || 0 }).eq('id', id));
     await simpanModal('sparepart', id, +beli || 0);
@@ -3058,7 +3065,7 @@ async function editSparePart(id) {
 
 async function hapusSparePart(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
-  if (!confirm('Hapus sparepart ini?')) return;
+  if (!confirm(t3('Hapus sparepart ini?', 'Delete this spare part?', '确定删除此配件吗？'))) return;
   try {
     await dbOk(supabaseClient.from('sparepart').delete().eq('id', id));
     await catatLog('HAPUS_SPAREPART', 'Menghapus sparepart ID: ' + id);
@@ -3092,7 +3099,7 @@ function editSupplier(id) {
 }
 
 async function hapusSupplier(id) {
-  if (!isAdmin() || !confirm('Hapus supplier ini?')) return;
+  if (!isAdmin() || !confirm(t3('Hapus supplier ini?', 'Delete this supplier?', '确定删除此供应商吗？'))) return;
   try {
     await dbOk(supabaseClient.from('supplier').delete().eq('id', id));
     await catatLog('HAPUS_SUPPLIER', 'Hapus supplier ID: ' + id);
@@ -3267,11 +3274,12 @@ function render() {
 
 
   // 2. Dropdown
-  const optBank = '<option value="">-- pilih rekening --</option>' + (db.bank || []).map(b => `<option value="${esc(b.id)}">${esc(b.nama)}${b.no ? ' (' + esc(b.no) + ')' : ''}</option>`).join('');
+  const lblStokOpt = t3('stok', 'stock', '库存');
+  const optBank = `<option value="">${t3('-- pilih rekening --', '-- select bank --', '-- 选择银行账户 --')}</option>` + (db.bank || []).map(b => `<option value="${esc(b.id)}">${esc(b.nama)}${b.no ? ' (' + esc(b.no) + ')' : ''}</option>`).join('');
   ['kasBank', 'bankKasir', 'bankDp', 'bankBaterai', 'beBank'].forEach(id => setSelect(id, optBank));
-  setSelect('selProduk', db.produk.filter(p => p.stok > 0).map(p => `<option value="${esc(p.id)}">${esc(p.nama)} (stok ${p.stok}) - ${rp(p.harga_jual)}</option>`).join('') || '<option value="">Tidak ada stok</option>');
-  setSelect('selSparePart', '<option value="">-- pilih --</option>' + db.sparePart.map(sp => `<option value="${esc(sp.id)}" ${sp.stok === 0 ? 'disabled' : ''}>${esc(sp.nama)} - stok ${sp.stok}</option>`).join(''));
-  const optBat = '<option value="">-- pilih --</option>' + db.stokBaterai.map(sb => `<option value="${esc(sb.id)}" ${sb.stok === 0 ? 'disabled' : ''}>${esc(sb.tipe)} - stok ${sb.stok}</option>`).join('');
+  setSelect('selProduk', db.produk.filter(p => p.stok > 0).map(p => `<option value="${esc(p.id)}">${esc(p.nama)} (${lblStokOpt} ${p.stok}) - ${rp(p.harga_jual)}</option>`).join('') || `<option value="">${t3('Tidak ada stok', 'Out of stock', '暂无库存')}</option>`);
+  setSelect('selSparePart', `<option value="">${t3('-- pilih --', '-- select --', '-- 请选择 --')}</option>` + db.sparePart.map(sp => `<option value="${esc(sp.id)}" ${sp.stok === 0 ? 'disabled' : ''}>${esc(sp.nama)} - ${lblStokOpt} ${sp.stok}</option>`).join(''));
+  const optBat = `<option value="">${t3('-- pilih --', '-- select --', '-- 请选择 --')}</option>` + db.stokBaterai.map(sb => `<option value="${esc(sb.id)}" ${sb.stok === 0 ? 'disabled' : ''}>${esc(sb.tipe)} - ${lblStokOpt} ${sb.stok}</option>`).join('');
   setSelect('selBateraiServis', optBat);
   setSelect('bTipeSel', optBat);
   setSelect('beTipeSel', optBat);
@@ -3283,9 +3291,9 @@ function render() {
   setHTML('listProduk', listProd.length ? `
       <div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
       <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:15px;">
-      <input type="checkbox" id="checkAllProduk" onclick="toggleAllProduk(this)" style="width:20px;height:20px;"> Pilih Semua
+      <input type="checkbox" id="checkAllProduk" onclick="toggleAllProduk(this)" style="width:20px;height:20px;"> ${t3('Pilih Semua', 'Select All', '全选')}
       </label>
-      <button class="btn-sm ok" onclick="cetakBarcodeMassal()">🖨️ Cetak Barcode Terpilih</button>
+      <button class="btn-sm ok" onclick="cetakBarcodeMassal()">🖨️ ${t3('Cetak Barcode Terpilih', 'Print Selected Barcodes', '打印所选条形码')}</button>
     </div>` +
     listProd.map(p => {
       const low = (p.stok || 0) <= 2;
@@ -3298,19 +3306,19 @@ function render() {
               ${p.merek ? `<div style="font-size:13px;color:#475569;font-weight:600;">${esc(p.merek)}</div>` : ''}
             </div>
           </div>
-          <div class="ic-stock ${low ? 'low' : ''}">Stok: ${p.stok}${low ? ' ⚠️' : ''}</div>
+          <div class="ic-stock ${low ? 'low' : ''}">${t3('Stok', 'Stock', '库存')}: ${p.stok}${low ? ' ⚠️' : ''}</div>
         </div>
         <div class="ic-grid" style="margin-bottom:10px;">
-          <div class="ic-cell"><span class="ic-lbl">Harga Jual</span><span class="ic-val">${rp(p.harga_jual)}</span></div>
-          <div class="ic-cell"><span class="ic-lbl">Barcode</span><span class="ic-val" style="font-size:13px;font-weight:600;color:#475569;">${esc(p.barcode || '-')}</span></div>
+          <div class="ic-cell"><span class="ic-lbl">${t3('Harga Jual', 'Selling Price', '售价')}</span><span class="ic-val">${rp(p.harga_jual)}</span></div>
+          <div class="ic-cell"><span class="ic-lbl">${t3('Barcode', 'Barcode', '条形码')}</span><span class="ic-val" style="font-size:13px;font-weight:600;color:#475569;">${esc(p.barcode || '-')}</span></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn-sm blue" onclick="editProduk('${esc(p.id)}')">✏️ Edit</button>
-          <button class="btn-sm warn" onclick="cetakBarcode('${esc(p.id)}')">🏷️ Barcode</button>
-          ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusProduk('${esc(p.id)}')">🗑️ Hapus</button>` : ''}
+          <button class="btn-sm blue" onclick="editProduk('${esc(p.id)}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
+          <button class="btn-sm warn" onclick="cetakBarcode('${esc(p.id)}')">🏷️ ${t3('Barcode', 'Barcode', '条形码')}</button>
+          ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusProduk('${esc(p.id)}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
         </div>
       </div>`;
-    }).join('') : '<div class="empty" style="grid-column:1/-1;">Belum ada produk</div>');
+    }).join('') : `<div class="empty" style="grid-column:1/-1;">${t3('Belum ada produk', 'No products yet', '暂无商品')}</div>`);
 
   // 4. Sparepart
   const cariSp = txt('cariSp').toLowerCase();
@@ -3324,18 +3332,18 @@ function render() {
           <div class="ic-title">${esc(sp.nama)}</div>
           <div style="font-size:13px;color:#475569;font-weight:600;">${esc(sp.kategori || '-')}</div>
         </div>
-        <div class="ic-stock ${low ? 'low' : ''}">Stok: ${sp.stok}${low ? ' ⚠️' : ''}</div>
+        <div class="ic-stock ${low ? 'low' : ''}">${t3('Stok', 'Stock', '库存')}: ${sp.stok}${low ? ' ⚠️' : ''}</div>
       </div>
       <div class="ic-grid" style="margin-bottom:10px;">
-        <div class="ic-cell"><span class="ic-lbl">Harga Jual</span><span class="ic-val">${rp(sp.harga_jual)}</span></div>
-        ${isPemilik() ? `<div class="ic-cell"><span class="ic-lbl">Harga Beli</span><span class="ic-val">${rp(sp.harga_beli)}</span></div>` : `<div class="ic-cell"><span class="ic-lbl">Min Stok</span><span class="ic-val">${sp.min_stok ?? 0}</span></div>`}
+        <div class="ic-cell"><span class="ic-lbl">${t3('Harga Jual', 'Selling Price', '售价')}</span><span class="ic-val">${rp(sp.harga_jual)}</span></div>
+        ${isPemilik() ? `<div class="ic-cell"><span class="ic-lbl">${t3('Harga Beli', 'Purchase Price', '进货价')}</span><span class="ic-val">${rp(sp.harga_beli)}</span></div>` : `<div class="ic-cell"><span class="ic-lbl">${t3('Min Stok', 'Min Stock', '最低库存')}</span><span class="ic-val">${sp.min_stok ?? 0}</span></div>`}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${isAdmin() ? `<button class="btn-sm blue" onclick="editSparePart('${id}')">✏️ Edit</button>` : ''}
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusSparePart('${id}')">🗑️ Hapus</button>` : ''}
+        ${isAdmin() ? `<button class="btn-sm blue" onclick="editSparePart('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>` : ''}
+        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusSparePart('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Belum ada sparepart</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada sparepart', 'No spare parts yet', '暂无配件')}</div>`);
 
   // 5. Stok baterai
   setHTML('listStokBaterai', db.stokBaterai.length ? db.stokBaterai.map(sb => {
@@ -3344,28 +3352,33 @@ function render() {
     return `<div class="item-card ${low ? 'low-stock' : ''}">
       <div class="ic-head">
         <div class="ic-title">🔋 ${esc(sb.tipe)}</div>
-        <div class="ic-stock ${low ? 'low' : ''}">Stok: ${sb.stok}${low ? ' ⚠️' : ''}</div>
+        <div class="ic-stock ${low ? 'low' : ''}">${t3('Stok', 'Stock', '库存')}: ${sb.stok}${low ? ' ⚠️' : ''}</div>
       </div>
       <div class="ic-grid" style="margin-bottom:10px;">
-        <div class="ic-cell"><span class="ic-lbl">Harga Jual</span><span class="ic-val">${rp(sb.harga_jual)}</span></div>
-        ${isPemilik() ? `<div class="ic-cell"><span class="ic-lbl">Harga Beli</span><span class="ic-val">${rp(sb.harga_beli)}</span></div>` : `<div class="ic-cell"><span class="ic-lbl">Min Stok</span><span class="ic-val">${sb.min_stok ?? 0}</span></div>`}
+        <div class="ic-cell"><span class="ic-lbl">${t3('Harga Jual', 'Selling Price', '售价')}</span><span class="ic-val">${rp(sb.harga_jual)}</span></div>
+        ${isPemilik() ? `<div class="ic-cell"><span class="ic-lbl">${t3('Harga Beli', 'Purchase Price', '进货价')}</span><span class="ic-val">${rp(sb.harga_beli)}</span></div>` : `<div class="ic-cell"><span class="ic-lbl">${t3('Min Stok', 'Min Stock', '最低库存')}</span><span class="ic-val">${sb.min_stok ?? 0}</span></div>`}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${isAdmin() ? `<button class="btn-sm blue" onclick="editStokBaterai('${id}')">✏️ Edit</button>` : ''}
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusStokBaterai('${id}')">🗑️ Hapus</button>` : ''}
+        ${isAdmin() ? `<button class="btn-sm blue" onclick="editStokBaterai('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>` : ''}
+        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusStokBaterai('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Kosong</div>');
+  }).join('') : `<div class="empty">${t3('Kosong', 'Empty', '暂无数据')}</div>`);
 
   // 6. Servis
   const srv = db.servis.filter(s => !filterServisStatus || s.status === filterServisStatus);
   setHTML('listServis', srv.length ? srv.map(s => {
     const id = esc(s.id);
-    const btnBayar = (!s.paid && s.sisa > 0) ? `<button class="btn-sm ok" onclick="bayarSisaServis('${id}')">Bayar Sisa</button>` : '';
-    const btnStruk = s.paid ? `<button class="btn-sm blue" onclick="cetakStrukServis('${id}')">Struk</button>` : '';
-    const btnKartu = s.tgl_garansi_servis_sampai ? `<button class="btn-sm blue" onclick="cetakKartuGaransiServis('${id}')">Kartu</button><button class="btn-sm ok" onclick="generateDigitalWarranty('${id}', 'servis')">📸 E-Warranty</button>` : '';
-    const btnKlaim = bisaKlaimGaransi(s) ? `<button class="btn-sm warn" onclick="mulaiKlaimGaransi('${id}')">Klaim (${getRules().maxKlaim - (s.klaim_count || 0)}x)</button>` : '';
-    const lblStatus = { antri: '✔ Diterima', proses: '⚙️ Dikerjakan', selesai: '✅ Selesai', diambil: '📦 Sudah Diambil' }[s.status] || s.status.toUpperCase();
+    const btnBayar = (!s.paid && s.sisa > 0) ? `<button class="btn-sm ok" onclick="bayarSisaServis('${id}')">${t3('Bayar Sisa', 'Pay Balance', '结清余款')}</button>` : '';
+    const btnStruk = s.paid ? `<button class="btn-sm blue" onclick="cetakStrukServis('${id}')">${t3('Struk', 'Receipt', '小票')}</button>` : '';
+    const btnKartu = s.tgl_garansi_servis_sampai ? `<button class="btn-sm blue" onclick="cetakKartuGaransiServis('${id}')">${t3('Kartu', 'Card', '保修卡')}</button><button class="btn-sm ok" onclick="generateDigitalWarranty('${id}', 'servis')">📸 E-Warranty</button>` : '';
+    const btnKlaim = bisaKlaimGaransi(s) ? `<button class="btn-sm warn" onclick="mulaiKlaimGaransi('${id}')">${t3('Klaim', 'Claim', '保修')} (${getRules().maxKlaim - (s.klaim_count || 0)}x)</button>` : '';
+    const lblStatus = {
+      antri: t3('✔ Diterima', '✔ Received', '✔ 已受理'),
+      proses: t3('⚙️ Dikerjakan', '⚙️ In Progress', '⚙️ 维修中'),
+      selesai: t3('✅ Selesai', '✅ Done', '✅ 已完成'),
+      diambil: t3('📦 Sudah Diambil', '📦 Picked Up', '📦 已取件')
+    }[s.status] || s.status.toUpperCase();
     const _l = (typeof _getWaLang === 'function') ? _getWaLang() : 'id';
     const _t = {
       id: { keluhan: 'Keluhan', kondisi: 'Kondisi Awal', total: 'Total', lunas: 'LUNAS', sisa: 'Sisa', garansi: 'Garansi s/d', diambil: 'Diambil' },
@@ -3382,17 +3395,17 @@ function render() {
       ${Array.isArray(s.foto_kondisi) && s.foto_kondisi.length ? `<div style="display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap;">${s.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;" alt="Foto kondisi">`).join('')}</div>` : ''}
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         ${s.status === 'diambil'
-          ? (s.ttd_ambil || s.tgl_diambil ? `<button class="btn-sm ok" onclick="lihatBuktiAmbil('${id}')">✍️ Bukti Ambil</button>` : '')
+          ? (s.ttd_ambil || s.tgl_diambil ? `<button class="btn-sm ok" onclick="lihatBuktiAmbil('${id}')">✍️ ${t3('Bukti Ambil', 'Pickup Proof', '取件凭证')}</button>` : '')
           : (s.status === 'selesai'
-              ? `<button class="btn-sm ok" onclick="ubahStatusServis('${id}')">✍️ Ambil &amp; TTD</button>`
-              : `<button class="btn-sm blue" onclick="ubahStatusServis('${id}')">Status →</button>`)}
-        <button class="btn-sm ghost" onclick="cetakNotaServis('${id}')">Nota</button>
-        ${s.telp ? `<button class="btn-sm ok" onclick="waServisMasuk('${id}')">WA Terima</button>` : ''}
+              ? `<button class="btn-sm ok" onclick="ubahStatusServis('${id}')">✍️ ${t3('Ambil &amp; TTD', 'Pickup &amp; Sign', '取件签名')}</button>`
+              : `<button class="btn-sm blue" onclick="ubahStatusServis('${id}')">${t3('Status →', 'Status →', '状态 →')}</button>`)}
+        <button class="btn-sm ghost" onclick="cetakNotaServis('${id}')">${t3('Nota', 'Ticket', '维修单')}</button>
+        ${s.telp ? `<button class="btn-sm ok" onclick="waServisMasuk('${id}')">${t3('WA Terima', 'WA Received', 'WA 受理')}</button>` : ''}
         ${btnBayar}${btnStruk}${btnKartu}${btnKlaim}
         ${s.telp ? `<button class="btn-sm warn" onclick="waServisSelesai('${id}')">WA</button>` : ''}
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusServis('${id}')">Hapus</button>` : ''}
+        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusServis('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
         </div></div>`;
-  }).join('') : '<div class="empty">Tidak ada servis</div>');
+  }).join('') : `<div class="empty">${t3('Tidak ada servis', 'No service tickets', '暂无维修单')}</div>`);
   if ($('hasilCekGaransi')) renderCekGaransi();
 
   // 7. Riwayat baterai
@@ -3401,19 +3414,19 @@ function render() {
     .sort((a, b) => new Date(a.tgl_expired) - new Date(b.tgl_expired));
   setHTML('listBaterai', listB.length ? listB.map(b => {
     const sisa = Math.ceil((new Date(b.tgl_expired + 'T23:59:59') - new Date()) / 86400000);
-    let cls = 'ok', label = 'AKTIF';
+    let cls = 'ok', label = t3('AKTIF', 'ACTIVE', '有效');
     if (sisa < 0) {cls = 'danger';label = t3('EXPIRED', 'EXPIRED', '已过期');} else if (sisa <= 30) {cls = 'warn';label = t3('HAMPIR HABIS', 'EXPIRING SOON', '即将到期');}
     const id = esc(b.id);
     return `<div class="bat-item ${cls}">
-      <div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(b.customer)}</strong><span class="badge ${cls}">${label}${sisa >= 0 ? ' (' + sisa + ' hr)' : ''}</span></div>
-      <div style="font-size:12px;color:#475569;margin-top:2px">Barang: ${esc(b.produk)} - Baterai: ${esc(b.tipe)}<br>Tgl: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())} s/d ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}<br>Biaya: ${rp(b.biaya)} ${b.telp ? '- Telp: ' + esc(b.telp) : ''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(b.customer)}</strong><span class="badge ${cls}">${label}${sisa >= 0 ? ' (' + sisa + ' ' + t3('hr', 'd', '天') + ')' : ''}</span></div>
+      <div style="font-size:12px;color:#475569;margin-top:2px">${t3('Barang', 'Item', '手表')}: ${esc(b.produk)} - ${t3('Baterai', 'Battery', '电池')}: ${esc(b.tipe)}<br>${t3('Tgl', 'Date', '日期')}: ${new Date(b.tgl_ganti).toLocaleDateString(getDateLocale())} ${t3('s/d', 'to', '至')} ${new Date(b.tgl_expired).toLocaleDateString(getDateLocale())}<br>${t3('Biaya', 'Cost', '费用')}: ${rp(b.biaya)} ${b.telp ? '- ' + t3('Telp', 'Phone', '电话') + ': ' + esc(b.telp) : ''}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         ${b.telp ? `<button class="btn-sm warn" onclick="waReminderBaterai('${id}')">WA</button>` : ''}
-        <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">📄 Nota PDF</button>
-        <button class="btn-sm warn" onclick="mulaiKlaimBaterai('${id}')">Klaim / Ganti Lagi</button>
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusBaterai('${id}')">Hapus</button>` : ''}
+        <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">📄 ${t3('Nota PDF', 'PDF Receipt', 'PDF 单据')}</button>
+        <button class="btn-sm warn" onclick="mulaiKlaimBaterai('${id}')">${t3('Klaim / Ganti Lagi', 'Claim / Replace', '保修/再次更换')}</button>
+        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusBaterai('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div></div>`;
-  }).join('') : '<div class="empty">Belum ada data</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada data', 'No data yet', '暂无数据')}</div>`);
 
   // 8. Transaksi & kas kecil hari ini
   const trxHariIni = db.jual.filter(t => new Date(t.waktu).toDateString() === today);
@@ -3422,7 +3435,7 @@ function render() {
     return `<div class="item-card" style="margin-bottom:8px;">
       <div class="ic-head" style="margin-bottom:6px;">
         <div>
-          <div style="font-size:13px;color:#475569;font-weight:700;">🕒 ${jam(t.waktu)} · ${(t.items || []).length} item · ${esc(labelMetode(t.metode || 'tunai'))}</div>
+          <div style="font-size:13px;color:#475569;font-weight:700;">🕒 ${jam(t.waktu)} · ${(t.items || []).length} ${t3('item', 'item', '项')} · ${esc(labelMetode(t.metode || 'tunai'))}</div>
           ${t.cust_nama ? `<div style="font-size:13px;color:#0f1f3d;font-weight:600;">👤 ${esc(t.cust_nama)}</div>` : ''}
         </div>
         <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(t.total)}</div>
@@ -3430,10 +3443,10 @@ function render() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
         <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ Hapus</button>` : ''}
+        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Belum ada transaksi hari ini</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada transaksi hari ini', 'No transactions today', '今日暂无交易')}</div>`);
 
   const semuaKK = db.kas.filter(k => k.sumber === 'kas_kecil');
   const saldoKK = semuaKK.reduce((s, k) => s + (k.jenis === 'masuk' ? (k.nominal || 0) : -(k.nominal || 0)), 0);
@@ -3445,8 +3458,8 @@ function render() {
   if ($('kkKeluarHari')) $('kkKeluarHari').textContent = rp(kkKeluar);
   if ($('kasSaldoKecil')) $('kasSaldoKecil').textContent = rp(saldoKK);
   const listKK = kkHari.slice(0, 10);
-  setHTML('listKasKecilKasir', listKK.length ? `<table><thead><tr><th>Jam</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>` +
-    listKK.map(k => `<tr><td>${jam(k.waktu)}</td><td>${esc(k.keterangan)}</td><td style="color:${k.jenis === 'masuk' ? '#16a34a' : '#dc2626'};font-weight:bold;">${k.jenis === 'masuk' ? '📥' : '📤'} ${rp(k.nominal)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">Belum ada catatan kas kecil hari ini.</div>');
+  setHTML('listKasKecilKasir', listKK.length ? `<table><thead><tr><th>${t3('Jam', 'Time', '时间')}</th><th>${t3('Keterangan', 'Description', '说明')}</th><th>${t3('Nominal', 'Amount', '金额')}</th></tr></thead><tbody>` +
+    listKK.map(k => `<tr><td>${jam(k.waktu)}</td><td>${esc(k.keterangan)}</td><td style="color:${k.jenis === 'masuk' ? '#16a34a' : '#dc2626'};font-weight:bold;">${k.jenis === 'masuk' ? '📥' : '📤'} ${rp(k.nominal)}</td></tr>`).join('') + '</tbody></table>' : `<div class="empty">${t3('Belum ada catatan kas kecil hari ini.', 'No petty cash records today.', '今日暂无零用现金记录。')}</div>`);
 
   // 9. Kas & bank
   const net = f => db.kas.filter(f).reduce((s, k) => s + (k.jenis === 'masuk' ? k.nominal : -k.nominal), 0);
@@ -3495,7 +3508,7 @@ function render() {
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
       <b style="color:${k.jenis === 'masuk' ? '#15803d' : '#b91c1c'};white-space:nowrap;">${k.jenis === 'masuk' ? '+' : '-'}${rp(k.nominal)}</b>
       ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusKas('${esc(k.id)}')" style="padding:4px 9px;min-height:28px;font-size:12px;border-radius:6px;line-height:1;">✕</button>` : ''}
-    </div></div>`).join('') || '<div class="empty">Tidak ada data</div>');
+    </div></div>`).join('') || `<div class="empty">${t3('Tidak ada data', 'No data', '暂无数据')}</div>`);
 
   setHTML('listBank', db.bank.length ? db.bank.map(b => {
     const id = esc(b.id);
@@ -3503,20 +3516,20 @@ function render() {
       <div class="ic-head">
         <div>
           <div class="ic-title">🏦 ${esc(b.nama)}</div>
-          <div style="font-size:13px;color:#475569;font-weight:600;">No. Rek: ${esc(b.no || '-')}</div>
+          <div style="font-size:13px;color:#475569;font-weight:600;">${t3('No. Rek', 'Acct No.', '账号')}: ${esc(b.no || '-')}</div>
         </div>
       </div>
       <div class="ic-grid" style="margin-bottom:10px;">
-        <div class="ic-cell"><span class="ic-lbl">Saldo Awal</span><span class="ic-val">${rp(b.saldo_awal)}</span></div>
-        <div class="ic-cell"><span class="ic-lbl">Saldo Saat Ini</span><span class="ic-val" style="color:#0284c7;">${rp(saldoBankSistem(b))}</span></div>
+        <div class="ic-cell"><span class="ic-lbl">${t3('Saldo Awal', 'Opening Balance', '期初余额')}</span><span class="ic-val">${rp(b.saldo_awal)}</span></div>
+        <div class="ic-cell"><span class="ic-lbl">${t3('Saldo Saat Ini', 'Current Balance', '当前余额')}</span><span class="ic-val" style="color:#0284c7;">${rp(saldoBankSistem(b))}</span></div>
       </div>
       ${isAdmin() ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm warn" onclick="rekonsiliasiBank('${id}')">🔄 Rekon</button>
-        <button class="btn-sm blue" onclick="editBank('${id}')">✏️ Edit</button>
-        <button class="btn-sm danger" onclick="hapusBank('${id}')">🗑️ Hapus</button>
+        <button class="btn-sm warn" onclick="rekonsiliasiBank('${id}')">🔄 ${t3('Rekon', 'Reconcile', '对账')}</button>
+        <button class="btn-sm blue" onclick="editBank('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
+        <button class="btn-sm danger" onclick="hapusBank('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>
       </div>` : ''}
     </div>`;
-  }).join('') : '<div class="empty">Belum ada rekening</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada rekening', 'No bank accounts yet', '暂无银行账户')}</div>`);
 
   // 10. Supplier & hutang
   setHTML('listSupplier', db.supplier.length ? db.supplier.map(s => {
@@ -3531,33 +3544,33 @@ function render() {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm blue" onclick="editSupplier('${id}')">✏️ Edit</button>
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusSupplier('${id}')">🗑️ Hapus</button>` : ''}
+        <button class="btn-sm blue" onclick="editSupplier('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
+        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusSupplier('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Belum ada supplier</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada supplier', 'No suppliers yet', '暂无供应商')}</div>`);
 
   const hutang = db.pembelian.filter(p => p.status === 'hutang').sort((a, b) => String(a.jatuh_tempo || '9999').localeCompare(String(b.jatuh_tempo || '9999')));
   const totalHutang = hutang.reduce((s, p) => s + (p.total || 0), 0);
   const hariIniStr = tglLokal();
   setHTML('listHutang', hutang.length
-    ? `<div style="margin-bottom:10px;font-weight:800;font-size:15px;">Total Hutang Usaha: <span style="color:#dc2626">${rp(totalHutang)}</span> (${hutang.length} faktur)</div>` +
+    ? `<div style="margin-bottom:10px;font-weight:800;font-size:15px;">${t3('Total Hutang Usaha', 'Total Accounts Payable', '应付账款总计')}: <span style="color:#dc2626">${rp(totalHutang)}</span> (${hutang.length} ${t3('faktur', 'invoices', '张发票')})</div>` +
       hutang.map(p => {
         const telat = p.jatuh_tempo && p.jatuh_tempo < hariIniStr;
-        const tempo = p.jatuh_tempo ? `<div style="font-size:12px;font-weight:700;color:${telat ? '#dc2626' : '#64748b'};">${telat ? '⚠️ TERLAMBAT — ' : 'Jatuh tempo: '}${new Date(p.jatuh_tempo + 'T00:00:00').toLocaleDateString(getDateLocale())}</div>` : '';
+        const tempo = p.jatuh_tempo ? `<div style="font-size:12px;font-weight:700;color:${telat ? '#dc2626' : '#64748b'};">${telat ? t3('⚠️ TERLAMBAT — ', '⚠️ OVERDUE — ', '⚠️ 已逾期 — ') : t3('Jatuh tempo: ', 'Due date: ', '到期日：')}${new Date(p.jatuh_tempo + 'T00:00:00').toLocaleDateString(getDateLocale())}</div>` : '';
         return `<div class="item-card ${telat ? 'low-stock' : ''}">
           <div class="ic-head" style="margin-bottom:6px;">
             <div>
               <div class="ic-title">${esc(p.supplier_nama)}</div>
-              <div style="font-size:12px;color:#475569;">Faktur: ${esc(p.no_faktur || p.id)} · ${new Date(p.waktu).toLocaleDateString(getDateLocale())}</div>
+              <div style="font-size:12px;color:#475569;">${t3('Faktur', 'Invoice', '发票')}: ${esc(p.no_faktur || p.id)} · ${new Date(p.waktu).toLocaleDateString(getDateLocale())}</div>
               ${tempo}
             </div>
             <div style="font-size:16px;font-weight:900;color:#b91c1c;white-space:nowrap;">${rp(p.total)}</div>
           </div>
-          ${isAdmin() ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm ok" onclick="lunasiHutang('${esc(p.id)}')">✅ Lunasi Hutang</button></div>` : ''}
+          ${isAdmin() ? `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm ok" onclick="lunasiHutang('${esc(p.id)}')">✅ ${t3('Lunasi Hutang', 'Pay Debt', '结清欠款')}</button></div>` : ''}
         </div>`;
       }).join('')
-    : '<div class="empty">Tidak ada hutang</div>');
+    : `<div class="empty">${t3('Tidak ada hutang', 'No outstanding debt', '暂无欠款')}</div>`);
 
   if (isAdmin()) renderBebanTetap();
 
@@ -3580,17 +3593,17 @@ function render() {
       </div>
       <div class="ic-grid" style="margin-bottom:10px;">
         <div class="ic-cell" style="grid-column:span 2;flex-direction:row;justify-content:space-between;align-items:center;">
-          <span class="ic-lbl">Total Belanja</span>
+          <span class="ic-lbl">${t3('Total Belanja', 'Total Spend', '累计消费')}</span>
           <span class="ic-val">${rp(total)}</span>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm blue" onclick="showCustomerHistoryById('${id}')">📋 Riwayat</button>
+        <button class="btn-sm blue" onclick="showCustomerHistoryById('${id}')">📋 ${t3('Riwayat', 'History', '记录')}</button>
         ${p.telp && p.telp !== '-' ? `<button class="btn-sm ok" onclick="waPelanggan('${id}')">📲 WA</button>` : ''}
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusPelanggan('${id}')">🗑️ Hapus</button>` : ''}
+        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusPelanggan('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Belum ada data pelanggan</div>');
+  }).join('') : `<div class="empty">${t3('Belum ada data pelanggan', 'No customers yet', '暂无客户数据')}</div>`);
 
   // 12. Laporan
   const L = hitungLaporan();
@@ -3606,7 +3619,7 @@ function render() {
       mapP[i.nama].qty += (i.qty || 0); mapP[i.nama].omzet += (i.qty || 0) * (i.harga || 0);
     }));
     const topP = Object.entries(mapP).sort((a, b) => b[1].qty - a[1].qty).slice(0, 10);
-    setHTML('tblLaris', topP.length ? topP.map(([nama, v]) => `<tr><td>${esc(nama)}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Belum ada penjualan</td></tr>');
+    setHTML('tblLaris', topP.length ? topP.map(([nama, v]) => `<tr><td>${esc(nama)}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">${t3('Belum ada penjualan', 'No sales yet', '暂无销售记录')}</td></tr>`);
   }
   if ($('tblLarisSp')) {
     const mapSp = {};
@@ -3615,15 +3628,16 @@ function render() {
       mapSp[p.nama].qty += (p.qty || 0); mapSp[p.nama].nilai += (p.qty || 0) * (p.harga || 0);
     }));
     const topSp = Object.entries(mapSp).sort((a, b) => b[1].qty - a[1].qty).slice(0, 10);
-    setHTML('tblLarisSp', topSp.length ? topSp.map(([nama, v]) => `<tr><td>${esc(nama)}</td><td>${v.qty}</td><td>${rp(v.nilai)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">Belum ada pemakaian sparepart</td></tr>');
+    setHTML('tblLarisSp', topSp.length ? topSp.map(([nama, v]) => `<tr><td>${esc(nama)}</td><td>${v.qty}</td><td>${rp(v.nilai)}</td></tr>`).join('') : `<tr><td colspan="3" class="empty">${t3('Belum ada pemakaian sparepart', 'No spare part usage yet', '暂无配件使用记录')}</td></tr>`);
   }
   if ($('stokAlert')) {
+    const lblSisa = t3('sisa', 'left', '剩余');
     const low = [
-      ...db.produk.filter(p => p.stok <= 2).map(p => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge proses">JAM</span> <b>${esc(p.nama)}</b> — sisa <b style="color:#f87171">${p.stok}</b></div>`),
-      ...db.sparePart.filter(sp => sp.stok <= sp.min_stok).map(sp => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge warn">PART</span> <b>${esc(sp.nama)}</b> — sisa <b style="color:#f87171">${sp.stok}</b> (min ${sp.min_stok})</div>`),
-      ...db.stokBaterai.filter(sb => sb.stok <= sb.min_stok).map(sb => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge ok">BAT</span> <b>${esc(sb.tipe)}</b> — sisa <b style="color:#f87171">${sb.stok}</b> (min ${sb.min_stok})</div>`)
+      ...db.produk.filter(p => p.stok <= 2).map(p => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge proses">${t3('JAM', 'WATCH', '手表')}</span> <b>${esc(p.nama)}</b> — ${lblSisa} <b style="color:#f87171">${p.stok}</b></div>`),
+      ...db.sparePart.filter(sp => sp.stok <= sp.min_stok).map(sp => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge warn">${t3('PART', 'PART', '配件')}</span> <b>${esc(sp.nama)}</b> — ${lblSisa} <b style="color:#f87171">${sp.stok}</b> (min ${sp.min_stok})</div>`),
+      ...db.stokBaterai.filter(sb => sb.stok <= sb.min_stok).map(sb => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;"><span class="badge ok">${t3('BAT', 'BAT', '电池')}</span> <b>${esc(sb.tipe)}</b> — ${lblSisa} <b style="color:#f87171">${sb.stok}</b> (min ${sb.min_stok})</div>`)
     ];
-    setHTML('stokAlert', low.length ? low.join('') : '<div class="empty">Semua stok aman 👍</div>');
+    setHTML('stokAlert', low.length ? low.join('') : `<div class="empty">${t3('Semua stok aman 👍', 'All stock levels are healthy 👍', '所有库存充足 👍')}</div>`);
   }
   setVal('lrOmzet', rp(L.omzet)); setVal('lrHpp', '-' + rp(L.totalHpp)); setVal('lrLabaKotor', rp(L.labaKotorOmzet));
   setVal('lrBebanKasKecil', '-' + rp(L.bebanKasKecil)); setVal('lrBebanMdr', '-' + rp(L.bebanMdr));
@@ -3722,13 +3736,13 @@ function mulaiKlaimGaransiProduk(jualId) {
 
   const st = statusGaransiProduk(j);
   if (st.sisa < 0) {
-    if (!confirm(`⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nJangan janjikan gratis sebelum disetujui Admin/Pemilik (wajib otorisasi saat simpan).\n\nLanjutkan?`)) return;
+    if (!confirm(t3(`⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nJangan janjikan gratis sebelum disetujui Admin/Pemilik (wajib otorisasi saat simpan).\n\nLanjutkan?`, `⚠️ WARRANTY EXPIRED WARNING\n\nWarranty for receipt ${j.id} expired ${Math.abs(st.sisa)} day(s) ago.\nDo not promise free service before Admin/Owner approval (authorization required on save).\n\nContinue?`, `⚠️ 保修已过期警告\n\n单据 ${j.id} 的保修期已过期 ${Math.abs(st.sisa)} 天。\n未经管理员/店主批准请勿承诺免费（保存时需授权）。\n\n是否继续？`))) return;
   }
 
   let namaBarang = j.items?.[0]?.nama || '-';
   if ((j.items || []).length > 1) {
     const pilihan = j.items.map((it, i) => `${i + 1}. ${it.nama}`).join('\n');
-    const idx = prompt(`Nota ini berisi beberapa barang, pilih yang diklaim:\n${pilihan}`, '1');
+    const idx = prompt(t3(`Nota ini berisi beberapa barang, pilih yang diklaim:\n${pilihan}`, `This receipt contains multiple items, select the one to claim:\n${pilihan}`, `此单据包含多个商品，请选择要保修的项目：\n${pilihan}`), '1');
     if (idx === null) return;
     const i = (+idx || 1) - 1;
     if (j.items[i]) namaBarang = j.items[i].nama;
@@ -3802,7 +3816,7 @@ async function auditSistem() {
   console.log('Fungsi hilang:', laporan.fungsiHilang.length ? laporan.fungsiHilang : 'aman');
   console.log('Elemen HTML hilang:', laporan.htmlHilang.length ? laporan.htmlHilang : 'aman');
   console.log('Tabel error:', laporan.tabelError.length ? laporan.tabelError : 'aman');
-  alert(`=== AUDIT SISTEM ===\n\nFungsi hilang: ${laporan.fungsiHilang.length}\nElemen HTML hilang: ${laporan.htmlHilang.length}\nTabel error: ${laporan.tabelError.length}\n\nBuka Console (F12) untuk detail.`);
+  alert(t3(`=== AUDIT SISTEM ===\n\nFungsi hilang: ${laporan.fungsiHilang.length}\nElemen HTML hilang: ${laporan.htmlHilang.length}\nTabel error: ${laporan.tabelError.length}\n\nBuka Console (F12) untuk detail.`, `=== SYSTEM AUDIT ===\n\nMissing functions: ${laporan.fungsiHilang.length}\nMissing HTML elements: ${laporan.htmlHilang.length}\nTable errors: ${laporan.tabelError.length}\n\nOpen Console (F12) for details.`, `=== 系统审计 ===\n\n缺失函数：${laporan.fungsiHilang.length}\n缺失 HTML 元素：${laporan.htmlHilang.length}\n错误数据表：${laporan.tabelError.length}\n\n请打开控制台 (F12) 查看详情。`));
 }
 
 
@@ -3829,20 +3843,21 @@ function pasangUIHitungStok() {
   ov.innerHTML = `
     <div style="background:#ffffff;color:#0f172a;max-width:480px;width:calc(100% - 24px);margin:5vh auto;border-radius:12px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;">
       <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
-        <b style="color:#0f172a;font-size:16px;">📋 Hitung Stok Fisik</b>
+        <b style="color:#0f172a;font-size:16px;">📋 ${t3('Hitung Stok Fisik', 'Physical Stock Count', '实物库存盘点')}</b>
         <button onclick="tutupHitungStok()" style="border:none;background:#f1f5f9;color:#0f172a;font-size:16px;cursor:pointer;width:32px;height:32px;border-radius:8px;">✕</button>
       </div>
       <div style="padding:10px 16px;font-size:12px;color:#475569;">
-        Hitung barang di rak lalu isi jumlahnya di sini. <b style="color:#0f172a">Hasil ini hanya draft</b>
-        untuk dicocokkan Admin/Pemilik &mdash; jumlahnya tidak langsung mengubah stok.
+        ${t3('Hitung barang di rak lalu isi jumlahnya di sini. <b style="color:#0f172a">Hasil ini hanya draft</b> untuk dicocokkan Admin/Pemilik &mdash; jumlahnya tidak langsung mengubah stok.',
+             'Count items on shelves and enter quantities here. <b style="color:#0f172a">This is a draft only</b> for Admin/Owner review &mdash; it does not immediately change stock.',
+             '盘点货架商品并在此填写数量。<b style="color:#0f172a">此结果仅为草稿</b>，供管理员/店主核对 &mdash; 不会立即更改库存。')}
       </div>
       <div style="padding:0 16px 10px;">
-        <input id="cariHitungStok" placeholder="Cari nama barang..." oninput="renderHitungStokInput()"
+        <input id="cariHitungStok" placeholder="${t3('Cari nama barang...', 'Search item name...', '搜索商品名称...')}" oninput="renderHitungStokInput()"
           style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#0f172a;font-size:14px;">
       </div>
       <div id="listHitungStokInput" style="flex:1;overflow-y:auto;padding:0 16px;"></div>
       <div style="padding:12px 16px;border-top:1px solid #e2e8f0;">
-        <button onclick="kirimHitungStok()" style="width:100%;padding:12px;background:#16a34a;color:#ffffff;border:none;border-radius:8px;font-weight:700;font-size:15px;">Kirim Hasil Hitung</button>
+        <button onclick="kirimHitungStok()" style="width:100%;padding:12px;background:#16a34a;color:#ffffff;border:none;border-radius:8px;font-weight:700;font-size:15px;">${t3('Kirim Hasil Hitung', 'Submit Stock Count', '提交盘点结果')}</button>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -3908,7 +3923,7 @@ function pasangUIPembelian() {
   const kartuHutang = $('listHutang').parentElement;
   const wrap = document.createElement('div');
   wrap.className = 'card';
-  wrap.innerHTML = '<button id="btnCatatPembelian" class="btn" onclick="bukaFormPembelian()">🧾 Catat Pembelian dari Supplier</button>';
+  wrap.innerHTML = `<button id="btnCatatPembelian" class="btn" onclick="bukaFormPembelian()">🧾 ${t3('Catat Pembelian dari Supplier', 'Record Supplier Purchase', '记录供应商采购')}</button>`;
   kartuHutang.parentElement.insertBefore(wrap, kartuHutang);
 
   const ov = document.createElement('div');
@@ -3918,35 +3933,35 @@ function pasangUIPembelian() {
   ov.innerHTML = `
     <div style="background:#fff;color:#0f172a;max-width:520px;width:calc(100% - 24px);margin:3vh auto;border-radius:12px;box-sizing:border-box;padding:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <b style="font-size:16px">🧾 Catat Pembelian dari Supplier</b>
+        <b style="font-size:16px">🧾 ${t3('Catat Pembelian dari Supplier', 'Record Supplier Purchase', '记录供应商采购')}</b>
         <button onclick="tutupFormPembelian()" style="border:none;background:#f1f5f9;color:#0f172a;width:32px;height:32px;border-radius:8px;font-size:16px;">✕</button>
       </div>
-      <label style="font-size:12px;color:#475569">Supplier *</label>
+      <label style="font-size:12px;color:#475569">${t3('Supplier *', 'Supplier *', '供应商 *')}</label>
       <select id="pbSupplier" style="${gaya}"></select>
-      <label style="font-size:12px;color:#475569">No. Faktur / Nota Supplier</label>
-      <input id="pbFaktur" placeholder="Opsional" style="${gaya}">
-      <label style="font-size:12px;color:#475569">Pembayaran *</label>
+      <label style="font-size:12px;color:#475569">${t3('No. Faktur / Nota Supplier', 'Supplier Invoice / Receipt No.', '供应商发票/单据号')}</label>
+      <input id="pbFaktur" placeholder="${t3('Opsional', 'Optional', '选填')}" style="${gaya}">
+      <label style="font-size:12px;color:#475569">${t3('Pembayaran *', 'Payment *', '付款状态 *')}</label>
       <select id="pbStatus" onchange="aturFormPembelian()" style="${gaya}">
-        <option value="lunas">Lunas (bayar sekarang)</option>
-        <option value="hutang">Hutang (bayar nanti)</option>
+        <option value="lunas">${t3('Lunas (bayar sekarang)', 'Paid (pay now)', '已付清（立即付款）')}</option>
+        <option value="hutang">${t3('Hutang (bayar nanti)', 'Credit / Debt (pay later)', '赊账（稍后付款）')}</option>
       </select>
       <div id="pbWrapLunas">
-        <label style="font-size:12px;color:#475569">Metode bayar</label>
+        <label style="font-size:12px;color:#475569">${t3('Metode bayar', 'Payment Method', '支付方式')}</label>
         <select id="pbMetode" onchange="aturFormPembelian()" style="${gaya}">
-          <option value="tunai">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option>
+          <option value="tunai">${t3('Tunai', 'Cash', '现金')}</option><option value="transfer">${t3('Transfer', 'Transfer', '转账')}</option><option value="qris">QRIS</option>
         </select>
-        <div id="pbWrapBank"><label style="font-size:12px;color:#475569">Dari rekening</label><select id="pbBank" style="${gaya}"></select></div>
+        <div id="pbWrapBank"><label style="font-size:12px;color:#475569">${t3('Dari rekening', 'From Account', '付款账户')}</label><select id="pbBank" style="${gaya}"></select></div>
       </div>
       <div id="pbWrapHutang" style="display:none">
-        <label style="font-size:12px;color:#475569">Jatuh tempo pembayaran</label>
+        <label style="font-size:12px;color:#475569">${t3('Jatuh tempo pembayaran', 'Payment Due Date', '付款到期日')}</label>
         <input id="pbTempo" type="date" style="${gaya}">
       </div>
-      <b style="font-size:13px">Barang yang dibeli</b>
+      <b style="font-size:13px">${t3('Barang yang dibeli', 'Purchased Items', '采购商品')}</b>
       <div id="pbBaris" style="margin:6px 0"></div>
-      <button onclick="tambahBarisPembelian()" style="padding:8px 12px;border:1px dashed #94a3b8;background:#f8fafc;color:#0f172a;border-radius:8px;margin-bottom:10px;">+ Tambah Barang</button>
-      <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Total: <span id="pbTotal">Rp 0</span></div>
-      <button id="btnKirimPembelian" onclick="kirimPembelian()" style="width:100%;padding:12px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:15px;">Simpan Pembelian</button>
-      <div style="font-size:11px;color:#64748b;margin-top:8px;">Barang yang belum terdaftar harus dibuat dulu di menu Produk / Sparepart / Baterai (stok 0). Stok &amp; harga modal rata-rata diperbarui otomatis.</div>
+      <button onclick="tambahBarisPembelian()" style="padding:8px 12px;border:1px dashed #94a3b8;background:#f8fafc;color:#0f172a;border-radius:8px;margin-bottom:10px;">${t3('+ Tambah Barang', '+ Add Item', '+ 添加商品')}</button>
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px;">${t3('Total', 'Total', '总计')}: <span id="pbTotal">Rp 0</span></div>
+      <button id="btnKirimPembelian" onclick="kirimPembelian()" style="width:100%;padding:12px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:15px;">${t3('Simpan Pembelian', 'Save Purchase', '保存采购单')}</button>
+      <div style="font-size:11px;color:#64748b;margin-top:8px;">${t3('Barang yang belum terdaftar harus dibuat dulu di menu Produk / Sparepart / Baterai (stok 0). Stok &amp; harga modal rata-rata diperbarui otomatis.', 'Unregistered items must be created first in Products / Spare Parts / Batteries (stock 0). Stock &amp; average cost update automatically.', '未登记商品请先在商品/配件/电池菜单中创建（库存为 0）。库存和平均成本将自动更新。')}</div>
     </div>`;
   document.body.appendChild(ov);
 }
@@ -4088,15 +4103,15 @@ function pasangUIBebanBulanan() {
   kartu.className = 'card';
   kartu.id = 'kartuBebanBulanan';
   kartu.innerHTML = `
-    <h3>Pengeluaran Bulanan (Sewa, Listrik, Gaji, dll.)</h3>
+    <h3>${t3('Pengeluaran Bulanan (Sewa, Listrik, Gaji, dll.)', 'Monthly Expenses (Rent, Electricity, Salary, etc.)', '每月固定支出（房租、电费、工资等）')}</h3>
     <div id="ringkasBebanTetap" style="margin-bottom:8px;font-size:13px;"></div>
     <div id="listBebanTetap"></div>
     <div id="formBebanTetap" style="display:none;margin-top:10px;border-top:1px dashed #475569;padding-top:10px;">
-      <label>Tambah Beban Tetap (khusus Pemilik)</label>
-      <input id="bbNama" placeholder="Nama beban, contoh: Sewa Toko">
-      <input id="bbNominal" type="number" min="0" placeholder="Nominal per bulan (Rp)">
-      <input id="bbTgl" type="number" min="1" max="31" placeholder="Tanggal jatuh tempo tiap bulan (1-31)">
-      <button class="btn" onclick="tambahBebanTetap()">+ Tambah Beban</button>
+      <label>${t3('Tambah Beban Tetap (khusus Pemilik)', 'Add Fixed Expense (Owner Only)', '添加固定支出（仅店主）')}</label>
+      <input id="bbNama" placeholder="${t3('Nama beban, contoh: Sewa Toko', 'Expense name, e.g. Store Rent', '费用名称，例如：店租')}">
+      <input id="bbNominal" type="number" min="0" placeholder="${t3('Nominal per bulan (Rp)', 'Monthly amount (Rp)', '每月金额（Rp）')}">
+      <input id="bbTgl" type="number" min="1" max="31" placeholder="${t3('Tanggal jatuh tempo tiap bulan (1-31)', 'Monthly due date (1-31)', '每月到期日（1-31）')}">
+      <button class="btn" onclick="tambahBebanTetap()">${t3('+ Tambah Beban', '+ Add Expense', '+ 添加支出')}</button>
     </div>`;
   kartuKas.parentElement.insertBefore(kartu, kartuKas);
 }
@@ -4123,10 +4138,10 @@ function renderBebanTetap() {
     const selisih = Math.round((tempo - hariIni) / 86400000);
     let status;
     totalRencana += b.nominal;
-    if (bayar) { totalSudah += bayar.nominal; status = `<span style="color:#15803d;font-weight:700">✅ Sudah dibayar (${rp(bayar.nominal)} · ${new Date(bayar.waktu).toLocaleDateString(getDateLocale())})</span>`; }
-    else if (selisih < 0) status = `<span style="color:#b91c1c;font-weight:700">⚠️ TERLAMBAT ${Math.abs(selisih)} hari (tgl ${b.tgl_jatuh_tempo})</span>`;
-    else if (selisih <= 3) status = `<span style="color:#b45309;font-weight:700">⏳ ${selisih === 0 ? 'Jatuh tempo HARI INI' : 'Jatuh tempo ' + selisih + ' hari lagi'} (tgl ${b.tgl_jatuh_tempo})</span>`;
-    else status = `<span style="color:#64748b">Belum dibayar · Jatuh tempo tgl ${b.tgl_jatuh_tempo}</span>`;
+    if (bayar) { totalSudah += bayar.nominal; status = `<span style="color:#15803d;font-weight:700">✅ ${t3('Sudah dibayar', 'Paid', '已支付')} (${rp(bayar.nominal)} · ${new Date(bayar.waktu).toLocaleDateString(getDateLocale())})</span>`; }
+    else if (selisih < 0) status = `<span style="color:#b91c1c;font-weight:700">⚠️ ${t3(`TERLAMBAT ${Math.abs(selisih)} hari (tgl ${b.tgl_jatuh_tempo})`, `OVERDUE ${Math.abs(selisih)} day(s) (day ${b.tgl_jatuh_tempo})`, `已逾期 ${Math.abs(selisih)} 天（每月 ${b.tgl_jatuh_tempo} 日）`)}</span>`;
+    else if (selisih <= 3) status = `<span style="color:#b45309;font-weight:700">⏳ ${selisih === 0 ? t3('Jatuh tempo HARI INI', 'Due TODAY', '今日到期') : t3(`Jatuh tempo ${selisih} hari lagi`, `Due in ${selisih} day(s)`, `${selisih} 天后到期`)} (${t3('tgl', 'day', '日期')} ${b.tgl_jatuh_tempo})</span>`;
+    else status = `<span style="color:#64748b">${t3(`Belum dibayar · Jatuh tempo tgl ${b.tgl_jatuh_tempo}`, `Unpaid · Due day ${b.tgl_jatuh_tempo}`, `未支付 · 每月 ${b.tgl_jatuh_tempo} 日到期`)}</span>`;
     const id = esc(b.id);
     return `<div class="item-card ${!bayar && selisih < 0 ? 'low-stock' : ''}">
       <div class="ic-head" style="margin-bottom:6px;">
@@ -4137,13 +4152,13 @@ function renderBebanTetap() {
         <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(b.nominal)}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-        ${bayar ? '' : `<button class="btn-sm ok" onclick="bayarBebanTetap('${id}')">💵 Bayar</button>`}
-        ${isPemilik() ? `<button class="btn-sm blue" onclick="ubahBebanTetap('${id}')">✏️ Ubah</button><button class="btn-sm danger" onclick="hapusBebanTetap('${id}')">🗑️ Hapus</button>` : ''}
+        ${bayar ? '' : `<button class="btn-sm ok" onclick="bayarBebanTetap('${id}')">💵 ${t3('Bayar', 'Pay', '支付')}</button>`}
+        ${isPemilik() ? `<button class="btn-sm blue" onclick="ubahBebanTetap('${id}')">✏️ ${t3('Ubah', 'Edit', '修改')}</button><button class="btn-sm danger" onclick="hapusBebanTetap('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Belum ada beban tetap. Pemilik bisa menambahkannya di bawah.</div>';
+  }).join('') : `<div class="empty">${t3('Belum ada beban tetap. Pemilik bisa menambahkannya di bawah.', 'No fixed expenses yet. Owner can add them below.', '暂无固定支出。店主可在下方添加。')}</div>`;
   $('ringkasBebanTetap').innerHTML = daftar.length
-    ? `Rencana bulan ini: <b>${rp(totalRencana)}</b> &nbsp;|&nbsp; Sudah dibayar: <b style="color:#16a34a">${rp(totalSudah)}</b> &nbsp;|&nbsp; Sisa: <b style="color:#dc2626">${rp(Math.max(0, totalRencana - totalSudah))}</b>` : '';
+    ? `${t3('Rencana bulan ini', 'Planned this month', '本月计划')}: <b>${rp(totalRencana)}</b> &nbsp;|&nbsp; ${t3('Sudah dibayar', 'Paid', '已支付')}: <b style="color:#16a34a">${rp(totalSudah)}</b> &nbsp;|&nbsp; ${t3('Sisa', 'Remaining', '剩余')}: <b style="color:#dc2626">${rp(Math.max(0, totalRencana - totalSudah))}</b>` : '';
 }
 
 async function tambahBebanTetap() {
@@ -4164,9 +4179,9 @@ async function tambahBebanTetap() {
 async function ubahBebanTetap(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa mengubah beban', 'err');
   const b = (db.bebanTetap || []).find(x => x.id === id); if (!b) return;
-  const nama = prompt('Nama beban:', b.nama); if (nama === null) return;
-  const nominal = prompt('Nominal per bulan (Rp):', b.nominal); if (nominal === null) return;
-  const tgl = prompt('Tanggal jatuh tempo (1-31):', b.tgl_jatuh_tempo); if (tgl === null) return;
+  const nama = prompt(t3('Nama beban:', 'Expense Name:', '费用名称：'), b.nama); if (nama === null) return;
+  const nominal = prompt(t3('Nominal per bulan (Rp):', 'Monthly Amount (Rp):', '每月金额（Rp）：'), b.nominal); if (nominal === null) return;
+  const tgl = prompt(t3('Tanggal jatuh tempo (1-31):', 'Due Date (1-31):', '到期日（1-31）：'), b.tgl_jatuh_tempo); if (tgl === null) return;
   if (!(+nominal > 0) || !(+tgl >= 1 && +tgl <= 31)) return flash('Nominal / tanggal tidak valid', 'err');
   try {
     await dbOk(supabaseClient.from('beban_tetap').update({ nama: nama.trim() || b.nama, nominal: +nominal, tgl_jatuh_tempo: Math.floor(+tgl) }).eq('id', id));
@@ -4178,7 +4193,7 @@ async function ubahBebanTetap(id) {
 async function hapusBebanTetap(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus beban', 'err');
   const b = (db.bebanTetap || []).find(x => x.id === id); if (!b) return;
-  if (!confirm(`Hapus beban "${b.nama}" dari daftar?\n\nRiwayat pembayaran yang sudah tercatat di kas TIDAK ikut terhapus.`)) return;
+  if (!confirm(t3(`Hapus beban "${b.nama}" dari daftar?\n\nRiwayat pembayaran yang sudah tercatat di kas TIDAK ikut terhapus.`, `Delete expense "${b.nama}" from the list?\n\nPayment history already recorded in cash will NOT be deleted.`, `从列表中删除费用“${b.nama}”吗？\n\n已记入现金的付款记录不会被删除。`))) return;
   try {
     await dbOk(supabaseClient.from('beban_tetap').delete().eq('id', id));
     await catatLog('BEBAN_TETAP', `Menghapus beban tetap: ${b.nama}`);
@@ -4299,7 +4314,7 @@ async function simpanLogoToko() {
   try { await simpanLogoData(await resizeLogo(f)); if ($('fileLogoToko')) $('fileLogoToko').value = ''; }
   catch (e) { flash(e.message, 'err'); }
 }
-function hapusLogoToko() { if (confirm('Hapus logo dari semua nota?')) simpanLogoData(null); }
+function hapusLogoToko() { if (confirm(t3('Hapus logo dari semua nota?', 'Remove logo from all receipts?', '从所有单据中删除标志吗？'))) simpanLogoData(null); }
 
 // === INISIALISASI ===
 async function inisialisasi() {
@@ -4321,7 +4336,7 @@ async function inisialisasi() {
         body: fd
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
+      if (!res.ok) throw new Error(data.error?.message || t3('Upload gagal', 'Upload failed', '上传失败'));
 
       tempFotoBase64 = data.secure_url.replace('/upload/', '/upload/w_600,c_limit,q_auto,f_auto/');
       flash('Foto siap disimpan');
@@ -4688,7 +4703,7 @@ function renderQuickUI() {
 async function hapusAuditBarang(id) {
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus riwayat audit', 'err');
   const a = (db.auditBarang || []).find(x => x.id === id);
-  if (!confirm(`Hapus riwayat audit "${a ? a.nama_produk : id}"?\n\nCatatan: Ini hanya menghapus baris riwayat audit, tidak mengubah stok barang saat ini.`)) return;
+  if (!confirm(t3(`Hapus riwayat audit "${a ? a.nama_produk : id}"?\n\nCatatan: Ini hanya menghapus baris riwayat audit, tidak mengubah stok barang saat ini.`, `Delete audit history "${a ? a.nama_produk : id}"?\n\nNote: This only removes the audit log row and does not change current stock.`, `删除盘点记录“${a ? a.nama_produk : id}”吗？\n\n注意：此操作仅删除盘点记录，不会更改当前库存。`))) return;
   try {
     await dbOk(supabaseClient.from('audit_barang').delete().eq('id', id));
     await catatLog('HAPUS_AUDIT', `Menghapus riwayat audit ${id}${a ? ` (${a.nama_produk}, selisih ${a.selisih})` : ''}`);
@@ -4874,20 +4889,20 @@ function bukaIsiKasKecilModal() {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9700;display:flex;align-items:center;justify-content:center;padding:16px;';
   ov.innerHTML = `
     <div style="background:#fff;color:#0f172a;border:2px solid #f59e0b;border-radius:14px;max-width:440px;width:100%;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35);">
-      <h3 style="margin:0 0 10px;color:#0f1f3d;border-bottom:2px solid #fef3c7;padding-bottom:6px;">💰 Isi Saldo / Top-Up Kas Kecil</h3>
-      <label>Nominal Isi Kas Kecil (Rp)</label>
-      <input id="ikkNominal" type="number" min="1" placeholder="Contoh: 1000000" style="margin-bottom:8px;font-size:18px;font-weight:800;">
+      <h3 style="margin:0 0 10px;color:#0f1f3d;border-bottom:2px solid #fef3c7;padding-bottom:6px;">💰 ${t3('Isi Saldo / Top-Up Kas Kecil', 'Top-Up Petty Cash Balance', '零用现金充值')}</h3>
+      <label>${t3('Nominal Isi Kas Kecil (Rp)', 'Petty Cash Top-Up Amount (Rp)', '零用现金充值金额（Rp）')}</label>
+      <input id="ikkNominal" type="number" min="1" placeholder="${t3('Contoh: 1000000', 'e.g. 1000000', '例如：1000000')}" style="margin-bottom:8px;font-size:18px;font-weight:800;">
       <div class="tap-group">
-        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=300000">300rb</button>
-        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=500000">500rb</button>
-        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=1000000">1 Juta</button>
-        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=2000000">2 Juta</button>
+        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=300000">${t3('300rb', '300k', '30万')}</button>
+        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=500000">${t3('500rb', '500k', '50万')}</button>
+        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=1000000">${t3('1 Juta', '1M', '100万')}</button>
+        <button type="button" class="tap-btn ok-tap" onclick="$('ikkNominal').value=2000000">${t3('2 Juta', '2M', '200万')}</button>
       </div>
-      <label>Keterangan</label>
-      <input id="ikkKet" value="Isi Ulang / Saldo Awal Kas Kecil" style="margin-bottom:14px;">
+      <label>${t3('Keterangan', 'Description', '说明')}</label>
+      <input id="ikkKet" value="${t3('Isi Ulang / Saldo Awal Kas Kecil', 'Top-Up / Opening Petty Cash Balance', '零用现金充值 / 期初余额')}" style="margin-bottom:14px;">
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn ghost" onclick="$('modalIsiKasKecil').remove()">Batal</button>
-        <button type="button" class="btn ok" onclick="simpanIsiKasKecilAdmin()">💾 Simpan Saldo</button>
+        <button type="button" class="btn ghost" onclick="$('modalIsiKasKecil').remove()">${t3('Batal', 'Cancel', '取消')}</button>
+        <button type="button" class="btn ok" onclick="simpanIsiKasKecilAdmin()">💾 ${t3('Simpan Saldo', 'Save Balance', '保存余额')}</button>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -4943,23 +4958,23 @@ function bukaShiftClosing() {
         <span>Transaksi Hari Ini</span>: <b>${d.jmlJual}</b> <span>Jual</span> · <b>${d.jmlSrv}</b> <span>Servis</span> · <b>${d.jmlBat}</b> <span>Baterai</span>
       </div>
       <div class="checkout-summary" style="margin-bottom:12px;">
-        <div class="cs-row"><span>Tunai Masuk Hari Ini</span><b style="color:#15803d;">+${rp(d.tunaiMasuk)}</b></div>
-        <div class="cs-row"><span>Tunai Keluar (Kas Kecil/dll)</span><b style="color:#b91c1c;">-${rp(d.tunaiKeluar)}</b></div>
-        <div class="cs-row total"><span>Seharusnya di Laci (Sistem)</span><span>${rp(d.tunaiSistem)}</span></div>
-        <div class="cs-row" style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;"><span>Non-Tunai (QRIS/Transfer/EDC)</span><b>${rp(d.nonTunaiMasuk)}</b></div>
-        ${d.mdrHari > 0 ? `<div class="cs-row" style="color:#b91c1c;"><span>Potongan MDR Hari Ini</span><b>-${rp(d.mdrHari)}</b></div>` : ''}
+        <div class="cs-row"><span>${t3('Tunai Masuk Hari Ini', 'Cash In Today', '今日现金收入')}</span><b style="color:#15803d;">+${rp(d.tunaiMasuk)}</b></div>
+        <div class="cs-row"><span>${t3('Tunai Keluar (Kas Kecil/dll)', 'Cash Out (Petty Cash/etc)', '现金支出（零用金等）')}</span><b style="color:#b91c1c;">-${rp(d.tunaiKeluar)}</b></div>
+        <div class="cs-row total"><span>${t3('Seharusnya di Laci (Sistem)', 'Expected in Drawer (System)', '系统应有现金')}</span><span>${rp(d.tunaiSistem)}</span></div>
+        <div class="cs-row" style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;"><span>${t3('Non-Tunai (QRIS/Transfer/EDC)', 'Non-Cash (QRIS/Transfer/EDC)', '非现金（QRIS/转账/刷卡）')}</span><b>${rp(d.nonTunaiMasuk)}</b></div>
+        ${d.mdrHari > 0 ? `<div class="cs-row" style="color:#b91c1c;"><span>${t3('Potongan MDR Hari Ini', 'MDR Fee Today', '今日 MDR 手续费')}</span><b>-${rp(d.mdrHari)}</b></div>` : ''}
       </div>
-      <label>Hitung Uang Tunai Fisik di Laci (Rp) *</label>
-      <input id="scFisik" type="number" min="0" placeholder="Masukkan jumlah uang fisik..." oninput="hitungSelisihShift(${d.tunaiSistem})" style="font-size:18px;font-weight:800;margin-bottom:8px;">
+      <label>${t3('Hitung Uang Tunai Fisik di Laci (Rp) *', 'Count Physical Cash in Drawer (Rp) *', '清点钱箱实际现金（Rp）*')}</label>
+      <input id="scFisik" type="number" min="0" placeholder="${t3('Masukkan jumlah uang fisik...', 'Enter physical cash amount...', '输入实际现金金额...')}" oninput="hitungSelisihShift(${d.tunaiSistem})" style="font-size:18px;font-weight:800;margin-bottom:8px;">
       <div id="scSelisihBox" style="display:none;padding:10px;border-radius:10px;font-weight:800;font-size:15px;text-align:center;margin-bottom:10px;"></div>
-      <label>Catatan Tutup Kasir (Opsional)</label>
-      <input id="scCatatan" placeholder="Contoh: Setor ke pemilik, sisa modal laci 200rb" style="margin-bottom:12px;">
+      <label>${t3('Catatan Tutup Kasir (Opsional)', 'Shift Closing Notes (Optional)', '交班备注（选填）')}</label>
+      <input id="scCatatan" placeholder="${t3('Contoh: Setor ke pemilik, sisa modal laci 200rb', 'e.g. Handed to owner, 200k drawer float left', '例如：上交店主，留备用金20万')}" style="margin-bottom:12px;">
       <p style="font-size:12px;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:8px;margin-top:0;margin-bottom:10px;">
-        📲 Laporan hasil penjualan &amp; tutup kasir hari ini otomatis dikirim ke Pemilik saat disimpan.
+        📲 ${t3('Laporan hasil penjualan &amp; tutup kasir hari ini otomatis dikirim ke Pemilik saat disimpan.', "Today's sales &amp; shift closing report is automatically sent to the Owner when saved.", '保存后将自动把今日销售与交班报表发送给店主。')}
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" class="btn ok" onclick="simpanShiftClosing(true, true)">💾 Simpan, Cetak &amp; Kirim</button>
-        <button type="button" class="btn blue" onclick="simpanShiftClosing(false, true)">📲 Simpan &amp; Kirim</button>
+        <button type="button" class="btn ok" onclick="simpanShiftClosing(true, true)">💾 ${t3('Simpan, Cetak &amp; Kirim', 'Save, Print &amp; Send', '保存、打印并发送')}</button>
+        <button type="button" class="btn blue" onclick="simpanShiftClosing(false, true)">📲 ${t3('Simpan &amp; Kirim', 'Save &amp; Send', '保存并发送')}</button>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -4976,13 +4991,13 @@ function hitungSelisihShift(tunaiSistem) {
   box.style.display = 'block';
   if (selisih === 0) {
     box.style.background = '#dcfce7'; box.style.color = '#14532d'; box.style.border = '1.5px solid #16a34a';
-    box.textContent = '✅ COCOK 100% (Selisih Rp 0)';
+    box.textContent = t3('✅ COCOK 100% (Selisih Rp 0)', '✅ 100% MATCH (Diff Rp 0)', '✅ 100% 一致（差额 Rp 0）');
   } else if (selisih < 0) {
     box.style.background = '#fee2e2'; box.style.color = '#7f1d1d'; box.style.border = '1.5px solid #dc2626';
-    box.textContent = `⚠️ KURANG ${rp(Math.abs(selisih))}`;
+    box.textContent = t3(`⚠️ KURANG ${rp(Math.abs(selisih))}`, `⚠️ SHORT ${rp(Math.abs(selisih))}`, `⚠️ 短款 ${rp(Math.abs(selisih))}`);
   } else {
     box.style.background = '#dbeafe'; box.style.color = '#1e3a8a'; box.style.border = '1.5px solid #2563eb';
-    box.textContent = `ℹ️ LEBIH +${rp(selisih)}`;
+    box.textContent = t3(`ℹ️ LEBIH +${rp(selisih)}`, `ℹ️ OVER +${rp(selisih)}`, `ℹ️ 溢余 +${rp(selisih)}`);
   }
 }
 
@@ -5515,7 +5530,7 @@ function bukaModalAmbilServis(id) {
       fd.append('upload_preset', 'horopos_produk');
       const res = await fetch('https://api.cloudinary.com/v1_1/sz9gm896/image/upload', { method: 'POST', body: fd });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Upload gagal');
+      if (!res.ok) throw new Error(data.error?.message || t3('Upload gagal', 'Upload failed', '上传失败'));
       fotoAmbilUrl = data.secure_url.replace('/upload/', '/upload/q_auto,f_auto/');
       $('infoFotoAmbil').textContent = T.fotoOk;
       $('infoFotoAmbil').style.color = '#15803d';
@@ -5755,25 +5770,25 @@ function lihatBuktiAmbil(id) {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:9800;overflow-y:auto;padding:16px;';
   const ttdHtml = (s.ttd_ambil && LOGO_VALID.test(s.ttd_ambil))
     ? `<img src="${s.ttd_ambil}" style="width:100%;max-height:180px;object-fit:contain;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;">`
-    : '<div class="empty">Tidak ada gambar tanda tangan.</div>';
+    : `<div class="empty">${t3('Tidak ada gambar tanda tangan.', 'No signature image.', '暂无签名图片。')}</div>`;
   ov.innerHTML = `
     <div style="background:#fff;color:#0f172a;border:2px solid #15803d;border-radius:14px;max-width:440px;width:100%;margin:5vh auto;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.45);">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:12px;">
-        <h3 style="margin:0;border:none;padding:0;color:#15803d;">✅ Bukti Pengambilan Servis</h3>
+        <h3 style="margin:0;border:none;padding:0;color:#15803d;">✅ ${t3('Bukti Pengambilan Servis', 'Service Pickup Proof', '维修取件凭证')}</h3>
         <button type="button" class="btn-sm ghost" onclick="$('modalBuktiAmbil').remove()">✕</button>
       </div>
       <div style="font-size:13px;line-height:1.6;margin-bottom:12px;">
-        <b>No Servis:</b> ${esc(s.id)}<br>
-        <b>Pelanggan:</b> ${esc(s.customer)}<br>
-        <b>Barang:</b> ${esc(s.produk)}<br>
-        <b>Waktu Diambil:</b> ${s.tgl_diambil ? new Date(s.tgl_diambil).toLocaleString('id-ID') : '-'}<br>
-        <b>Diterima Oleh:</b> ${esc(s.diambil_oleh || s.customer)}<br>
-        <b>Diserahkan Oleh:</b> ${esc(s.diserahkan_oleh || '-')}
+        <b>${t3('No Servis', 'Service ID', '维修单号')}:</b> ${esc(s.id)}<br>
+        <b>${t3('Pelanggan', 'Customer', '客户')}:</b> ${esc(s.customer)}<br>
+        <b>${t3('Barang', 'Item', '手表')}:</b> ${esc(s.produk)}<br>
+        <b>${t3('Waktu Diambil', 'Picked Up At', '取件时间')}:</b> ${s.tgl_diambil ? new Date(s.tgl_diambil).toLocaleString(getDateLocale()) : '-'}<br>
+        <b>${t3('Diterima Oleh', 'Received By', '领件人')}:</b> ${esc(s.diambil_oleh || s.customer)}<br>
+        <b>${t3('Diserahkan Oleh', 'Handed Over By', '经手人')}:</b> ${esc(s.diserahkan_oleh || '-')}
       </div>
-      <label>Tanda Tangan Penerima:</label>
+      <label>${t3('Tanda Tangan Penerima:', 'Recipient Signature:', '领件人签名：')}</label>
       ${ttdHtml}
       <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" class="btn blue" onclick="cetakStrukServis('${esc(s.id)}')">🖨️ Cetak Ulang Struk</button>
+        <button type="button" class="btn blue" onclick="cetakStrukServis('${esc(s.id)}')">🖨️ ${t3('Cetak Ulang Struk', 'Reprint Receipt', '补打小票')}</button>
         ${s.telp ? `<button type="button" class="btn ok" onclick="waServisDiambil('${esc(s.id)}')">📲 Kirim Ulang WA</button>` : ''}
       </div>
     </div>`;
@@ -6376,7 +6391,7 @@ async function ubahNamaKaryawan(userId) {
   if (!u) return;
   const namaBaru = prompt((({ id: 'Nama Lengkap Karyawan:', en: 'Employee Full Name:', zh: '员工全名：' })[_getWaLang()] || 'Nama Lengkap Karyawan:'), u.nama || u.username || '');
   if (namaBaru === null) return;
-  const userBaru = prompt('Nama Tampilan / Panggilan (tampil di Header, Struk & Absensi):', u.username || '');
+  const userBaru = prompt(t3('Nama Tampilan / Panggilan (tampil di Header, Struk & Absensi):', 'Display Name / Nickname (shown in Header, Receipts & Attendance):', '显示名称/昵称（显示于顶部、小票和考勤）：'), u.username || '');
   if (userBaru === null) return;
   const n = namaBaru.trim(), un = userBaru.trim();
   if (!n || !un) return flash('Nama tidak boleh kosong', 'err');
@@ -6397,7 +6412,7 @@ async function toggleAktifKaryawan(userId) {
   const u = (db.profilKaryawan || []).find(x => x.user_id === userId);
   if (!u) return;
   const target = u.aktif === false;
-  if (!confirm(`${target ? 'Aktifkan kembali' : 'Nonaktifkan'} akun ${u.username}?`)) return;
+  if (!confirm(target ? t3(`Aktifkan kembali akun ${u.username}?`, `Reactivate account ${u.username}?`, `重新启用账号 ${u.username} 吗？`) : t3(`Nonaktifkan akun ${u.username}?`, `Deactivate account ${u.username}?`, `停用账号 ${u.username} 吗？`))) return;
   try {
     await dbOk(supabaseClient.from('profil_user').update({ aktif: target }).eq('user_id', userId));
     await catatLog('STATUS_KARYAWAN', `${target ? 'Aktifkan' : 'Nonaktifkan'} akun ${u.username}`);
@@ -7077,9 +7092,9 @@ async function simpanAksesMenu() {
 // =========================================================
 
 async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota = null, qty = 1 }) {
-  if (!bateraiId) throw new Error('Tipe baterai wajib dipilih.');
+  if (!bateraiId) throw new Error(t3('Tipe baterai wajib dipilih.', 'Battery type is required.', '必须选择电池型号。'));
   if (kategori !== 'bonus_beli_jam' && !keterangan.trim()) {
-    throw new Error('Keterangan / nama penerima wajib diisi.');
+    throw new Error(t3('Keterangan / nama penerima wajib diisi.', 'Description / recipient name is required.', '必须填写说明/领取人姓名。'));
   }
 
   // 1. Ambil data baterai & cek stok (kolom asli: tipe & harga_beli)
@@ -7089,8 +7104,8 @@ async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota
     .eq('id', bateraiId)
     .single();
 
-  if (errBat || !bat) throw new Error('Data baterai tidak ditemukan.');
-  if ((bat.stok || 0) < qty) throw new Error(`Stok baterai ${bat.tipe} tidak mencukupi.`);
+  if (errBat || !bat) throw new Error(t3('Data baterai tidak ditemukan.', 'Battery data not found.', '未找到电池数据。'));
+  if ((bat.stok || 0) < qty) throw new Error(t3(`Stok baterai ${bat.tipe} tidak mencukupi.`, `Insufficient stock for battery ${bat.tipe}.`, `电池 ${bat.tipe} 库存不足。`));
 
   // 2. Potong stok_baterai & perbarui updated_at
   const { error: errStok } = await supabaseClient
@@ -7101,7 +7116,7 @@ async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota
     })
     .eq('id', bat.id);
 
-  if (errStok) throw new Error('Gagal memotong stok baterai: ' + errStok.message);
+  if (errStok) throw new Error(t3('Gagal memotong stok baterai: ', 'Failed to deduct battery stock: ', '扣减电池库存失败：') + errStok.message);
 
   // 3. Simpan ke tabel beban pemakaian_baterai_gratis
   const hppSatuan = Number(bat.harga_beli || 0);
@@ -7121,7 +7136,7 @@ async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota
       dibuat_oleh: namaKasir
     });
 
-  if (errIns) throw new Error('Gagal menyimpan catatan beban baterai: ' + errIns.message);
+  if (errIns) throw new Error(t3('Gagal menyimpan catatan beban baterai: ', 'Failed to save battery expense record: ', '保存电池费用记录失败：') + errIns.message);
 
   // 4. Kirim notifikasi Telegram (hanya untuk Kenalan/Saudara & Display/Rusak)
   if (kategori === 'kenalan_saudara' || kategori === 'display_rusak') {
@@ -7208,7 +7223,7 @@ async function simpanBateraiGratisManual() {
     const res = await catatBateraiGratis({ bateraiId, kategori, keterangan, qty: 1 });
     tutupModalBateraiGratis();
     await tarikSemuaData();
-    alert(`Berhasil dicatat: ${res.nama_baterai} (Rp 0)`);
+    alert(t3(`Berhasil dicatat: ${res.nama_baterai} (Rp 0)`, `Recorded successfully: ${res.nama_baterai} (Rp 0)`, `记录成功：${res.nama_baterai}（Rp 0）`));
   } catch (err) {
     alert(err.message);
   } finally {
@@ -7292,46 +7307,46 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     card.className = 'card';
     card.id = 'cardMasterHarga';
     card.innerHTML = `
-      <h3>💰 Master Harga Modal & Jual (Khusus Pemilik)</h3>
-      <p style="font-size:12px;color:#64748b;margin-top:0">Input barang baru atau ubah harga modal & jual di satu tempat. Otomatis terpanggil saat input Produk, Spare Part, Baterai, maupun Pembelian Supplier.</p>
+      <h3>💰 ${t3('Master Harga Modal & Jual (Khusus Pemilik)', 'Master Cost & Selling Price (Owner Only)', '成本与售价主数据（仅店主）')}</h3>
+      <p style="font-size:12px;color:#64748b;margin-top:0">${t3('Input barang baru atau ubah harga modal & jual di satu tempat. Otomatis terpanggil saat input Produk, Spare Part, Baterai, maupun Pembelian Supplier.', 'Add new items or update cost & selling prices in one place. Auto-filled in Products, Spare Parts, Batteries, and Supplier Purchases.', '在一处录入新品或修改成本价与售价。录入商品、配件、电池或供应商采购时自动调用。')}</p>
 
       <!-- FORM TAMBAH MASTER BARU -->
       <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
-        <p style="font-weight:700;font-size:12px;color:#0f172a;margin:0 0 8px 0;">Tambah Master Barang Baru (Stok Awal 0)</p>
+        <p style="font-weight:700;font-size:12px;color:#0f172a;margin:0 0 8px 0;">${t3('Tambah Master Barang Baru', 'Add New Master Item', '添加新主数据商品')}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <select id="mhNewTipe" onchange="toggleFieldMasterHarga()" style="width:auto;min-width:135px;">
-            <option value="produk">Produk (Jam)</option>
-            <option value="sparepart">Spare Part</option>
-            <option value="stok_baterai">Baterai</option>
+            <option value="produk">${t3('Produk (Jam)', 'Product (Watch)', '商品（手表）')}</option>
+            <option value="sparepart">${t3('Spare Part', 'Spare Part', '配件')}</option>
+            <option value="stok_baterai">${t3('Baterai', 'Battery', '电池')}</option>
           </select>
-          <input id="mhNewNama" placeholder="Nama Produk / Spare Part / Tipe Baterai *" style="flex:1;min-width:180px;">
+          <input id="mhNewNama" placeholder="${t3('Nama Produk / Spare Part / Tipe Baterai *', 'Product / Spare Part / Battery Type Name *', '商品 / 配件 / 电池型号名称 *')}" style="flex:1;min-width:180px;">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input type="number" min="0" id="mhNewBeli" placeholder="Harga Modal (Rp)" style="flex:1;min-width:130px;">
-          <input type="number" min="0" id="mhNewJual" placeholder="Harga Jual (Rp)" style="flex:1;min-width:130px;">
+          <input type="number" min="0" id="mhNewBeli" placeholder="${t3('Harga Modal (Rp)', 'Cost Price (Rp)', '成本价（Rp）')}" style="flex:1;min-width:130px;">
+          <input type="number" min="0" id="mhNewJual" placeholder="${t3('Harga Jual (Rp)', 'Selling Price (Rp)', '售价（Rp）')}" style="flex:1;min-width:130px;">
           <div id="mhWrapKhusus" style="display:none;flex:1;min-width:150px;">
-          <input type="number" min="0" id="mhNewKhusus" placeholder="Harga Khusus (Jam Biasa)" style="width:100%;box-sizing:border-box;">
+          <input type="number" min="0" id="mhNewKhusus" placeholder="${t3('Harga Khusus (Jam Biasa)', 'Special Price (Regular Watch)', '特价（普通手表）')}" style="width:100%;box-sizing:border-box;">
           </div>
-          <input id="mhNewMerek" placeholder="Merek (khusus Jam)" style="width:150px;">
-          <input id="mhNewBarcode" placeholder="Barcode / Serial" style="width:150px;">
-          <input id="mhNewStok" type="number" min="0" placeholder="Stok Awal (0)" style="width:120px;">
+          <input id="mhNewMerek" placeholder="${t3('Merek (khusus Jam)', 'Brand (Watches only)', '品牌（仅手表）')}" style="width:150px;">
+          <input id="mhNewBarcode" placeholder="${t3('Barcode / Serial', 'Barcode / Serial', '条形码 / 序列号')}" style="width:150px;">
+          <input id="mhNewStok" type="number" min="0" placeholder="${t3('Stok Awal (0)', 'Initial Stock (0)', '期初库存 (0)')}" style="width:120px;">
           <label id="mhFotoWrap" style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px dashed #94a3b8;border-radius:8px;background:#f8fafc;cursor:pointer;font-size:13px;color:#334155;">
           <img id="mhFotoPreview" style="display:none;width:28px;height:28px;object-fit:cover;border-radius:4px;">
-          <span id="mhFotoLabel">📷 Foto Produk</span>
+          <span id="mhFotoLabel">📷 ${t3('Foto Produk', 'Product Photo', '产品图片')}</span>
           <input id="mhNewFoto" type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadFotoMasterHarga(this.files[0]); this.value='';">
           </label>
-          <button class="btn ok" onclick="tambahMasterHargaBaru()" style="width:auto;padding:10px 18px;">+ Simpan Master</button>
+          <button class="btn ok" onclick="tambahMasterHargaBaru()" style="width:auto;padding:10px 18px;">${t3('+ Simpan Master', '+ Save Master', '+ 保存主数据')}</button>
         </div>
       </div>
 
       <!-- CARI & FILTER -->
       <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-        <input id="cariMasterHarga" placeholder="🔍 Cari nama barang / tipe..." oninput="renderMasterHarga()" style="flex:1;min-width:180px;">
+        <input id="cariMasterHarga" placeholder="${t3('🔍 Cari nama barang / tipe...', '🔍 Search item name / type...', '🔍 搜索商品名称/型号...')}" oninput="renderMasterHarga()" style="flex:1;min-width:180px;">
         <select id="filterMasterHarga" onchange="renderMasterHarga()" style="width:auto;min-width:130px;">
-          <option value="semua">Semua Kategori</option>
-          <option value="produk">Produk (Jam)</option>
-          <option value="sparepart">Spare Part</option>
-          <option value="stok_baterai">Baterai</option>
+          <option value="semua">${t3('Semua Kategori', 'All Categories', '全部分类')}</option>
+          <option value="produk">${t3('Produk (Jam)', 'Product (Watch)', '商品（手表）')}</option>
+          <option value="sparepart">${t3('Spare Part', 'Spare Part', '配件')}</option>
+          <option value="stok_baterai">${t3('Baterai', 'Battery', '电池')}</option>
         </select>
       </div>
       <div id="listMasterHarga" style="max-height:420px;overflow-y:auto;overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px;"></div>
@@ -7670,7 +7685,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   };
     window.hapusSatuMasterHarga = async function (tipe, id, nama) {
     if (!isPemilik()) return flash('Hanya Pemilik yang dapat menghapus Master Harga.', 'err');
-    if (!confirm(`Hapus master "${nama}" secara permanen?\nPastikan stok item ini 0 agar tidak mengganggu stok aktif.`)) return;
+    if (!confirm(t3(`Hapus master "${nama}" secara permanen?\nPastikan stok item ini 0 agar tidak mengganggu stok aktif.`, `Permanently delete master item "${nama}"?\nMake sure its stock is 0 so active inventory is not affected.`, `永久删除主数据“${nama}”吗？\n请确保其库存为 0，以免影响当前库存。`))) return;
     try {
       await dbOk(supabaseClient.from(tipe).delete().eq('id', id));
       await supabaseClient.from('modal_barang').delete().eq('tipe', tipe).eq('item_id', id);
