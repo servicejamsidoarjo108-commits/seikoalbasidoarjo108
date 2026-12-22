@@ -7538,20 +7538,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       }
       await dbOk(supabaseClient.from(tipe).insert([data]));
       await simpanModal(tipe, newId, beli);
-      if (stokAwal > 0 && beli >= 0) {
-        try {
-          const { error: errFifo } = await supabaseClient.rpc('fifo_masuk_batch', {
-            p_tipe: tipe,
-            p_item_id: newId,
-            p_qty: stokAwal,
-            p_harga_beli: beli > 0 ? beli : null,
-            p_referensi: 'MASTER_AWAL:' + newId
-          });
-          if (errFifo) console.warn('Gagal fifo_masuk_batch master awal:', errFifo.message);
-        } catch (errFifo) {
-          console.warn('Gagal fifo_masuk_batch master awal:', errFifo.message);
-        }
-      }
+      // Batch FIFO awal untuk stok > 0 sudah dibuat otomatis oleh trigger AUTO_SYNC Supabase saat insert.
       const logExtraNew = (tipe === 'stok_baterai' || tipe === 'sparepart')
         ? `${data.harga_khusus ? ', Khusus ' + rp(data.harga_khusus) : ''}${data.harga_servis !== null && data.harga_servis !== undefined ? ', Harga Servis ' + rp(data.harga_servis) : ''}`
         : '';
