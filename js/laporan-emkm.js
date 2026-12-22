@@ -313,13 +313,15 @@
     const akhirBln = new Date(thn, bln + 1, 1).toISOString();
     const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
 
-        Promise.all([
-      supabaseClient.from('aset_tetap').select('*').eq('aktif', true),
-      supabaseClient.from('ekuitas_transaksi').select('*'),
-      supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar'),
-      supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0),
-      supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln),
-      supabaseClient.from('audit_barang').select('nilai_selisih').gte('waktu', awalBln).lt('waktu', akhirBln)
+    const cache = typeof window.__ambilCacheKeu === 'function' ? window.__ambilCacheKeu : (n, b, t, fn) => fn();
+    // komisi_karyawan sengaja TANPA filter tanggal: utang komisi Neraca bersifat kumulatif lintas bulan.
+    return Promise.all([
+      cache('aset_tetap', 'all', 'all', () => supabaseClient.from('aset_tetap').select('*').eq('aktif', true)),
+      cache('ekuitas', 'all', 'all', () => supabaseClient.from('ekuitas_transaksi').select('*')),
+      cache('komisi', 'all', 'all', () => supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar')),
+      cache('stok_batch_sisa', 'all', 'all', () => supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0)),
+      cache('mutasi_emkm', bln, thn, () => supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln)),
+      cache('audit_barang', bln, thn, () => supabaseClient.from('audit_barang').select('nilai_selisih').gte('waktu', awalBln).lt('waktu', akhirBln))
     ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud]) => {
       const asetList = (!rAset.error && rAset.data) ? rAset.data : [];
       const ekList = (!rEk.error && rEk.data) ? rEk.data : [];
@@ -566,9 +568,30 @@
     const _orig = window.hitungLaporanKeuangan;
     window.hitungLaporanKeuangan = function () {
       const res = _orig.apply(this, arguments);
-      setTimeout(polesTabelKeuangan, 250);
-      setTimeout(polesTabelKeuangan, 900);
+      // Poles sekali setelah data async EMKM selesai (sebelumnya 2x setTimeout 250/900 ms)
+      Promise.resolve(res).catch(() => {}).then(() => polesTabelKeuangan());
       return res;
+    };
+  }
+
+  // === DEBOUNCE 300ms + IN-FLIGHT GUARD + TRAILING RUN (wrapper terluar) ===
+  if (typeof window.hitungLaporanKeuangan === 'function' && !window._debounceKeuHooked) {
+    window._debounceKeuHooked = true;
+    const _inti = window.hitungLaporanKeuangan;
+    let _timer = null, _sedangJalan = false, _antre = false;
+    const jalankan = () => {
+      if (_sedangJalan) { _antre = true; return; }
+      _sedangJalan = true;
+      let p;
+      try { p = _inti(); } catch (e) { console.warn('hitungLaporanKeuangan:', e); }
+      Promise.resolve(p).catch(() => {}).then(() => {
+        _sedangJalan = false;
+        if (_antre) { _antre = false; jalankan(); }
+      });
+    };
+    window.hitungLaporanKeuangan = function () {
+      clearTimeout(_timer);
+      _timer = setTimeout(jalankan, 300);
     };
   }
 })();
@@ -578,7 +601,8 @@
   let _lastKeuVisible = false;
 
   setInterval(() => {
-    const el = document.getElementById('nr_persediaan') || document.getElementById('lr_total_pendapatan');
+    // Pakai kontainer menu Laporan Keuangan, agar ganti sub-tab (Arus Kas/Neraca/L-R) tidak memicu hitung ulang
+    const el = document.getElementById('keuangan') || document.getElementById('nr_persediaan') || document.getElementById('lr_total_pendapatan');
     const visible = !!(el && el.offsetParent !== null);
 
     if (visible && !_lastKeuVisible) {

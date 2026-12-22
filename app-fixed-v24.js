@@ -644,8 +644,24 @@ async function ambilSemuaHalaman(tabel, select = '*', urut = null, asc = true, p
 }
 
 // === AMBIL DATA DARI CLOUD (HEMAT EGRESS + DUKUNG >1.000 PRODUK) ===
+// === CACHE BERSAMA LAPORAN KEUANGAN (30 detik, kunci: toko_id|bulan|tahun|nama) ===
+window.__cacheKeu = window.__cacheKeu || {};
+window.__resetCacheKeuangan = function () { window.__cacheKeu = {}; };
+window.__ambilCacheKeu = function (nama, bln, thn, buatQuery) {
+  const kunci = [currentTenant.toko_id || '-', bln, thn, nama].join('|');
+  const c = window.__cacheKeu[kunci];
+  if (c && Date.now() - c.t < 30000) return c.p;
+  const p = Promise.resolve(buatQuery()).then(res => {
+    if (res && res.error) delete window.__cacheKeu[kunci];
+    return res;
+  });
+  window.__cacheKeu[kunci] = { t: Date.now(), p };
+  return p;
+};
+
 async function tarikSemuaData(muatFoto = false) {
   if (!supabaseClient) return;
+  if (typeof window.__resetCacheKeuangan === 'function') window.__resetCacheKeuangan();
   try {
     const ambil = (tabel, select = '*', urut, asc = true, limit) => {
       let q = supabaseClient.from(tabel).select(select);
