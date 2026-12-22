@@ -5,7 +5,8 @@
   if (window._horoposTimegrapherLoaded) return;
 
   function getLang() {
-    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (typeof getLangAktif === 'function') return getLangAktif();
+    const raw = (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id').toLowerCase();
     if (raw.startsWith('zh')) return 'zh';
     if (raw.startsWith('en')) return 'en';
     return 'id';
@@ -20,6 +21,8 @@
       bph: 'Beat Rate (BPH)',
       before: 'SEBELUM SERVIS (Before)',
       after: 'SESUDAH SERVIS (After)',
+      badgeBefore: 'Sebelum',
+      badgeAfter: 'Sesudah',
       rate: 'Rate (s/d)',
       amp: 'Amplitude (°)',
       be: 'Beat Error (ms)',
@@ -49,6 +52,8 @@
       bph: 'Beat Rate (BPH)',
       before: 'BEFORE SERVICE',
       after: 'AFTER SERVICE',
+      badgeBefore: 'Before',
+      badgeAfter: 'After',
       rate: 'Rate (s/d)',
       amp: 'Amplitude (°)',
       be: 'Beat Error (ms)',
@@ -78,6 +83,8 @@
       bph: '振频 (BPH)',
       before: '维修前 (Before)',
       after: '维修后 (After)',
+      badgeBefore: '维修前',
+      badgeAfter: '维修后',
       rate: '日差 (s/d)',
       amp: '摆幅 (°)',
       be: '偏振 (ms)',
@@ -272,6 +279,10 @@
     document.getElementById('tgLblBph').textContent = T('bph');
     document.getElementById('tgLblBefore').textContent = T('before');
     document.getElementById('tgLblAfter').textContent = T('after');
+    document.querySelectorAll('#modalTimegrapher .tg-lbl-rate').forEach(el => { el.textContent = T('rate'); });
+    document.querySelectorAll('#modalTimegrapher .tg-lbl-amp').forEach(el => { el.textContent = T('amp'); });
+    document.querySelectorAll('#modalTimegrapher .tg-lbl-be').forEach(el => { el.textContent = T('be'); });
+    document.querySelectorAll('#modalTimegrapher .tg-lbl-pos').forEach(el => { el.textContent = T('pos'); });
     document.getElementById('tgLblCatatan').textContent = T('catatan');
     document.getElementById('tgCatatan').placeholder = T('catatanPh');
     document.getElementById('tgBtnSimpan').textContent = T('simpan');
@@ -445,9 +456,9 @@
         }
         badgeBox.innerHTML =
           `<b>📈 ${log.kaliber || 'Timegrapher'}</b> ${st ? `<span style="margin-left:4px;">${st}</span>` : ''}<br>` +
-          (bf ? `Before: <b>${bf}</b>` : '') +
+          (bf ? `${T('badgeBefore')}: <b>${bf}</b>` : '') +
           (bf && af ? ' → ' : '') +
-          (af ? `After: <b>${af}</b>` : '');
+          (af ? `${T('badgeAfter')}: <b>${af}</b>` : '');
       } else if (badgeBox) {
         badgeBox.remove();
       }

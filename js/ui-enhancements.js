@@ -1431,8 +1431,9 @@ window.auditSistem = async function () {
 
       if (typeof flash === 'function') flash(t.sukses, 'ok');
     } catch (err) {
-      if (typeof flash === 'function') flash('Gagal: ' + (err.message || err), 'err');
-      else alert('Gagal: ' + (err.message || err));
+      const errPfx = typeof t3 === 'function' ? t3('Gagal: ', 'Failed: ', '失败：') : 'Gagal: ';
+      if (typeof flash === 'function') flash(errPfx + (err.message || err), 'err');
+      else alert(errPfx + (err.message || err));
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = t.simpan; }
     }
@@ -1491,10 +1492,11 @@ window.auditSistem = async function () {
 (function () {
   if (window._posLintasMenuLoaded) return;
   window._posLintasMenuLoaded = true;
-  const _tr = (s) => (typeof terjemahkanTeks === 'function')
-  ? terjemahkanTeks(s, localStorage.getItem('ta_lang') || 'id')
-  : s;
-
+  const _t3 = (id, en, zh) => {
+    if (typeof t3 === 'function') return t3(id, en, zh);
+    const l = (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id').toLowerCase();
+    return l.startsWith('zh') ? zh : (l.startsWith('en') ? en : id);
+  };
 
   function cariMasterPos(tipe, id) {
     if (typeof db === 'undefined') return null;
@@ -1517,7 +1519,8 @@ window.auditSistem = async function () {
     const tipe = c.tipe || 'produk';
     const m = cariMasterPos(tipe, c.id);
     if (delta > 0 && m && totalQtyDiCart(tipe, c.id) + delta > (m.stok || 0)) {
-      return flash('Stok tidak cukup (sisa ' + (m.stok || 0) + ')', 'err');
+      const sisa = m.stok || 0;
+      return flash(_t3(`Stok tidak cukup (sisa ${sisa})`, `Insufficient stock (${sisa} left)`, `库存不足（剩余 ${sisa}）`), 'err');
     }
     c.qty += delta;
     if (c.qty <= 0) cart.splice(i, 1);
@@ -1542,14 +1545,15 @@ window.auditSistem = async function () {
           }
 
           const badges = [];
-          if (tipe === 'sparepart') badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fef3c7;color:#92400e;font-weight:700;">Spare Part</span>`);
-          if (c.bonus) badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dcfce7;color:#166534;font-weight:700;">🎁 BONUS Rp 0</span>`);
+          if (tipe === 'sparepart') badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fef3c7;color:#92400e;font-weight:700;">${_t3('Spare Part', 'Spare Part', '配件')}</span>`);
+          if (c.bonus) badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dcfce7;color:#166534;font-weight:700;">${_t3('🎁 BONUS Rp 0', '🎁 FREE Rp 0', '🎁 赠送 Rp 0')}</span>`);
           if (tipe === 'stok_baterai' && c.garansi_bulan > 0 && !c.bonus) {
             const jamTxt = c.nama_jam ? ` • ${esc(c.nama_jam.replace(/^\s*#\s*(\([^)]*\)\s*)?/, ''))}` : '';
-            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dbeafe;color:#1e40af;font-weight:700;">🛡️ Garansi ${c.garansi_bulan} bln${jamTxt}</span>`);
+            const garLbl = _t3(`🛡️ Garansi ${c.garansi_bulan} bln`, `🛡️ Warranty ${c.garansi_bulan} mos`, `🛡️ 保修 ${c.garansi_bulan} 个月`);
+            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#dbeafe;color:#1e40af;font-weight:700;">${garLbl}${jamTxt}</span>`);
           }
           if (tipe === 'stok_baterai' && c.pakai_khusus && !c.bonus) {
-            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fae8ff;color:#86198f;font-weight:700;">⚡ Harga Khusus</span>`);
+            badges.push(`<span style="font-size:10.5px;padding:1px 6px;border-radius:5px;background:#fae8ff;color:#86198f;font-weight:700;">${_t3('⚡ Harga Khusus', '⚡ Special Price', '⚡ 特价')}</span>`);
           }
 
           return `<div class="cart-item" style="gap:10px;">
@@ -1568,7 +1572,7 @@ window.auditSistem = async function () {
             </div>
           </div>`;
         }).join('')
-      : '<div class="empty">Belum ada item dipilih</div>';
+      : `<div class="empty">${_t3('Belum ada item dipilih', 'No items selected yet', '尚未选择商品')}</div>`;
     if (typeof updateTotalKasir === 'function') updateTotalKasir();
   };
 
@@ -1597,9 +1601,10 @@ window.auditSistem = async function () {
     const q = (document.getElementById('posSpCari')?.value || '').toLowerCase().trim();
     if (!sel || typeof db === 'undefined') return;
     const list = (db.sparePart || []).filter(s => (s.stok || 0) > 0 && (!q || (s.nama || '').toLowerCase().includes(q)));
+    const lblStok = _t3('Stok', 'Stock', '库存');
     sel.innerHTML = list.length
-      ? list.map(s => `<option value="${s.id}">${esc(s.nama)} (Stok: ${s.stok} • ${rp(s.harga_jual || 0)})</option>`).join('')
-      : '<option value="">-- Tidak ada spare part tersedia --</option>';
+      ? list.map(s => `<option value="${s.id}">${esc(s.nama)} (${lblStok}: ${s.stok} • ${rp(s.harga_jual || 0)})</option>`).join('')
+      : `<option value="">${_t3('-- Tidak ada spare part tersedia --', '-- No spare parts available --', '-- 暂无可用配件 --')}</option>`;
   };
 
   window.isiOpsiBateraiPos = function () {
@@ -1607,9 +1612,10 @@ window.auditSistem = async function () {
     const q = (document.getElementById('posBatCari')?.value || '').toLowerCase().trim();
     if (!sel || typeof db === 'undefined') return;
     const list = (db.stokBaterai || []).filter(b => (b.stok || 0) > 0 && (!q || (b.tipe || '').toLowerCase().includes(q)));
+    const lblStok = _t3('Stok', 'Stock', '库存');
     sel.innerHTML = list.length
-      ? list.map(b => `<option value="${b.id}">${esc(b.tipe)} (Stok: ${b.stok} • ${rp(b.harga_jual || 0)})</option>`).join('')
-      : '<option value="">-- Tidak ada baterai tersedia --</option>';
+      ? list.map(b => `<option value="${b.id}">${esc(b.tipe)} (${lblStok}: ${b.stok} • ${rp(b.harga_jual || 0)})</option>`).join('')
+      : `<option value="">${_t3('-- Tidak ada baterai tersedia --', '-- No batteries available --', '-- 暂无可用电池 --')}</option>`;
   };
 
   window.updatePreviewBateraiPos = function () {
@@ -1622,19 +1628,19 @@ window.auditSistem = async function () {
     const b = cariMasterPos('stok_baterai', id);
     if (!info || !b) { if (info) info.textContent = ''; return; }
 
-        if (mode === 'bonus') {
-      info.innerHTML = `<span style="color:#15803d;font-weight:700;">${_tr('🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)')}</span>`;
+    if (mode === 'bonus') {
+      info.innerHTML = `<span style="color:#15803d;font-weight:700;">${_t3('🎁 Bonus Rp 0 (stok & FIFO tetap terpotong)', '🎁 Free Rp 0 (stock & FIFO still deducted)', '🎁 赠送 Rp 0（库存与 FIFO 照常扣减）')}</span>`;
     } else if (mode === 'garansi') {
       const jam = document.getElementById('posBatJam')?.value || '';
       const pakaiKhusus = /^\s*#/.test(jam) && Number(b.harga_khusus) > 0;
       const harga = pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0);
       info.innerHTML = pakaiKhusus
-        ? `<span style="color:#86198f;font-weight:700;">${_tr('⚡ Harga Khusus')}: ${rp(harga)}</span>`
-        : `<span style="color:#0369a1;font-weight:600;">${_tr('Harga')}: ${rp(harga)} • ${_tr('Otomatis terbit kartu garansi')}</span>`;
+        ? `<span style="color:#86198f;font-weight:700;">${_t3('⚡ Harga Khusus', '⚡ Special Price', '⚡ 特价')}: ${rp(harga)}</span>`
+        : `<span style="color:#0369a1;font-weight:600;">${_t3('Harga', 'Price', '价格')}: ${rp(harga)} • ${_t3('Otomatis terbit kartu garansi', 'Warranty card issued automatically', '自动生成保修卡')}</span>`;
     } else {
-      info.innerHTML = `<span style="color:#475569;font-weight:600;">${_tr('🛒 Eceran (Tanpa Garansi)')}: ${rp(b.harga_jual || 0)}</span>`;
+      info.innerHTML = `<span style="color:#475569;font-weight:600;">${_t3('🛒 Eceran (Tanpa Garansi)', '🛒 Retail (No Warranty)', '🛒 零售（无保修）')}: ${rp(b.harga_jual || 0)}</span>`;
     }
-  
+
     if (typeof terapkanBahasa === 'function') terapkanBahasa();
   };
 
@@ -1643,9 +1649,10 @@ window.auditSistem = async function () {
     const qty = Math.max(1, Math.floor(Number(document.getElementById('posSpQty')?.value || 1)));
     const isBonus = !!document.getElementById('posSpBonus')?.checked;
     const s = cariMasterPos('sparepart', id);
-    if (!s) return flash('Pilih spare part terlebih dahulu', 'err');
+    if (!s) return flash(_t3('Pilih spare part terlebih dahulu', 'Please select a spare part first', '请先选择配件'), 'err');
     if (totalQtyDiCart('sparepart', id) + qty > (s.stok || 0)) {
-      return flash('Stok spare part tidak cukup (sisa ' + (s.stok || 0) + ')', 'err');
+      const sisa = s.stok || 0;
+      return flash(_t3(`Stok spare part tidak cukup (sisa ${sisa})`, `Insufficient spare part stock (${sisa} left)`, `配件库存不足（剩余 ${sisa}）`), 'err');
     }
 
     const harga = isBonus ? 0 : Number(s.harga_jual || 0);
@@ -1657,7 +1664,7 @@ window.auditSistem = async function () {
     if (document.getElementById('posSpBonus')) document.getElementById('posSpBonus').checked = false;
     renderCart();
     bukaPanelLintasPos('tutup');
-    flash('Spare part masuk keranjang', 'ok');
+    flash(_t3('Spare part masuk keranjang', 'Spare part added to cart', '配件已加入购物车'), 'ok');
   };
 
   window.tambahBateraiKeCart = function () {
@@ -1665,16 +1672,17 @@ window.auditSistem = async function () {
     const qty = Math.max(1, Math.floor(Number(document.getElementById('posBatQty')?.value || 1)));
     const mode = document.getElementById('posBatMode')?.value || 'garansi';
     const b = cariMasterPos('stok_baterai', id);
-    if (!b) return flash('Pilih baterai terlebih dahulu', 'err');
+    if (!b) return flash(_t3('Pilih baterai terlebih dahulu', 'Please select a battery first', '请先选择电池'), 'err');
     if (totalQtyDiCart('stok_baterai', id) + qty > (b.stok || 0)) {
-      return flash('Stok baterai tidak cukup (sisa ' + (b.stok || 0) + ')', 'err');
+      const sisa = b.stok || 0;
+      return flash(_t3(`Stok baterai tidak cukup (sisa ${sisa})`, `Insufficient battery stock (${sisa} left)`, `电池库存不足（剩余 ${sisa}）`), 'err');
     }
 
     const isBonus = mode === 'bonus';
     const garansiBln = mode === 'garansi' ? Math.max(1, Number(document.getElementById('posBatGaransi')?.value || 12)) : 0;
     const namaJam = mode === 'garansi' ? (document.getElementById('posBatJam')?.value || '').trim() : '';
     if (mode === 'garansi' && !namaJam.replace(/^\s*#\s*/, '').trim()) {
-    return flash('Isi Merek/Tipe Jam untuk baterai bergaransi', 'err');
+      return flash(_t3('Isi Merek/Tipe Jam untuk baterai bergaransi', 'Enter Watch Brand/Model for warranty battery', '请填写保修电池的手表品牌/型号'), 'err');
     }
     const pakaiKhusus = mode === 'garansi' && /^\s*#/.test(namaJam) && Number(b.harga_khusus) > 0;
     const harga = isBonus ? 0 : (pakaiKhusus ? Number(b.harga_khusus) : Number(b.harga_jual || 0));
@@ -1694,13 +1702,18 @@ window.auditSistem = async function () {
     if (document.getElementById('posBatJam')) document.getElementById('posBatJam').value = '';
     renderCart();
     bukaPanelLintasPos('tutup');
-    flash(mode === 'garansi' ? 'Baterai + Garansi masuk keranjang' : 'Baterai masuk keranjang', 'ok');
+    flash(
+      mode === 'garansi'
+        ? _t3('Baterai + Garansi masuk keranjang', 'Battery + Warranty added to cart', '电池 + 保修已加入购物车')
+        : _t3('Baterai masuk keranjang', 'Battery added to cart', '电池已加入购物车'),
+      'ok'
+    );
   };
 
-    function pasangPanelLintasPos() {
+  function pasangPanelLintasPos() {
     const cartList = document.getElementById('cartList');
     if (!cartList) return;
-    const lang = localStorage.getItem('ta_lang') || 'id';
+    const lang = (typeof getLangAktif === 'function') ? getLangAktif() : (localStorage.getItem('ta_lang') || 'id');
     const existing = document.getElementById('wrapPosLintasMenu');
     if (existing) {
       if (existing.dataset.lang === lang) return;
@@ -1716,64 +1729,64 @@ window.auditSistem = async function () {
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button type="button" onclick="bukaPanelLintasPos('sparepart')"
           style="flex:1;min-width:130px;padding:8px 10px;border:1.5px dashed #d97706;border-radius:8px;background:#fffbeb;color:#b45309;font-weight:700;font-size:12.5px;cursor:pointer;">
-          ⚙️ + Spare Part
+          ${_t3('⚙️ + Spare Part', '⚙️ + Spare Part', '⚙️ + 配件')}
         </button>
         <button type="button" onclick="bukaPanelLintasPos('baterai')"
           style="flex:1;min-width:130px;padding:8px 10px;border:1.5px dashed #2563eb;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:12.5px;cursor:pointer;">
-          🔋 + Baterai / Garansi
+          ${_t3('🔋 + Baterai / Garansi', '🔋 + Battery / Warranty', '🔋 + 电池 / 保修')}
         </button>
       </div>
 
       <div id="panelPosSparepart" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
-        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;"><span>​${_tr('⚙️ Tambah Spare Part ke Keranjang')}</span></div>
-        <input id="posSpCari" type="text" placeholder="Cari mesin jam / spare part..." oninput="isiOpsiSparepartPos()" style="${inp}">
+        <div style="font-size:12.5px;font-weight:700;color:#92400e;margin-bottom:6px;"><span>${_t3('⚙️ Tambah Spare Part ke Keranjang', '⚙️ Add Spare Part to Cart', '⚙️ 添加配件到购物车')}</span></div>
+        <input id="posSpCari" type="text" placeholder="${_t3('Cari mesin jam / spare part...', 'Search movement / spare part...', '搜索机芯 / 配件...')}" oninput="isiOpsiSparepartPos()" style="${inp}">
         <select id="posSpSelect" style="${inp}"></select>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <input id="posSpQty" type="number" min="1" value="1" style="${inp}width:80px;margin-bottom:0;">
       <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#166534;cursor:pointer;white-space:nowrap;">
-      <input id="posSpBonus" type="checkbox"><span>${_tr('🎁 Bonus Rp 0')}</span>
+      <input id="posSpBonus" type="checkbox"><span>${_t3('🎁 Bonus Rp 0', '🎁 Free Rp 0', '🎁 赠送 Rp 0')}</span>
       </label>
         </div>
         <div style="display:flex;gap:6px;">
-          <button type="button" onclick="tambahSparepartKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">+ Masukkan Keranjang</button>
-          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">Batal</button>
+          <button type="button" onclick="tambahSparepartKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">${_t3('+ Masukkan Keranjang', '+ Add to Cart', '+ 加入购物车')}</button>
+          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">${_t3('Batal', 'Cancel', '取消')}</button>
         </div>
       </div>
 
       <div id="panelPosBaterai" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;">
-        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;"><span>​${_tr('🔋 Tambah Baterai ke Keranjang')}</span></div>
-        <input id="posBatCari" type="text" placeholder="Cari tipe baterai (mis. 626, AA, Renata)..." oninput="isiOpsiBateraiPos();updatePreviewBateraiPos();" style="${inp}">
+        <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:6px;"><span>${_t3('🔋 Tambah Baterai ke Keranjang', '🔋 Add Battery to Cart', '🔋 添加电池到购物车')}</span></div>
+        <input id="posBatCari" type="text" placeholder="${_t3('Cari tipe baterai (mis. 626, AA, Renata)...', 'Search battery type (e.g. 626, AA, Renata)...', '搜索电池型号（如 626, AA, Renata）...')}" oninput="isiOpsiBateraiPos();updatePreviewBateraiPos();" style="${inp}">
         <select id="posBatSelect" onchange="updatePreviewBateraiPos()" style="${inp}"></select>
         <div style="display:flex;gap:6px;margin-bottom:6px;">
           <select id="posBatMode" onchange="updatePreviewBateraiPos()" style="${inp}flex:1;margin-bottom:0;">
-            <option value="garansi">🛡️ Pasang + Garansi (Jam Tangan)</option>
-            <option value="eceran">🛒 Eceran (Tanpa Garansi)</option>
-            <option value="bonus">🎁 Bonus Rp 0 (Jam Dinding / Mesin)</option>
+            <option value="garansi">${_t3('🛡️ Pasang + Garansi (Jam Tangan)', '🛡️ Install + Warranty (Watch)', '🛡️ 安装 + 保修（手表）')}</option>
+            <option value="eceran">${_t3('🛒 Eceran (Tanpa Garansi)', '🛒 Retail (No Warranty)', '🛒 零售（无保修）')}</option>
+            <option value="bonus">${_t3('🎁 Bonus Rp 0 (Jam Dinding / Mesin)', '🎁 Free Rp 0 (Wall Clock / Movement)', '🎁 赠送 Rp 0（挂钟 / 机芯）')}</option>
           </select>
           <input id="posBatQty" type="number" min="1" value="1" style="${inp}width:70px;margin-bottom:0;">
         </div>
         <div id="boxPosBatGaransi" style="margin-bottom:6px;">
-          <input id="posBatJam" type="text" placeholder="Merek/Tipe Jam (awali # untuk harga khusus 626/920)" oninput="updatePreviewBateraiPos()" style="${inp}">
+          <input id="posBatJam" type="text" placeholder="${_t3('Merek/Tipe Jam (awali # untuk harga khusus 626/920)', 'Watch Brand/Model (prefix # for 626/920 special price)', '手表品牌/型号（加 # 启用 626/920 特价）')}" oninput="updatePreviewBateraiPos()" style="${inp}">
           <select id="posBatGaransi" style="${inp}margin-bottom:2px;">
-            <option value="12">Garansi 12 Bulan</option>
-            <option value="6">Garansi 6 Bulan</option>
-            <option value="3">Garansi 3 Bulan</option>
-            <option value="1">Garansi 1 Bulan</option>
-            <option value="24">Garansi 24 Bulan</option>
+            <option value="12">${_t3('Garansi 12 Bulan', '12-Month Warranty', '12个月保修')}</option>
+            <option value="6">${_t3('Garansi 6 Bulan', '6-Month Warranty', '6个月保修')}</option>
+            <option value="3">${_t3('Garansi 3 Bulan', '3-Month Warranty', '3个月保修')}</option>
+            <option value="1">${_t3('Garansi 1 Bulan', '1-Month Warranty', '1个月保修')}</option>
+            <option value="24">${_t3('Garansi 24 Bulan', '24-Month Warranty', '24个月保修')}</option>
           </select>
-          <div style="font-size:11px;color:#475569;"><span>​${_tr('Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.')}</span></div>
+          <div style="font-size:11px;color:#475569;"><span>${_t3('Tip: Isi Nama & No. HP Pelanggan di POS agar kartu garansi mudah dicari saat klaim.', 'Tip: Enter Customer Name & Phone in POS so warranty cards are easy to look up during claims.', '提示：在收银台填写客户姓名与电话，方便日后查询保修卡。')}</span></div>
         </div>
         <div id="infoPosBatHarga" style="font-size:12px;margin-bottom:8px;"></div>
         <div style="display:flex;gap:6px;">
-          <button type="button" onclick="tambahBateraiKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">+ Masukkan Keranjang</button>
-          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">Batal</button>
+          <button type="button" onclick="tambahBateraiKeCart()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;cursor:pointer;">${_t3('+ Masukkan Keranjang', '+ Add to Cart', '+ 加入购物车')}</button>
+          <button type="button" onclick="bukaPanelLintasPos('tutup')" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;font-weight:600;cursor:pointer;">${_t3('Batal', 'Cancel', '取消')}</button>
         </div>
       </div>
     `;
-        cartList.insertAdjacentElement('beforebegin', wrap);
+    cartList.insertAdjacentElement('beforebegin', wrap);
     if (typeof terapkanBahasa === 'function') terapkanBahasa();
   }
-  
+
   setInterval(pasangPanelLintasPos, 500);
 })();
 
@@ -2299,19 +2312,26 @@ window.auditSistem = async function () {
     const tokoObj = (typeof getToko === 'function') ? getToko() : {};
     const namaToko = tokoObj.nama_toko || tokoObj.nama || 'Toko Jam & Service';
     const isi = (isiPromo || _t('samplePromo')).trim();
-    const nama = (namaPelanggan || 'Pelanggan').trim();
+    const defNama = typeof t3 === 'function' ? t3('Pelanggan', 'Customer', '客户') : 'Pelanggan';
+    const nama = (namaPelanggan || defNama).trim();
     return _t('tpl')(nama, namaToko, isi);
   }
 
-    async function kirimViaFonnte(targetHp, pesan) {
+  async function kirimViaFonnte(targetHp, pesan) {
     const nomor = String(targetHp || '').replace(/\D/g, '');
-    if (nomor.length < 9) throw new Error('Nomor HP tidak valid');
+    if (nomor.length < 9) {
+      throw new Error(typeof t3 === 'function' ? t3('Nomor HP tidak valid', 'Invalid phone number', '电话号码无效') : 'Nomor HP tidak valid');
+    }
 
     const { data, error } = await supabaseClient.functions.invoke('kirim-notif-aman', {
       body: { channel: 'wa', target: nomor, message: pesan }
     });
-    if (error) throw new Error(error.message || 'Gagal menghubungi Server WA');
-    if (!data || data.ok === false) throw new Error(data?.error || data?.data?.reason || 'Fonnte error');
+    if (error) {
+      throw new Error(error.message || (typeof t3 === 'function' ? t3('Gagal menghubungi Server WA', 'Failed to reach WA server', '无法连接 WA 服务器') : 'Gagal menghubungi Server WA'));
+    }
+    if (!data || data.ok === false) {
+      throw new Error(data?.error || data?.data?.reason || (typeof t3 === 'function' ? t3('Gagal mengirim via Fonnte', 'Fonnte error', 'Fonnte 发送失败') : 'Fonnte error'));
+    }
     return data;
   }
 
@@ -3008,7 +3028,7 @@ window.auditSistem = async function () {
         body: { channel: 'fonnte_status' }
       });
       if (error) throw error;
-      if (!data?.ok) throw new Error(data?.error || data?.data?.reason || 'Token tidak valid');
+      if (!data?.ok) throw new Error(data?.error || data?.data?.reason || (typeof t3 === 'function' ? t3('Token tidak valid', 'Invalid token', '无效令牌') : 'Token tidak valid'));
 
       const d = data.data || {};
       const isConn = String(d.device_status || '').toLowerCase() === 'connect';
@@ -3051,7 +3071,7 @@ window.auditSistem = async function () {
         </div>
 
         <div style="font-size:11.5px;color:#64748b;">
-          ${d.name ? `Device: <b>${d.name}</b> • ` : ''}${t.dicek}: <b>${waktu}</b>
+          ${d.name ? `${typeof t3 === 'function' ? t3('Perangkat', 'Device', '设备') : 'Device'}: <b>${d.name}</b> • ` : ''}${t.dicek}: <b>${waktu}</b>
         </div>
       `;
     } catch (err) {

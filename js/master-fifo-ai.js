@@ -6,10 +6,17 @@
   window._draftImportAI = window._draftImportAI || [];
 
   function getLangModul() {
-    const raw = (localStorage.getItem('ta_lang') || document.documentElement.lang || 'id').toLowerCase();
+    if (typeof getLangAktif === 'function') return getLangAktif();
+    const raw = (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || document.documentElement.lang || 'id').toLowerCase();
     if (raw.startsWith('zh')) return 'zh';
     if (raw.startsWith('en')) return 'en';
     return 'id';
+  }
+
+  function mfT(id, en, zh) {
+    if (typeof t3 === 'function') return t3(id, en, zh);
+    const l = getLangModul();
+    return l === 'zh' ? zh : (l === 'en' ? en : id);
   }
 
   // =========================================================================
@@ -18,7 +25,13 @@
   function pasangTombolFifoMH() {
     if (typeof isPemilik !== 'function' || !isPemilik()) return;
     const card = $('cardMasterHarga');
-    if (!card || $('btnLihatBatchFifo')) return;
+    if (!card) return;
+    const lblFifo = mfT('📦 Lihat Batch FIFO', '📦 View FIFO Batches', '📦 查看 FIFO 批次');
+    const existingBtn = $('btnLihatBatchFifo');
+    if (existingBtn) {
+      if (existingBtn.textContent !== lblFifo) existingBtn.textContent = lblFifo;
+      return;
+    }
 
     const box = $('boxImportMH');
     const targetGrid = box ? box.querySelector('div') : null;
@@ -28,7 +41,7 @@
     btn.type = 'button';
     btn.className = 'btn';
     btn.style.cssText = 'margin:0 0 10px 0;padding:9px 12px;font-size:12px;background:#7c3aed;color:#fff;width:100%;';
-    btn.textContent = '📦 Lihat Batch FIFO';
+    btn.textContent = lblFifo;
     btn.onclick = window.togglePanelBatchFifo;
 
     const panel = document.createElement('div');
@@ -58,13 +71,13 @@
   }
 
   function labelTipeFifo(tipe) {
-    if (tipe === 'produk') return 'JAM';
-    if (tipe === 'sparepart') return 'PART';
-    return 'BAT';
+    if (tipe === 'produk') return mfT('JAM', 'WATCH', '手表');
+    if (tipe === 'sparepart') return mfT('PART', 'PART', '配件');
+    return mfT('BAT', 'BAT', '电池');
   }
 
   window.togglePanelBatchFifo = async function () {
-    if (!isPemilik()) return flash('Hanya Pemilik yang dapat melihat Batch FIFO.', 'err');
+    if (!isPemilik()) return flash(mfT('Hanya Pemilik yang dapat melihat Batch FIFO.', 'Only the Owner can view FIFO Batches.', '仅店主可查看 FIFO 批次。'), 'err');
     const el = $('areaBatchFifoMH');
     if (!el) return;
 
@@ -74,7 +87,7 @@
     }
 
     el.style.display = 'block';
-    el.innerHTML = '<div style="font-size:12px;color:#6d28d9;padding:8px;">⏳ Memuat antrean batch FIFO...</div>';
+    el.innerHTML = `<div style="font-size:12px;color:#6d28d9;padding:8px;">${mfT('⏳ Memuat antrean batch FIFO...', '⏳ Loading FIFO batch queue...', '⏳ 正在加载 FIFO 批次队列...')}</div>`;
 
     try {
       const { data, error } = await supabaseClient
@@ -88,7 +101,7 @@
       window._cacheBatchFifo = data || [];
       window.renderPanelBatchFifo('');
     } catch (e) {
-      el.innerHTML = `<div style="font-size:12px;color:#b91c1c;padding:8px;">Gagal memuat batch FIFO: ${esc(e.message)}</div>`;
+      el.innerHTML = `<div style="font-size:12px;color:#b91c1c;padding:8px;">${mfT('Gagal memuat batch FIFO: ', 'Failed to load FIFO batches: ', '加载 FIFO 批次失败：')}${esc(e.message)}</div>`;
     }
   };
 
@@ -258,7 +271,7 @@
   // 3. IMPORT HARGA MODAL VIA GEMINI EDGE FUNCTION (scan-nota-modal)
   // =========================================================================
   window.scanFotoAI = function () {
-    if (typeof flash === 'function') flash('Scan Teks AI pada foto produk dinonaktifkan.', 'err');
+    if (typeof flash === 'function') flash(mfT('Scan Teks AI pada foto produk dinonaktifkan.', 'AI Text Scan on product photos is disabled.', '商品照片的 AI 文字扫描功能已禁用。'), 'err');
   };
 
   function sembunyikanTombolScanAiProduk() {
@@ -280,16 +293,21 @@
   function pasangBoxImportAI() {
     if (typeof isPemilik !== 'function' || !isPemilik()) return;
     const card = $('cardMasterHarga');
-    if (!card || $('boxImportMH')) return;
+    if (!card) return;
+    const lblScan = mfT('✨ Scan Nota Beli (Gemini AI) — Baca Harga Modal', '✨ Scan Purchase Invoice (Gemini AI) — Read Cost Prices', '✨ 扫描进货单 (Gemini AI) — 读取进货价');
+    const existingBox = $('boxImportMH');
+    if (existingBox) {
+      const btnScan = $('btnScanNotaAI');
+      if (btnScan && btnScan.textContent !== lblScan) btnScan.textContent = lblScan;
+      return;
+    }
 
     const box = document.createElement('div');
     box.id = 'boxImportMH';
     box.style.cssText = 'margin:0 0 12px 0;padding:10px;background:#f8fafc;border:1.5px dashed #94a3b8;border-radius:10px;';
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:1fr;gap:8px;">
-        <button type="button" id="btnScanNotaAI" class="btn" style="margin:0;padding:10px 12px;font-size:13px;background:#0f1f3d;color:#fbbf24;" onclick="$('inpFotoNotaAI').click()">
-          ✨ Scan Nota Beli (Gemini AI) — Baca Harga Modal
-        </button>
+        <button type="button" id="btnScanNotaAI" class="btn" style="margin:0;padding:10px 12px;font-size:13px;background:#0f1f3d;color:#fbbf24;" onclick="$('inpFotoNotaAI').click()">${lblScan}</button>
       </div>
       <input type="file" id="inpFotoNotaAI" accept="image/*" style="display:none" onchange="prosesScanNotaAI(this)">
       <div id="statusScanAI" style="display:none;font-size:12px;color:#1d4ed8;margin-top:8px;font-weight:600;"></div>
@@ -319,10 +337,10 @@
           const dataUrl = canvas.toDataURL('image/jpeg', quality);
           resolve({ base64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' });
         };
-        img.onerror = () => reject(new Error('Gagal memuat gambar nota.'));
+        img.onerror = () => reject(new Error(mfT('Gagal memuat gambar nota.', 'Failed to load invoice image.', '加载单据图片失败。')));
         img.src = String(reader.result || '');
       };
-      reader.onerror = () => reject(new Error('Gagal membaca file nota.'));
+      reader.onerror = () => reject(new Error(mfT('Gagal membaca file nota.', 'Failed to read invoice file.', '读取单据文件失败。')));
       reader.readAsDataURL(file);
     });
   }
@@ -350,14 +368,14 @@
         if (t) return t.slice(0, 200);
       } catch (_) {}
     }
-    return (err && err.message) || 'Gagal memanggil Edge Function scan-nota-modal';
+    return (err && err.message) || mfT('Gagal memanggil Edge Function scan-nota-modal', 'Failed to call Edge Function scan-nota-modal', '调用 Edge Function scan-nota-modal 失败');
   }
 
   window.prosesScanNotaAI = async function (input) {
     const file = input?.files?.[0];
     if (!file) return;
-    if (!isPemilik()) return flash('Hanya Pemilik yang dapat menggunakan fitur ini.', 'err');
-    if (!supabaseClient) return flash('Koneksi Supabase belum siap.', 'err');
+    if (!isPemilik()) return flash(mfT('Hanya Pemilik yang dapat menggunakan fitur ini.', 'Only the Owner can use this feature.', '仅店主可使用此功能。'), 'err');
+    if (!supabaseClient) return flash(mfT('Koneksi Supabase belum siap.', 'Supabase connection is not ready.', 'Supabase 连接尚未就绪。'), 'err');
 
     const st = $('statusScanAI');
     const area = $('areaPreviewImportAI');
@@ -365,15 +383,15 @@
     area.style.display = 'none';
 
     try {
-      st.textContent = '⏳ 1/2 Mengompres foto nota...';
+      st.textContent = mfT('⏳ 1/2 Mengompres foto nota...', '⏳ 1/2 Compressing invoice photo...', '⏳ 1/2 正在压缩单据照片...');
       const { base64, mimeType } = await fileToCompressedBase64(file, 1024, 0.72);
 
-      st.textContent = '✨ 2/2 Mengirim ke Gemini AI...';
+      st.textContent = mfT('✨ 2/2 Mengirim ke Gemini AI...', '✨ 2/2 Sending to Gemini AI...', '✨ 2/2 正在发送至 Gemini AI...');
       const invokePromise = supabaseClient.functions.invoke('scan-nota-modal', {
         body: { imageBase64: base64, mimeType }
       });
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout (>25 detik). Coba foto ulang dengan ukuran lebih kecil.')), 25000)
+        setTimeout(() => reject(new Error(mfT('Timeout (>25 detik). Coba foto ulang dengan ukuran lebih kecil.', 'Timeout (>25s). Please retake the photo with a smaller size.', '超时（>25秒）。请重新拍摄更小尺寸的照片。'))), 25000)
       );
 
       const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
@@ -393,10 +411,10 @@
 
       st.style.display = 'none';
       window.renderPreviewImportAI();
-      if (!rawItems.length) flash('Item nota tidak terdeteksi. Silakan isi manual di preview.', 'err');
+      if (!rawItems.length) flash(mfT('Item nota tidak terdeteksi. Silakan isi manual di preview.', 'No invoice items detected. Please enter manually in the preview.', '未检测到单据项目，请在预览中手动填写。'), 'err');
     } catch (e) {
       st.style.display = 'none';
-      flash('Gagal scan nota Gemini: ' + e.message, 'err');
+      flash(mfT('Gagal scan nota Gemini: ', 'Gemini invoice scan failed: ', 'Gemini 扫描单据失败：') + e.message, 'err');
     } finally {
       input.value = '';
     }
@@ -481,12 +499,16 @@
   };
 
   window.simpanDraftImportAI = async function () {
-    if (!isPemilik()) return flash('Hanya Pemilik yang dapat menyimpan Master Harga.', 'err');
+    if (!isPemilik()) return flash(mfT('Hanya Pemilik yang dapat menyimpan Master Harga.', 'Only the Owner can save to Price Master.', '仅店主可保存到价格主档。'), 'err');
     const list = (window._draftImportAI || []).filter(x => x.nama && x.nama.trim());
-    if (!list.length) return flash('Daftar preview kosong.', 'err');
+    if (!list.length) return flash(mfT('Daftar preview kosong.', 'Preview list is empty.', '预览列表为空。'), 'err');
 
     const belumIsiJual = list.find(x => !x.harga_jual || Number(x.harga_jual) <= 0);
-    if (belumIsiJual) return flash(`Harga Jual untuk "${belumIsiJual.nama}" belum diisi.`, 'err');
+    if (belumIsiJual) return flash(mfT(
+      `Harga Jual untuk "${belumIsiJual.nama}" belum diisi.`,
+      `Selling price for "${belumIsiJual.nama}" is not filled in.`,
+      `"${belumIsiJual.nama}" 的售价尚未填写。`
+    ), 'err');
 
     const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
     let sukses = 0;
@@ -536,11 +558,15 @@
 
       $('areaPreviewImportAI').style.display = 'none';
       window._draftImportAI = [];
-      flash(`Berhasil menyimpan ${sukses} item ke Master Harga.`, 'ok');
+      flash(mfT(
+        `Berhasil menyimpan ${sukses} item ke Master Harga.`,
+        `Successfully saved ${sukses} item(s) to Price Master.`,
+        `已成功保存 ${sukses} 项到价格主档。`
+      ), 'ok');
       if (typeof loadAllData === 'function') await loadAllData();
       if (typeof render === 'function') render();
     } catch (e) {
-      flash('Gagal menyimpan sebagian data: ' + e.message, 'err');
+      flash(mfT('Gagal menyimpan sebagian data: ', 'Failed to save some data: ', '部分数据保存失败：') + e.message, 'err');
     }
   };
 

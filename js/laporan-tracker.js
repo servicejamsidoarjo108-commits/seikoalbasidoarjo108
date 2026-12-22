@@ -63,6 +63,41 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
 
+  function fmtMetode(m) {
+    if (!m) return '-';
+    return typeof labelMetode === 'function' ? labelMetode(m) : m;
+  }
+
+  function fmtSumber(s) {
+    if (!s) return '-';
+    const lang = getLang();
+    const map = {
+      jual: { id: 'Penjualan', en: 'Sales', zh: '销售' },
+      servis: { id: 'Servis', en: 'Service', zh: '维修' },
+      baterai: { id: 'Baterai', en: 'Battery', zh: '电池' },
+      mdr: { id: 'MDR', en: 'MDR', zh: '手续费' },
+      kas_kecil: { id: 'Kas Kecil', en: 'Petty Cash', zh: '备用金' },
+      beban_bulanan: { id: 'Beban Bulanan', en: 'Monthly Expense', zh: '月度费用' },
+      pembelian: { id: 'Pembelian', en: 'Purchase', zh: '采购' },
+      pelunasan_hutang: { id: 'Pelunasan Hutang', en: 'Debt Payment', zh: '应付还款' },
+      modal: { id: 'Modal', en: 'Capital', zh: '资本' },
+      prive: { id: 'Prive', en: 'Drawings', zh: '提款' },
+      lainnya: { id: 'Lainnya', en: 'Other', zh: '其他' }
+    };
+    return (map[s] && map[s][lang]) || s;
+  }
+
+  function fmtTipe(tp) {
+    if (!tp) return '-';
+    const lang = getLang();
+    const map = {
+      produk: { id: 'Produk', en: 'Product', zh: '商品' },
+      sparepart: { id: 'Sparepart', en: 'Spare Part', zh: '配件' },
+      stok_baterai: { id: 'Baterai', en: 'Battery', zh: '电池' }
+    };
+    return (map[tp] && map[tp][lang]) || tp;
+  }
+
   // --- 2. KAMUS 3 BAHASA (ID / EN / ZH) ---
   const DICT = {
     id: {
@@ -94,6 +129,21 @@
       stOut: 'Keluar',
       periodAll: 'Posisi Saat Ini (Akumulasi)',
       saldoLabaDesc: 'Saldo Laba (Akumulasi Laba Bersih / Aset - Kewajiban - Modal)',
+      custDefault: 'Pelanggan',
+      walkIn: 'Walk-in',
+      batteryDefault: 'Baterai',
+      bankDefault: 'Bank',
+      batchLbl: 'Batch',
+      unitMonth: 'bln',
+      buyLbl: 'Beli',
+      diffLbl: 'selisih',
+      noBankId: 'Tanpa Bank ID',
+      supplierLbl: 'Supplier',
+      dueLbl: 'JT',
+      totalLbl: 'Total',
+      eqModal: 'Modal',
+      eqPrive: 'Prive',
+      clickTrace: 'Klik untuk melacak rincian',
       titles: {
         lr_pen_jual: 'Lacak: Penjualan Produk',
         lr_pen_servis: 'Lacak: Pendapatan Servis',
@@ -154,6 +204,21 @@
       stOut: 'Cash Out',
       periodAll: 'Current Position (Cumulative)',
       saldoLabaDesc: 'Retained Earnings (Accumulated Net Profit / Assets - Liabilities - Capital)',
+      custDefault: 'Customer',
+      walkIn: 'Walk-in',
+      batteryDefault: 'Battery',
+      bankDefault: 'Bank',
+      batchLbl: 'Batch',
+      unitMonth: 'mos',
+      buyLbl: 'Cost',
+      diffLbl: 'diff',
+      noBankId: 'Missing Bank ID',
+      supplierLbl: 'Supplier',
+      dueLbl: 'Due',
+      totalLbl: 'Total',
+      eqModal: 'Capital',
+      eqPrive: 'Drawings',
+      clickTrace: 'Click to trace details',
       titles: {
         lr_pen_jual: 'Trace: Product Sales',
         lr_pen_servis: 'Trace: Service Fees',
@@ -214,6 +279,21 @@
       stOut: '流出',
       periodAll: '当前时点（累计）',
       saldoLabaDesc: '未分配利润（累计净利润 / 资产 - 负债 - 资本）',
+      custDefault: '客户',
+      walkIn: '散客',
+      batteryDefault: '电池',
+      bankDefault: '银行',
+      batchLbl: '批次',
+      unitMonth: '个月',
+      buyLbl: '购入',
+      diffLbl: '差异',
+      noBankId: '缺少银行ID',
+      supplierLbl: '供应商',
+      dueLbl: '到期',
+      totalLbl: '合计',
+      eqModal: '资本',
+      eqPrive: '提款',
+      clickTrace: '点击追踪明细',
       titles: {
         lr_pen_jual: '追踪：商品销售收入',
         lr_pen_servis: '追踪：维修服务收入',
@@ -347,7 +427,7 @@
     };
 
     const descServis = (s) => {
-      const cust = s.customer || s.cust_nama || s.nama || 'Pelanggan';
+      const cust = s.customer || s.cust_nama || s.nama || t('custDefault');
       const unit = s.produk || s.merek || s.jam || '';
       const ket = [s.keluhan, s.catatan].filter(Boolean).join(' • ');
       return [cust, unit, ket].filter(Boolean).join(' — ');
@@ -362,7 +442,7 @@
           ? { label: t('stUnpaid'), kind: 'warn' }
           : { label: t('stPaid'), kind: 'ok' };
         const poTag = j.no_po ? `[PO: ${j.no_po}] ` : '';
-        pushRow(j.waktu, j.id, `${poTag}${j.cust_nama || j.customer || 'Walk-in'} (${j.metode || '-'})`, st, j.total, j.id);
+        pushRow(j.waktu, j.id, `${poTag}${j.cust_nama || j.customer || t('walkIn')} (${fmtMetode(j.metode)})`, st, j.total, j.id);
       });
     }
     if (id === 'lr_pen_servis' || id === 'lr_total_pendapatan') {
@@ -377,12 +457,13 @@
       (D.baterai || []).filter(b => inPeriod(b.waktu, p)).forEach(b => {
         const nom = Number(b.biaya || b.total || 0);
         if (nom <= 0) return;
-        pushRow(b.waktu, b.id, `${b.customer || '-'} — ${b.tipe_baterai || b.produk || 'Baterai'}`, { label: t('stPaid'), kind: 'ok' }, nom, '');
+        const met = b.metode ? ` (${fmtMetode(b.metode)})` : '';
+        pushRow(b.waktu, b.id, `${b.customer || '-'} — ${b.tipe_baterai || b.produk || t('batteryDefault')}${met}`, { label: t('stPaid'), kind: 'ok' }, nom, '');
       });
     }
     if (id === 'lr_pen_lain' || id === 'lr_total_pendapatan') {
       kasBln.filter(k => k.jenis === 'masuk' && !['jual', 'servis', 'baterai', 'modal', 'prive'].includes(k.sumber)).forEach(k => {
-        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${k.sumber || '-'})`, { label: t('stIn'), kind: 'ok' }, k.nominal, '');
+        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${fmtSumber(k.sumber)})`, { label: t('stIn'), kind: 'ok' }, k.nominal, '');
       });
     }
 
@@ -407,7 +488,7 @@
         pushRow(
           m.created_at,
           `${m.ref_id} (#${m.id})`,
-          `${nama} — ${m.qty} × ${fmtRp(m.harga_beli)} [Batch #${m.batch_id || '-'}]`,
+          `${nama} — ${m.qty} × ${fmtRp(m.harga_beli)} [${t('batchLbl')} #${m.batch_id || '-'}]`,
           st,
           sub,
           notaLink
@@ -417,7 +498,7 @@
 
     if (id === 'lr_beban_mdr') {
       kasBln.filter(k => k.jenis === 'keluar' && k.sumber === 'mdr').forEach(k => {
-        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || 'MDR'} (${k.metode || '-'})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
+        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || 'MDR'} (${fmtMetode(k.metode)})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
       });
     }
     if (id === 'lr_beban_baterai_gratis' || id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(rowLabel || '')) {
@@ -435,7 +516,7 @@
         const hppSat = Number(x.hpp_satuan || 0);
         const tot = Number(x.total_hpp ?? (qty * hppSat));
         const ket = [
-          `${x.nama_baterai || 'Baterai'} — ${qty} × ${fmtRp(hppSat)}`,
+          `${x.nama_baterai || t('batteryDefault')} — ${qty} × ${fmtRp(hppSat)}`,
           x.keterangan || '',
           x.dibuat_oleh ? `(${x.dibuat_oleh})` : ''
         ].filter(Boolean).join(' • ');
@@ -462,7 +543,7 @@
     if (id === 'lr_beban_lain') {
       const excl = ['mdr', 'pembelian', 'pelunasan_hutang', 'kas_kecil', 'beban_bulanan', 'prive', 'modal'];
       kasBln.filter(k => k.jenis === 'keluar' && !excl.includes(k.sumber)).forEach(k => {
-        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${k.sumber || '-'})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
+        pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${fmtSumber(k.sumber)})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
       });
     }
     if (id === 'lr_beban_komisi' && sb) {
@@ -486,7 +567,7 @@
         const susut = (blnBerjalan >= 1 && blnBerjalan <= umur)
           ? Math.round((Number(a.harga_perolehan || 0) - Number(a.nilai_sisa || 0)) / umur)
           : 0;
-        pushRow(a.tgl_beli, `AST-${a.id}`, `${a.nama} (${umur} bln, beli ${fmtRp(a.harga_perolehan)})`, { label: t('stActive'), kind: 'ok' }, susut, '');
+        pushRow(a.tgl_beli, `AST-${a.id}`, `${a.nama} (${umur} ${t('unitMonth')}, ${t('buyLbl')} ${fmtRp(a.harga_perolehan)})`, { label: t('stActive'), kind: 'ok' }, susut, '');
       });
     }
     if (id === 'lr_beban_audit' && sb) {
@@ -496,7 +577,7 @@
       if (error) throw error;
       (data || []).forEach(a => {
         const beban = -Number(a.nilai_selisih || 0);
-        pushRow(a.waktu, a.id, `${a.nama_produk || '-'} (selisih: ${a.selisih}) ${a.catatan || ''}`, { label: beban > 0 ? t('stOut') : t('stIn'), kind: beban > 0 ? 'warn' : 'ok' }, beban, '');
+        pushRow(a.waktu, a.id, `${a.nama_produk || '-'} (${t('diffLbl')}: ${a.selisih}) ${a.catatan || ''}`, { label: beban > 0 ? t('stOut') : t('stIn'), kind: beban > 0 ? 'warn' : 'ok' }, beban, '');
       });
     }
     if (id === 'lr_beban_pph') {
@@ -511,17 +592,17 @@
         .slice().sort((a, b) => new Date(b.waktu) - new Date(a.waktu))
         .forEach(k => {
           const signed = k.jenis === 'masuk' ? Number(k.nominal || 0) : -Number(k.nominal || 0);
-          pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${k.sumber || '-'})`, { label: k.jenis === 'masuk' ? t('stIn') : t('stOut'), kind: k.jenis === 'masuk' ? 'ok' : 'warn' }, signed, '');
+          pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || '-'} (${fmtSumber(k.sumber)})`, { label: k.jenis === 'masuk' ? t('stIn') : t('stOut'), kind: k.jenis === 'masuk' ? 'ok' : 'warn' }, signed, '');
         });
     }
     if (id === 'nr_saldo_bank') {
       (D.bank || []).forEach(b => {
         const sal = typeof saldoBankSistem === 'function' ? saldoBankSistem(b) : Number(b.saldo_awal || 0);
-        pushRow(b.updated_at || '', b.id, `${b.nama || b.bank || 'Bank'} (${b.no_rek || '-'})`, { label: t('stActive'), kind: 'ok' }, sal, '');
+        pushRow(b.updated_at || '', b.id, `${b.nama || b.bank || t('bankDefault')} (${b.no_rek || '-'})`, { label: t('stActive'), kind: 'ok' }, sal, '');
       });
       (D.kas || []).filter(k => k.metode !== 'tunai' && !k.bank_id).forEach(k => {
         const signed = k.jenis === 'masuk' ? Number(k.nominal || 0) : -Number(k.nominal || 0);
-        pushRow(k.waktu, k.ref_id || k.id, `⚠️ Tanpa Bank ID: ${k.keterangan || '-'} (${k.metode})`, { label: t('stUnpaid'), kind: 'warn' }, signed, '');
+        pushRow(k.waktu, k.ref_id || k.id, `⚠️ ${t('noBankId')}: ${k.keterangan || '-'} (${fmtMetode(k.metode)})`, { label: t('stUnpaid'), kind: 'warn' }, signed, '');
       });
     }
     if (id === 'nr_piutang') {
@@ -538,7 +619,7 @@
       (data || []).forEach(b => {
         const sub = Number(b.qty_sisa || 0) * Number(b.harga_beli || 0);
         const nama = lookupItemName(b.tipe, b.item_id);
-        pushRow(b.tgl_masuk, `B#${b.id}`, `${nama} — ${b.qty_sisa} × ${fmtRp(b.harga_beli)} [${b.referensi || b.tipe}]`, { label: b.tipe, kind: 'ok' }, sub, '');
+        pushRow(b.tgl_masuk, `B#${b.id}`, `${nama} — ${b.qty_sisa} × ${fmtRp(b.harga_beli)} [${b.referensi || fmtTipe(b.tipe)}]`, { label: fmtTipe(b.tipe), kind: 'ok' }, sub, '');
       });
     }
     if (id === 'nr_aset_tetap' && sb) {
@@ -551,18 +632,18 @@
         const blnPakai = Math.max(0, Math.min(umur, (now.getFullYear() - beli.getFullYear()) * 12 + (now.getMonth() - beli.getMonth()) + 1));
         const susutBln = (Number(a.harga_perolehan || 0) - Number(a.nilai_sisa || 0)) / umur;
         const buku = Math.max(Number(a.nilai_sisa || 0), Math.round(Number(a.harga_perolehan || 0) - (susutBln * blnPakai)));
-        pushRow(a.tgl_beli, `AST-${a.id}`, `${a.nama} (Beli: ${fmtRp(a.harga_perolehan)}, ${blnPakai}/${umur} bln)`, { label: t('stActive'), kind: 'ok' }, buku, '');
+        pushRow(a.tgl_beli, `AST-${a.id}`, `${a.nama} (${t('buyLbl')}: ${fmtRp(a.harga_perolehan)}, ${blnPakai}/${umur} ${t('unitMonth')})`, { label: t('stActive'), kind: 'ok' }, buku, '');
       });
     }
     if (id === 'nr_hutang') {
       (D.pembelian || []).filter(x => x.status === 'hutang').forEach(x => {
-        pushRow(x.waktu || x.tgl, x.no_faktur || x.id, `Supplier: ${x.supplier_nama || x.supplier_id || '-'} (JT: ${x.jatuh_tempo || '-'})`, { label: t('stDebt'), kind: 'warn' }, x.total, '');
+        pushRow(x.waktu || x.tgl, x.no_faktur || x.id, `${t('supplierLbl')}: ${x.supplier_nama || x.supplier_id || '-'} (${t('dueLbl')}: ${x.jatuh_tempo || '-'})`, { label: t('stDebt'), kind: 'warn' }, x.total, '');
       });
     }
     if (id === 'nr_dp_servis') {
       (D.servis || []).filter(s => !['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && Number(s.dp || 0) > 0).forEach(s => {
         const tot = Number(s.biaya_pelanggan ?? s.total ?? s.biaya ?? 0);
-        pushRow(s.waktu, s.id, `${descServis(s)} (Total: ${fmtRp(tot)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
+        pushRow(s.waktu, s.id, `${descServis(s)} (${t('totalLbl')}: ${fmtRp(tot)})`, { label: s.status || t('stActive'), kind: 'warn' }, s.dp, '');
       });
     }
     if (id === 'nr_utang_komisi' && sb) {
@@ -582,7 +663,8 @@
         const isPrive = e.jenis === 'prive';
         const signed = isPrive ? -Number(e.nominal || 0) : Number(e.nominal || 0);
         netModal += signed;
-        pushRow(e.tanggal, `EQ-${e.id}`, `${e.jenis} — ${e.keterangan || '-'} (${e.metode || '-'})`, { label: isPrive ? t('stOut') : t('stIn'), kind: isPrive ? 'warn' : 'ok' }, signed, '');
+        const eqLbl = isPrive ? t('eqPrive') : (e.jenis === 'modal' ? t('eqModal') : (e.jenis || '-'));
+        pushRow(e.tanggal, `EQ-${e.id}`, `${eqLbl} — ${e.keterangan || '-'} (${fmtMetode(e.metode)})`, { label: isPrive ? t('stOut') : t('stIn'), kind: isPrive ? 'warn' : 'ok' }, signed, '');
       });
       const elEk = document.getElementById('nr_ekuitas');
       const totalEkuitas = elEk ? parseRpText(elEk.textContent) : 0;
@@ -627,7 +709,7 @@
         pushRow(
           k.waktu,
           k.ref_id || k.id,
-          `${k.keterangan || '-'} [${k.metode || '-'} / ${k.sumber || '-'}]`,
+          `${k.keterangan || '-'} [${fmtMetode(k.metode)} / ${fmtSumber(k.sumber)}]`,
           { label: isIn ? t('stIn') : t('stOut'), kind: isIn ? 'ok' : 'warn' },
           val,
           notaLink
@@ -920,17 +1002,21 @@
       if (!el.classList.contains('lt-clickable')) {
         el.classList.add('lt-clickable');
         el.dataset.ltId = id;
-        el.title = 'Click to trace details';
       }
+      const ttl = t('clickTrace');
+      if (el.title !== ttl) el.title = ttl;
     });
 
     document.querySelectorAll('tr').forEach(tr => {
       if (!/baterai\s*gratis|free\s*battery|免费电池/i.test(tr.textContent || '')) return;
       const valCell = tr.querySelector('[id^="lr_"]') || tr.lastElementChild;
-      if (valCell && !valCell.classList.contains('lt-clickable')) {
-        valCell.classList.add('lt-clickable');
-        valCell.dataset.ltId = valCell.id || 'lr_beban_baterai_gratis';
-        valCell.title = 'Click to trace details';
+      if (valCell) {
+        if (!valCell.classList.contains('lt-clickable')) {
+          valCell.classList.add('lt-clickable');
+          valCell.dataset.ltId = valCell.id || 'lr_beban_baterai_gratis';
+        }
+        const ttl = t('clickTrace');
+        if (valCell.title !== ttl) valCell.title = ttl;
       }
     });
   }

@@ -6,7 +6,8 @@
   const _prevHitungKeu = window.hitungLaporanKeuangan;
 
   function langEMKM() {
-    const raw = (localStorage.getItem('ta_lang') || 'id').toLowerCase();
+    if (typeof getLangAktif === 'function') return getLangAktif();
+    const raw = (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id').toLowerCase();
     if (raw.startsWith('zh')) return 'zh';
     if (raw.startsWith('en')) return 'en';
     return 'id';
@@ -30,6 +31,12 @@
         loadEk: '⏳ Memuat data ekuitas...', optModalAwal: 'Modal Awal', optSetorModal: 'Setor Modal', optPrive: 'Prive (Tarik Pemilik)',
         phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.',
         bebanAudit: 'Beban / (Laba) Selisih Audit Stok',
+        errAsetInput: 'Isi nama aset dan harga beli.',
+        okAsetSaved: 'Aset tetap disimpan.',
+        confirmDelAset: 'Hapus aset tetap ini?',
+        errEkNominal: 'Isi nominal lebih dari 0.',
+        okEkSaved: 'Transaksi ekuitas disimpan.',
+        confirmDelEk: 'Hapus catatan ekuitas ini?',
       },
       en: {
         btnAset: '🏢 Fixed Assets', btnEkuitas: '💼 Capital & Drawings', pphLbl: 'SME Final Tax (0.5%)',
@@ -46,6 +53,12 @@
         loadEk: '⏳ Loading equity data...', optModalAwal: 'Initial Capital', optSetorModal: 'Additional Capital', optPrive: 'Drawings (Owner Withdrawal)',
         phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.',
         bebanAudit: 'Stock Audit Variance Expense / (Gain)',
+        errAsetInput: 'Please enter the asset name and purchase price.',
+        okAsetSaved: 'Fixed asset saved.',
+        confirmDelAset: 'Delete this fixed asset?',
+        errEkNominal: 'Please enter an amount greater than 0.',
+        okEkSaved: 'Equity transaction saved.',
+        confirmDelEk: 'Delete this equity record?',
       },
       zh: {
         btnAset: '🏢 固定资产', btnEkuitas: '💼 资本与提款', pphLbl: '小微最终税 (0.5%)',
@@ -62,6 +75,12 @@
         loadEk: '⏳ 正在加载权益数据...', optModalAwal: '初始资本', optSetorModal: '追加投资', optPrive: '业主提款',
         phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。',
         bebanAudit: '库存盘点盈亏差异',
+        errAsetInput: '请填写资产名称和购置价格。',
+        okAsetSaved: '固定资产已保存。',
+        confirmDelAset: '确定删除该固定资产吗？',
+        errEkNominal: '请输入大于 0 的金额。',
+        okEkSaved: '权益记录已保存。',
+        confirmDelEk: '确定删除该权益记录吗？',
       }
     };
     return (D[L] && D[L][k]) || D.id[k] || k;
@@ -98,18 +117,24 @@
   function pasangToolbarEMKM() {
     if (!isPemilik()) return;
     const info = $('keuPeriodeInfo');
-    if (!info || $('barEMKM')) return;
+    if (!info) return;
+    if ($('barEMKM')) {
+      const bA = $('btnAsetEMKM'); if (bA) bA.textContent = tEMKM('btnAset');
+      const bE = $('btnEkuitasEMKM'); if (bE) bE.textContent = tEMKM('btnEkuitas');
+      const lP = $('lblPphEMKM'); if (lP) lP.textContent = tEMKM('pphLbl');
+      return;
+    }
 
     const pphOn = localStorage.getItem('horopos_pph_emkm') === '1';
     const wrap = document.createElement('div');
     wrap.id = 'barEMKM';
     wrap.style.cssText = 'margin:8px 0 12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
     wrap.innerHTML = `
-      <button type="button" class="btn-sm" style="background:#0f1f3d;color:#fbbf24;" onclick="togglePanelAsetEMKM()">${tEMKM('btnAset')}</button>
-      <button type="button" class="btn-sm" style="background:#1e3a8a;color:#fff;" onclick="togglePanelEkuitasEMKM()">${tEMKM('btnEkuitas')}</button>
+      <button type="button" id="btnAsetEMKM" class="btn-sm" style="background:#0f1f3d;color:#fbbf24;" onclick="togglePanelAsetEMKM()">${tEMKM('btnAset')}</button>
+      <button type="button" id="btnEkuitasEMKM" class="btn-sm" style="background:#1e3a8a;color:#fff;" onclick="togglePanelEkuitasEMKM()">${tEMKM('btnEkuitas')}</button>
       <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:8px;cursor:pointer;margin:0;">
         <input type="checkbox" id="chkPphEMKM" ${pphOn ? 'checked' : ''} onchange="localStorage.setItem('horopos_pph_emkm', this.checked?'1':'0'); hitungLaporanKeuangan();">
-        <span>${tEMKM('pphLbl')}</span>
+        <span id="lblPphEMKM">${tEMKM('pphLbl')}</span>
       </label>
       <div id="panelEMKM" style="display:none;width:100%;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px;margin-top:4px;"></div>
     `;
@@ -189,18 +214,18 @@
     const tgl_beli = $('asetTgl')?.value || new Date().toISOString().slice(0,10);
     const harga_perolehan = Number($('asetHarga')?.value || 0);
     const umur_bulan = Math.max(1, Number($('asetUmur')?.value || 48));
-    if (!nama || harga_perolehan <= 0) return flash('Isi nama aset dan harga beli.', 'err');
+    if (!nama || harga_perolehan <= 0) return flash(tEMKM('errAsetInput'), 'err');
 
     const { error } = await supabaseClient.from('aset_tetap').insert({ nama, tgl_beli, harga_perolehan, umur_bulan });
     if (error) return flash(error.message, 'err');
-    flash('Aset tetap disimpan.', 'ok');
+    flash(tEMKM('okAsetSaved'), 'ok');
     $('panelEMKM').dataset.mode = '';
     await togglePanelAsetEMKM();
     hitungLaporanKeuangan();
   };
 
   window.hapusAsetEMKM = async function (id) {
-    if (!confirm('Hapus aset tetap ini?')) return;
+    if (!confirm(tEMKM('confirmDelAset'))) return;
     await supabaseClient.from('aset_tetap').delete().eq('id', id);
     $('panelEMKM').dataset.mode = '';
     await togglePanelAsetEMKM();
@@ -256,18 +281,18 @@
     const tanggal = $('ekTgl')?.value || new Date().toISOString().slice(0,10);
     const nominal = Number($('ekNominal')?.value || 0);
     const keterangan = ($('ekKet')?.value || '').trim();
-    if (nominal <= 0) return flash('Isi nominal lebih dari 0.', 'err');
+    if (nominal <= 0) return flash(tEMKM('errEkNominal'), 'err');
 
     const { error } = await supabaseClient.from('ekuitas_transaksi').insert({ jenis, tanggal, nominal, keterangan });
     if (error) return flash(error.message, 'err');
-    flash('Transaksi ekuitas disimpan.', 'ok');
+    flash(tEMKM('okEkSaved'), 'ok');
     $('panelEMKM').dataset.mode = '';
     await togglePanelEkuitasEMKM();
     hitungLaporanKeuangan();
   };
 
   window.hapusEkuitasEMKM = async function (id) {
-    if (!confirm('Hapus catatan ekuitas ini?')) return;
+    if (!confirm(tEMKM('confirmDelEk'))) return;
     await supabaseClient.from('ekuitas_transaksi').delete().eq('id', id);
     $('panelEMKM').dataset.mode = '';
     await togglePanelEkuitasEMKM();
