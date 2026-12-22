@@ -189,16 +189,18 @@
 
       const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
 
+      const cache = typeof window.__ambilCacheKeu === 'function' ? window.__ambilCacheKeu : (n, b, t, fn) => fn();
       Promise.all([
-        supabaseClient
+        cache('mutasi_fifo', bln, thn, () => supabaseClient
           .from('stok_batch_mutasi')
           .select('tipe, qty, harga_beli')
           .gte('created_at', awalBln)
-          .lt('created_at', akhirBln),
-        supabaseClient
+          .lt('created_at', akhirBln)),
+        // Tanpa limit: total nilai FIFO wajib utuh. Dipakai bersama laporan-emkm.js.
+        cache('stok_batch_sisa', 'all', 'all', () => supabaseClient
           .from('stok_batch')
           .select('qty_sisa, harga_beli')
-          .gt('qty_sisa', 0)
+          .gt('qty_sisa', 0))
       ]).then(([resMutasi, resBatch]) => {
         if (!resMutasi.error && Array.isArray(resMutasi.data) && resMutasi.data.length > 0) {
           let hppProduk = 0, hppPart = 0, hppBat = 0;
