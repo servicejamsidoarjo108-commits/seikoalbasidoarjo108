@@ -1387,21 +1387,22 @@ window.auditSistem = async function () {
       if (tipe === 'produk') {
         newId = gen('PRD');
         tabel = 'produk';
-        payload = { id: newId, nama, merek: merek || '-', harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+        payload = { id: newId, nama, merek: merek || '-', harga_jual: hargaJual, stok: 0 };
       } else if (tipe === 'sparepart') {
-        newId = gen('SPR');
+        newId = gen('SP');
         tabel = 'sparepart';
-        payload = { id: newId, nama, harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+        payload = { id: newId, nama, kategori: 'Lainnya', harga_jual: hargaJual, stok: 0, min_stok: 2 };
       } else {
-        newId = gen('SBT');
+        newId = gen('SB');
         tabel = 'stok_baterai';
-        payload = { id: newId, tipe: nama, harga_beli: 0, harga_jual: hargaJual, stok: 0 };
+        payload = { id: newId, tipe: nama, harga_jual: hargaJual, stok: 0 };
       }
 
       const { error } = await supabaseClient.from(tabel).insert([payload]);
       if (error) throw error;
 
       // Masukkan langsung ke memori lokal db agar dropdown langsung mengenali item baru
+      payload.harga_beli = 0;
       if (typeof db !== 'undefined') {
         if (tipe === 'produk' && Array.isArray(db.produk)) db.produk.unshift(payload);
         else if (tipe === 'sparepart' && Array.isArray(db.sparePart)) db.sparePart.unshift(payload);

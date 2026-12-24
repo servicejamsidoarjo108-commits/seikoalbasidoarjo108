@@ -135,10 +135,10 @@
         supabaseClient.from('sparepart').select('*').eq('toko_id', tokoId).gt('stok', 0).order('nama', { ascending: true })
       ]);
       listServis = Array.isArray(resS.data) ? resS.data : (typeof db !== 'undefined' && Array.isArray(db.servis) ? db.servis : []);
-      listPart = Array.isArray(resP.data) ? resP.data : (typeof db !== 'undefined' && Array.isArray(db.sparepart) ? db.sparepart.filter((p) => Number(p.stok || 0) > 0) : []);
+      listPart = Array.isArray(resP.data) ? resP.data : (typeof db !== 'undefined' && Array.isArray(db.sparePart) ? db.sparePart.filter((p) => Number(p.stok || 0) > 0) : []);
     } else {
       listServis = typeof db !== 'undefined' && Array.isArray(db.servis) ? db.servis : [];
-      listPart = typeof db !== 'undefined' && Array.isArray(db.sparepart) ? db.sparepart.filter((p) => Number(p.stok || 0) > 0) : [];
+      listPart = typeof db !== 'undefined' && Array.isArray(db.sparePart) ? db.sparePart.filter((p) => Number(p.stok || 0) > 0) : [];
     }
   }
 

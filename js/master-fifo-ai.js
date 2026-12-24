@@ -563,7 +563,7 @@
         `Successfully saved ${sukses} item(s) to Price Master.`,
         `已成功保存 ${sukses} 项到价格主档。`
       ), 'ok');
-      if (typeof loadAllData === 'function') await loadAllData();
+      if (typeof tarikSemuaData === 'function') await tarikSemuaData();
       if (typeof render === 'function') render();
     } catch (e) {
       flash(mfT('Gagal menyimpan sebagian data: ', 'Failed to save some data: ', '部分数据保存失败：') + e.message, 'err');
