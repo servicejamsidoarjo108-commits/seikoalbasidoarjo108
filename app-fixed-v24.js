@@ -913,6 +913,18 @@ function bukaMenu(tabId) {
  }
 
 // === PRODUK & STOK ===
+function kunciRestockKeSupplier(namaItem) {
+  const label = namaItem ? `"${namaItem}"` : t3('Barang ini', 'This item', '该商品');
+  const pesan = t3(
+    `${label} sudah terdaftar.\n\nPenambahan stok pembelian wajib dilakukan lewat menu Pembelian Supplier agar Batch FIFO & Kas/Hutang tercatat akurat.\n\nBuka menu Pembelian Supplier sekarang?`,
+    `${label} is already registered.\n\nAdding purchase stock must be done via the Supplier Purchase menu so FIFO Batches & Cash/Payables remain accurate.\n\nOpen the Supplier Purchase menu now?`,
+    `${label} 已登记。\n\n新增采购库存必须通过“供应商采购”菜单录入，以确保 FIFO 批次及现金/应付账款准确无误。\n\n现在打开供应商采购菜单吗？`
+  );
+  if (confirm(pesan)) {
+    bukaMenu('supplier');
+  }
+}
+
 async function simpanProduk() {
   if (!isAdmin()) return flash('Akses ditolak. Hanya Admin yang bisa mengubah produk.', 'err');
   if (!checkRequired(['pNama', 'pHJual'])) return flash('Lengkapi kolom wajib', 'err');
@@ -927,6 +939,11 @@ async function simpanProduk() {
 
   try {
     if (id) {
+      const prev = db.produk.find(p => p.id === id);
+      if (prev && stokInput > Number(prev.stok || 0)) {
+        kunciRestockKeSupplier(nama || prev.nama);
+        return;
+      }
       const data = { nama, merek, barcode, harga_jual: hargaJual, stok: stokInput, updated_at: nowISO() };
       if (tempFotoBase64) data.foto = tempFotoBase64;
       await dbOk(supabaseClient.from('produk').update(data).eq('id', id));
@@ -935,25 +952,26 @@ async function simpanProduk() {
       }
       flash('Produk diperbarui');
     } else if (existing) {
-      const totalStok = existing.stok + stokInput;
-      const hppLama = existing.harga_beli || 0;
-      const hppBaru = totalStok > 0 ? Math.round(((existing.stok * hppLama) + (stokInput * hargaBeli)) / totalStok) : hargaBeli;
-      const data = { stok: totalStok, harga_jual: hargaJual, updated_at: nowISO() };
+      if (stokInput > 0) {
+        kunciRestockKeSupplier(nama || existing.nama);
+        return;
+      }
+      const data = { harga_jual: hargaJual, updated_at: nowISO() };
       if (barcode && !existing.barcode) data.barcode = barcode;
       if (tempFotoBase64) data.foto = tempFotoBase64;
       await dbOk(supabaseClient.from('produk').update(data).eq('id', existing.id));
-      if (isPemilik()) {
-        await simpanModal('produk', existing.id, hppBaru);
+      if (isPemilik() && hargaBeli > 0) {
+        await simpanModal('produk', existing.id, hargaBeli);
       }
-      flash(`Stok ${nama} berhasil ditambahkan (Total: ${totalStok})`);
+      flash('Produk diperbarui');
     } else {
       const newId = genId('PRD');
-      const data = { id: newId, nama, merek, barcode, harga_jual: hargaJual, stok: stokInput, updated_at: nowISO() };
-      if (tempFotoBase64) data.foto = tempFotoBase64;
-      await dbOk(supabaseClient.from('produk').insert([data]));
       if (isPemilik()) {
         await simpanModal('produk', newId, hargaBeli);
       }
+      const data = { id: newId, nama, merek, barcode, harga_jual: hargaJual, stok: stokInput, updated_at: nowISO() };
+      if (tempFotoBase64) data.foto = tempFotoBase64;
+      await dbOk(supabaseClient.from('produk').insert([data]));
       flash('Produk baru ditambahkan');
     }
     await catatLog('PRODUK', (id ? 'Edit' : 'Tambah/Restock') + ' produk: ' + nama);
@@ -1008,35 +1026,14 @@ async function hapusProduk(id) {
 
 async function prosesRestock() {
   if (!isAdmin()) return flash('Akses ditolak.', 'err');
-  const tipe = $('rsTipe').value, id = $('rsItem').value;
-  const qty = Math.floor(num('rsQty')), hargaBaru = num('rsHarga');
-  if (!id || qty < 1 || hargaBaru < 0) return flash('Data tidak valid', 'err');
-
-  let item, tabel;
-  if (tipe === 'produk') { item = db.produk.find(x => x.id == id); tabel = 'produk'; }
-  else if (tipe === 'sparepart') { item = db.sparePart.find(x => x.id == id); tabel = 'sparepart'; }
-  else { item = db.stokBaterai.find(x => x.id == id); tabel = 'stok_baterai'; }
-  if (!item) return flash('Item tidak ditemukan', 'err');
-
-  const namaItem = item.nama || item.tipe;
-  const stokLama = item.stok || 0, hppLama = item.harga_beli || 0, totalStok = stokLama + qty;
-  const hppBaru = totalStok > 0 ? Math.round((stokLama * hppLama + qty * hargaBaru) / totalStok) : hargaBaru;
-
-  try {
-    if (isPemilik()) await simpanModal(tipeDb(tipe), id, hargaBaru); // 'baterai' (dropdown) -> 'stok_baterai' (tabel modal_barang)
-    await ubahStok(tabel, id, qty);
-    if (isPemilik() && hppBaru !== hargaBaru) await simpanModal(tipeDb(tipe), id, hppBaru);
-
-    const pemId = genId('BLI');
-    await dbOk(supabaseClient.from('pembelian').insert([{ id: pemId, waktu: nowISO(), supplier_nama: 'Manual', total: qty * hargaBaru, status: 'lunas', metode: 'tunai' }]));
-    if (qty * hargaBaru > 0) {
-      await catatKas({ jenis: 'keluar', metode: 'tunai', nominal: qty * hargaBaru, keterangan: `Restock ${namaItem}`, sumber: 'pembelian', ref_id: pemId });
-    }
-    await catatLog('RESTOCK', `Restock ${qty} ${namaItem} (Modal: ${rp(qty * hargaBaru)})`);
-    flash(`Berhasil restock ${qty} ${namaItem}`);
-    $('rsQty').value = 1; $('rsHarga').value = 0;
-    tarikSemuaData();
-  } catch (e) { flash('Gagal restock: ' + e.message, 'err'); }
+  const tipe = $('rsTipe')?.value, id = $('rsItem')?.value;
+  let item = null;
+  if (id) {
+    if (tipe === 'produk') item = db.produk.find(x => x.id == id);
+    else if (tipe === 'sparepart') item = db.sparePart.find(x => x.id == id);
+    else item = db.stokBaterai.find(x => x.id == id);
+  }
+  kunciRestockKeSupplier(item ? (item.nama || item.tipe) : '');
 }
 
 
@@ -1723,23 +1720,12 @@ async function tambahStokBaterai() {
   const sb = db.stokBaterai.find(x => x.tipe.toUpperCase() === tipe);
   try {
     if (sb) {
-      const stokLama = sb.stok || 0;
-      const hppLama = sb.harga_beli || 0;
-      await ubahStok('stok_baterai', sb.id, stokInput);
-      const hargaJual = Math.max(0, num('sbJual'));
-      if (hargaJual > 0 && hargaJual !== sb.harga_jual) {
-      await dbOk(supabaseClient.from('stok_baterai').update({ harga_jual: hargaJual, updated_at: nowISO() }).eq('id', sb.id));
-      }
-
-      if (isPemilik() && stokInput > 0 && hargaBeli > 0) {
-        const totalStok = stokLama + stokInput;
-        const hppBaru = totalStok > 0 ? Math.round(((stokLama * hppLama) + (stokInput * hargaBeli)) / totalStok) : hargaBeli;
-        await simpanModal('stok_baterai', sb.id, hppBaru);
-      }
+      kunciRestockKeSupplier(tipe);
+      return;
     } else {
       const newId = genId('SB');
-      await dbOk(supabaseClient.from('stok_baterai').insert([{ id: newId, tipe, min_stok: num('sbMin'), harga_jual: num('sbJual'), stok: stokInput }]));
       if (isPemilik()) await simpanModal('stok_baterai', newId, hargaBeli);
+      await dbOk(supabaseClient.from('stok_baterai').insert([{ id: newId, tipe, min_stok: num('sbMin'), harga_jual: num('sbJual'), stok: stokInput }]));
     }
     await catatLog('TAMBAH_BATERAI', 'Menambah stok baterai: ' + tipe);
     flash('Stok baterai berhasil ditambahkan');
@@ -2998,25 +2984,8 @@ async function hapusPelanggan(id) {
   const existing = db.sparePart.find(sp => sp.nama.toLowerCase() === nama.toLowerCase());
   try {
     if (existing) {
-      const stokLama = existing.stok || 0;
-      const hppLama = existing.harga_beli || 0;
-      const hargaBeli = Math.max(0, num('spBeli'));
-      const hargaJual = Math.max(0, num('spJual'));
-      if (isPemilik() && hargaBeli > 0) {
-        await simpanModal('sparepart', existing.id, hargaBeli);
-      }
-      const stokBaru = await ubahStok('sparepart', existing.id, stokInput);
-      if (hargaJual > 0 && hargaJual !== existing.harga_jual) {
-        await dbOk(supabaseClient.from('sparepart').update({ harga_jual: hargaJual, updated_at: nowISO() }).eq('id', existing.id));
-      }
-      if (isPemilik() && hargaBeli > 0) {
-        const totalStok = stokLama + stokInput;
-        const hppBaru = (stokInput > 0 && totalStok > 0)
-          ? Math.round(((stokLama * hppLama) + (stokInput * hargaBeli)) / totalStok)
-          : hargaBeli;
-        if (hppBaru !== hargaBeli) await simpanModal('sparepart', existing.id, hppBaru);
-      }
-      flash(`Stok ${nama} ditambahkan (Total: ${stokBaru})`);
+      kunciRestockKeSupplier(nama);
+      return;
     } else {
       const newId = genId('SP');
       if (isPemilik()) await simpanModal('sparepart', newId, num('spBeli'));
