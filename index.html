@@ -487,13 +487,14 @@
       <div style="font-size:18px;font-weight:900;color:#0f1f3d;">🔧 Watch Care Service · Tiket Servis</div>
       <button id="btnOpenServisPartEdit" type="button" class="btn" style="background:#1e3a5f;color:#fff;white-space:nowrap;width:auto;" onclick="bukaModalServisPart()">+ Edit Part Servis</button>
       </div>
-      <div id="srvFilterPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button type="button" class="status-pill-btn active" data-st="" onclick="filterServis('')">Semua</button>
+      <div id="srvFilterPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <button type="button" class="status-pill-btn active" data-st="aktif" onclick="filterServis('aktif')">Aktif</button>
         <button type="button" class="status-pill-btn" data-st="antri" onclick="filterServis('antri')">✔ Diterima</button>
         <button type="button" class="status-pill-btn" data-st="proses" onclick="filterServis('proses')">⚙️ Dikerjakan</button>
         <button type="button" class="status-pill-btn" data-st="selesai" onclick="filterServis('selesai')">✅ Selesai</button>
-        <button type="button" class="status-pill-btn" data-st="diambil" onclick="filterServis('diambil')">📦 Sudah Diambil</button>
+        <button type="button" class="status-pill-btn" data-st="diambil" onclick="filterServis('diambil')">📦 Arsip</button>
       </div>
+      <input id="cariServis" placeholder="🔍 Cari nama / no HP / merek jam / ID SRV..." oninput="render()" style="margin-bottom:12px;">
       <div id="listServis"></div>
     </div>
 
@@ -1225,8 +1226,8 @@
 </script>
 
 <!-- LOGIKA APLIKASI -->
-<script src="js/kamus-bahasa.js?v=6"></script>
-<script src="app-fixed-v24.js?v=165" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="js/kamus-bahasa.js?v=7"></script>
+<script src="app-fixed-v24.js?v=166" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=18"></script>
 <script src="js/booking-online.js?v=1"></script>
 <script src="js/foto-servis.js?v=1"></script>

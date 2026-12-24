@@ -7,7 +7,7 @@
 // === STATE GLOBAL ===
 let db = { produk: [], jual: [], servis: [], baterai: [], stokBaterai: [], sparePart: [], supplier: [], pembelian: [], kas: [], pelanggan: [], bank: [], auditBarang: [], settings: {}, auditLog: [], absensi: [], komisi: [], profilKaryawan: [] };
 let cart = [], cartServis = [], cartBaterai = [], cartBateraiServis = [], cartServisGabungan = [];
-let filterServisStatus = '', filterKasJenis = '', filterAuditUser = '';
+let filterServisStatus = 'aktif', filterKasJenis = '', filterAuditUser = '';
 let tempFotoBase64 = '', tempAuditData = {};
 let statusKlaimAktif = { multiplier: 1, tipe: 'Normal' };
 let modeKlaimProdukJualId = '';
@@ -2434,8 +2434,9 @@ async function simpanAuditGlobal() {
 
 function filterKas(v) { filterKasJenis = v; render(); }
 function filterServis(v) {
-  filterServisStatus = v;
-  document.querySelectorAll('#srvFilterPills .status-pill-btn').forEach(b => b.classList.toggle('active', b.dataset.st === v));
+  const mode = v || 'aktif';
+  filterServisStatus = mode;
+  document.querySelectorAll('#srvFilterPills .status-pill-btn').forEach(b => b.classList.toggle('active', b.dataset.st === mode));
   render();
 }
 function filterAudit(v) { filterAuditUser = v; render(); }
@@ -3325,8 +3326,29 @@ function render() {
     </div>`;
   }).join('') : `<div class="empty">${t3('Kosong', 'Empty', '暂无数据')}</div>`);
 
-  // 6. Servis
-  const srv = db.servis.filter(s => !filterServisStatus || s.status === filterServisStatus);
+  // 6. Servis (default: Aktif / status !== 'diambil'; saat cariServis terisi di tab Aktif, ikutkan Arsip 'diambil')
+  const qSrv = txt('cariServis').toLowerCase();
+  const modeSrv = filterServisStatus || 'aktif';
+  document.querySelectorAll('#srvFilterPills .status-pill-btn').forEach(b => b.classList.toggle('active', b.dataset.st === modeSrv));
+  const srv = db.servis.filter(s => {
+    const cocokCari = !qSrv
+      || String(s.id || '').toLowerCase().includes(qSrv)
+      || String(s.no_servis || '').toLowerCase().includes(qSrv)
+      || String(s.customer || '').toLowerCase().includes(qSrv)
+      || String(s.telp || '').toLowerCase().includes(qSrv)
+      || String(s.produk || '').toLowerCase().includes(qSrv)
+      || String(s.keluhan || '').toLowerCase().includes(qSrv);
+    if (!cocokCari) return false;
+    if (modeSrv === 'aktif') return qSrv ? true : s.status !== 'diambil';
+    return s.status === modeSrv;
+  });
+  const emptySrvMsg = qSrv
+    ? t3('Servis tidak ditemukan', 'No matching service tickets found', '未找到匹配的维修单')
+    : (modeSrv === 'diambil'
+        ? t3('Belum ada arsip servis yang sudah diambil', 'No archived picked-up service tickets yet', '暂无已取件的归档维修单')
+        : (modeSrv === 'aktif'
+            ? t3('Tidak ada servis aktif', 'No active service tickets', '暂无进行中的维修单')
+            : t3('Tidak ada servis', 'No service tickets', '暂无维修单')));
   setHTML('listServis', srv.length ? srv.map(s => {
     const id = esc(s.id);
     const btnBayar = (!s.paid && s.sisa > 0) ? `<button class="btn-sm ok" onclick="bayarSisaServis('${id}')">${t3('Bayar Sisa', 'Pay Balance', '结清余款')}</button>` : '';
@@ -3365,7 +3387,7 @@ function render() {
         ${s.telp ? `<button class="btn-sm warn" onclick="waServisSelesai('${id}')">WA</button>` : ''}
         ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusServis('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
         </div></div>`;
-  }).join('') : `<div class="empty">${t3('Tidak ada servis', 'No service tickets', '暂无维修单')}</div>`);
+  }).join('') : `<div class="empty">${emptySrvMsg}</div>`);
   if ($('hasilCekGaransi')) renderCekGaransi();
 
   // 7. Riwayat baterai
