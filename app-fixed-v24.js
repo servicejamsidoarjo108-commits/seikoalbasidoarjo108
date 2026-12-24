@@ -477,7 +477,7 @@ function applyRoleUI() {
   });
   const tampil = (id, kondisi) => { const el = $(id); if (el) el.style.display = kondisi ? 'block' : 'none'; };
   tampil('cardAuditTrail', r === 'pemilik');
-  ['wrapHargaBeliProduk', 'wrapHargaBeliBaterai', 'wrapHargaBeliRestock'].forEach(id => tampil(id, r === 'pemilik'));
+  ['wrapHargaBeliProduk', 'wrapHargaBeliBaterai', 'wrapHargaBeliRestock', 'wrapHargaBeliSparePart'].forEach(id => tampil(id, r === 'pemilik'));
   ['cardTambahBaterai', 'cardTambahSparePart'].forEach(id => tampil(id, r !== 'kasir'));
   document.body.classList.toggle('role-kasir', r === 'kasir');
   document.body.classList.toggle('role-admin', r === 'admin' || r === 'pemilik');
@@ -673,8 +673,8 @@ async function tarikSemuaData(muatFoto = false) {
         const KOLOM_PRODUK = perluFoto
       ? 'id,nama,merek,barcode,harga_jual,stok,foto,diskon_persen,harga_promo,promo_sampai,updated_at'
       : 'id,nama,merek,barcode,harga_jual,stok,diskon_persen,harga_promo,promo_sampai,updated_at';
-    const KOLOM_SPAREPART = 'id,nama,kategori,harga_jual,stok,min_stok,updated_at';
-    const KOLOM_BATERAI = 'id,tipe,harga_jual,harga_khusus,stok,min_stok,updated_at';
+    const KOLOM_SPAREPART = 'id,nama,kategori,harga_jual,harga_servis,stok,min_stok,updated_at';
+    const KOLOM_BATERAI = 'id,tipe,harga_jual,harga_khusus,harga_servis,stok,min_stok,updated_at';
     const hasil = await Promise.all([
       supabaseClient.from('settings').select('*').eq('id', 'toko').maybeSingle(),
       ambilSemuaHalaman('produk', KOLOM_PRODUK, 'nama'),
@@ -1023,8 +1023,9 @@ async function prosesRestock() {
   const hppBaru = totalStok > 0 ? Math.round((stokLama * hppLama + qty * hargaBaru) / totalStok) : hargaBaru;
 
   try {
+    if (isPemilik()) await simpanModal(tipeDb(tipe), id, hargaBaru); // 'baterai' (dropdown) -> 'stok_baterai' (tabel modal_barang)
     await ubahStok(tabel, id, qty);
-    await simpanModal(tipeDb(tipe), id, hppBaru); // 'baterai' (dropdown) -> 'stok_baterai' (tabel modal_barang)
+    if (isPemilik() && hppBaru !== hargaBaru) await simpanModal(tipeDb(tipe), id, hppBaru);
 
     const pemId = genId('BLI');
     await dbOk(supabaseClient.from('pembelian').insert([{ id: pemId, waktu: nowISO(), supplier_nama: 'Manual', total: qty * hargaBaru, status: 'lunas', metode: 'tunai' }]));
@@ -3001,6 +3002,9 @@ async function hapusPelanggan(id) {
       const hppLama = existing.harga_beli || 0;
       const hargaBeli = Math.max(0, num('spBeli'));
       const hargaJual = Math.max(0, num('spJual'));
+      if (isPemilik() && hargaBeli > 0) {
+        await simpanModal('sparepart', existing.id, hargaBeli);
+      }
       const stokBaru = await ubahStok('sparepart', existing.id, stokInput);
       if (hargaJual > 0 && hargaJual !== existing.harga_jual) {
         await dbOk(supabaseClient.from('sparepart').update({ harga_jual: hargaJual, updated_at: nowISO() }).eq('id', existing.id));
@@ -3010,16 +3014,16 @@ async function hapusPelanggan(id) {
         const hppBaru = (stokInput > 0 && totalStok > 0)
           ? Math.round(((stokLama * hppLama) + (stokInput * hargaBeli)) / totalStok)
           : hargaBeli;
-        await simpanModal('sparepart', existing.id, hppBaru);
+        if (hppBaru !== hargaBeli) await simpanModal('sparepart', existing.id, hppBaru);
       }
       flash(`Stok ${nama} ditambahkan (Total: ${stokBaru})`);
     } else {
       const newId = genId('SP');
+      if (isPemilik()) await simpanModal('sparepart', newId, num('spBeli'));
       await dbOk(supabaseClient.from('sparepart').insert([{
         id: newId, nama, kategori, harga_jual: num('spJual'),
         stok: stokInput, min_stok: num('spMin'), updated_at: nowISO()
       }]));
-      await simpanModal('sparepart', newId, num('spBeli'));
       flash('Sparepart baru ditambahkan');
     }
     await catatLog('TAMBAH_SPAREPART', 'Simpan sparepart: ' + nama);
@@ -3033,12 +3037,15 @@ async function editSparePart(id) {
   if (!isAdmin()) return flash('Akses ditolak', 'err');
   const sp = db.sparePart.find(x => x.id === id); if (!sp) return;
   const nama = prompt(t3('Nama Sparepart:', 'Spare Part Name:', '配件名称：'), sp.nama); if (nama === null) return;
-  const beli = prompt(t3('Harga Beli:', 'Purchase Price:', '进货价：'), sp.harga_beli); if (beli === null) return;
+  let beli = null;
+  if (isPemilik()) {
+    beli = prompt(t3('Harga Beli:', 'Purchase Price:', '进货价：'), sp.harga_beli); if (beli === null) return;
+  }
   const jual = prompt(t3('Harga Jual:', 'Selling Price:', '售价：'), sp.harga_jual); if (jual === null) return;
   const min = prompt(t3('Min Stok:', 'Min Stock:', '最低库存：'), sp.min_stok); if (min === null) return;
   try {
     await dbOk(supabaseClient.from('sparepart').update({ nama: nama.trim() || sp.nama, harga_jual: +jual || 0, min_stok: +min || 0 }).eq('id', id));
-    await simpanModal('sparepart', id, +beli || 0);
+    if (isPemilik()) await simpanModal('sparepart', id, +beli || 0);
     await catatLog('EDIT_SPAREPART', 'Mengubah data sparepart: ' + (nama.trim() || sp.nama));
     flash('Sparepart diperbarui');
     tarikSemuaData();
@@ -3051,6 +3058,7 @@ async function hapusSparePart(id) {
   if (!confirm(t3('Hapus sparepart ini?', 'Delete this spare part?', '确定删除此配件吗？'))) return;
   try {
     await dbOk(supabaseClient.from('sparepart').delete().eq('id', id));
+    if (isPemilik()) await supabaseClient.from('modal_barang').delete().eq('tipe', 'sparepart').eq('item_id', id);
     await catatLog('HAPUS_SPAREPART', 'Menghapus sparepart ID: ' + id);
     flash('Sparepart dihapus');
     tarikSemuaData();
@@ -7519,8 +7527,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         min_stok: 5
       };
       }
+      if (isPemilik()) await simpanModal(tipe, newId, beli);
       await dbOk(supabaseClient.from(tipe).insert([data]));
-      await simpanModal(tipe, newId, beli);
       // Batch FIFO awal untuk stok > 0 sudah dibuat otomatis oleh trigger AUTO_SYNC Supabase saat insert.
       const logExtraNew = (tipe === 'stok_baterai' || tipe === 'sparepart')
         ? `${data.harga_khusus ? ', Khusus ' + rp(data.harga_khusus) : ''}${data.harga_servis !== null && data.harga_servis !== undefined ? ', Harga Servis ' + rp(data.harga_servis) : ''}`
