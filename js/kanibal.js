@@ -153,6 +153,8 @@
     document.body.insertAdjacentHTML('beforeend', html);
   }
 
+  const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+
   let hppAsalAktif = 0;
 
   window.bukaModalKanibal = function () {
@@ -165,8 +167,8 @@
     sel.innerHTML = `<option value="">${L.selectOpt}</option>` +
       daftarProduk.map((p) => {
         const hpp = Number(p.harga_beli || 0);
-        return `<option value="${p.id}" data-hpp="${hpp}" data-stok="${p.stok}" data-nama="${p.nama.replace(/"/g, '&quot;')}">
-          ${p.nama} (${L.stock}: ${p.stok} | ${L.cost}: ${fmtRp(hpp)})
+        return `<option value="${safeEsc(p.id)}" data-hpp="${hpp}" data-stok="${safeEsc(p.stok)}" data-nama="${safeEsc(p.nama)}">
+          ${safeEsc(p.nama)} (${L.stock}: ${safeEsc(p.stok)} | ${L.cost}: ${fmtRp(hpp)})
         </option>`;
       }).join('');
 
@@ -197,7 +199,7 @@
     const nama = opt.dataset.nama;
     hppAsalAktif = Number(opt.dataset.hpp || 0);
     document.getElementById('kanibalInfoAsal').innerHTML =
-      `<strong>${nama}</strong><br>${L.curStock}: <strong>${opt.dataset.stok}</strong> | ${L.unitCost}: <strong>${fmtRp(hppAsalAktif)}</strong>`;
+      `<strong>${safeEsc(nama)}</strong><br>${L.curStock}: <strong>${safeEsc(opt.dataset.stok)}</strong> | ${L.unitCost}: <strong>${fmtRp(hppAsalAktif)}</strong>`;
 
     const estRantai = Math.round((hppAsalAktif * 0.25) / 1000) * 1000;
     const estKepala = hppAsalAktif - estRantai;
@@ -215,9 +217,9 @@
     row.className = 'baris-kanibal';
     row.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;align-items:center;';
     row.innerHTML = `
-      <input type="text" class="k-nama" value="${nama}" placeholder="${L.phName}" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
-      <input type="number" class="k-hpp" value="${hpp}" placeholder="${L.phCost}" oninput="hitungSisaHppKanibal()" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
-      <input type="number" class="k-jual" value="${hargaJual}" placeholder="${L.phSell}" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
+      <input type="text" class="k-nama" value="${safeEsc(nama)}" placeholder="${L.phName}" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
+      <input type="number" class="k-hpp" value="${Number(hpp || 0)}" placeholder="${L.phCost}" oninput="hitungSisaHppKanibal()" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
+      <input type="number" class="k-jual" value="${Number(hargaJual || 0)}" placeholder="${L.phSell}" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" />
       <button type="button" onclick="this.parentElement.remove();hitungSisaHppKanibal();" style="border:none;background:#fee2e2;color:#b91c1c;padding:7px 9px;border-radius:6px;cursor:pointer;">✕</button>
     `;
     wrap.appendChild(row);

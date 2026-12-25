@@ -120,12 +120,13 @@ window.tempFotoKondisiServis = tempFotoKondisiServis;
     const lbl = document.getElementById('labelFotoKondisiServis');
     if (lbl) lbl.textContent = t.judul;
 
+    const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
     wrap.innerHTML = [0, 1, 2].map(i => {
       const url = tempFotoKondisiServis[i];
-      if (url) {
+      if (url && /^(https?:\/\/|data:image\/)/i.test(String(url))) {
         return `
           <div id="slotFotoKondisi_${i}" style="position:relative;height:78px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#f8fafc;">
-            <img src="${url}" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" onclick="window.open('${url}','_blank')">
+            <img src="${safeEsc(url)}" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" onclick="window.open(this.src,'_blank')">
             <button type="button" onclick="hapusFotoKondisiSlot(${i}, event)" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(220,38,38,.9);color:#fff;font-weight:bold;cursor:pointer;line-height:1;">×</button>
           </div>`;
       }

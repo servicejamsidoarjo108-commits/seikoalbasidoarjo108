@@ -143,9 +143,10 @@
       };
       const [bCls, bTxt] = badgeMap[d.quote_status] || ['b-exp', d.quote_status];
 
-      const photosHtml = (Array.isArray(d.foto_kondisi) && d.foto_kondisi.length)
+      const validFotos = Array.isArray(d.foto_kondisi) ? d.foto_kondisi.filter(u => /^(https?:\/\/|data:image\/)/i.test(String(u || ''))) : [];
+      const photosHtml = validFotos.length
         ? `<div class="lbl" style="margin-top:10px;">${t.photos}</div>
-           <div class="photos">${d.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')">`).join('')}</div>`
+           <div class="photos">${validFotos.map(u => `<img src="${esc(u)}" onclick="window.open(this.src,'_blank')">`).join('')}</div>`
         : '';
 
             const fmtNamaItem = (nama) => {
@@ -203,7 +204,7 @@
 
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:15px;">${t.title}</strong>
-          <span class="badge ${bCls}">${bTxt}</span>
+          <span class="badge ${bCls}">${esc(bTxt)}</span>
         </div>
 
         <div class="grid">

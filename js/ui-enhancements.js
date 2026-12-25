@@ -653,7 +653,8 @@ window.auditSistem = async function () {
         </div>
       `;
     } catch (err) {
-      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+      const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${safeEsc(err.message || err)}</div>`;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = t.btn; }
     }
@@ -843,11 +844,12 @@ window.auditSistem = async function () {
 
         <div style="font-size:11.5px;color:#64748b;line-height:1.45;">
           ${t.catatan}<br>
-          <span>Plan: <b>${data.plan || 'Free'}</b> • ${t.dicek}: <b>${waktu}</b></span>
+          <span>Plan: <b>${(typeof esc === 'function' ? esc(data.plan || 'Free') : String(data.plan || 'Free').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])))}</b> • ${t.dicek}: <b>${waktu}</b></span>
         </div>
       `;
     } catch (err) {
-      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+      const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${safeEsc(err.message || err)}</div>`;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = t.btn; }
     }
@@ -1536,9 +1538,10 @@ window.auditSistem = async function () {
       ? cart.map((c, i) => {
           const tipe = c.tipe || 'produk';
           const m = cariMasterPos(tipe, c.id);
+          const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
           let thumb = '';
-          if (tipe === 'produk' && m && m.foto) {
-            thumb = `<img src="${m.foto}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;flex-shrink:0;">`;
+          if (tipe === 'produk' && m && m.foto && /^(https?:\/\/|data:image\/)/i.test(String(m.foto))) {
+            thumb = `<img src="${safeEsc(m.foto)}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;flex-shrink:0;">`;
           } else {
             const ikon = tipe === 'sparepart' ? '⚙️' : (tipe === 'stok_baterai' ? '🔋' : '⌚');
             const bg = tipe === 'sparepart' ? '#fef3c7' : (tipe === 'stok_baterai' ? '#dbeafe' : '#e2e8f0');
@@ -1604,7 +1607,7 @@ window.auditSistem = async function () {
     const list = (db.sparePart || []).filter(s => (s.stok || 0) > 0 && (!q || (s.nama || '').toLowerCase().includes(q)));
     const lblStok = _t3('Stok', 'Stock', '库存');
     sel.innerHTML = list.length
-      ? list.map(s => `<option value="${s.id}">${esc(s.nama)} (${lblStok}: ${s.stok} • ${rp(s.harga_jual || 0)})</option>`).join('')
+      ? list.map(s => `<option value="${esc(s.id)}">${esc(s.nama)} (${lblStok}: ${s.stok} • ${rp(s.harga_jual || 0)})</option>`).join('')
       : `<option value="">${_t3('-- Tidak ada spare part tersedia --', '-- No spare parts available --', '-- 暂无可用配件 --')}</option>`;
   };
 
@@ -1615,7 +1618,7 @@ window.auditSistem = async function () {
     const list = (db.stokBaterai || []).filter(b => (b.stok || 0) > 0 && (!q || (b.tipe || '').toLowerCase().includes(q)));
     const lblStok = _t3('Stok', 'Stock', '库存');
     sel.innerHTML = list.length
-      ? list.map(b => `<option value="${b.id}">${esc(b.tipe)} (${lblStok}: ${b.stok} • ${rp(b.harga_jual || 0)})</option>`).join('')
+      ? list.map(b => `<option value="${esc(b.id)}">${esc(b.tipe)} (${lblStok}: ${b.stok} • ${rp(b.harga_jual || 0)})</option>`).join('')
       : `<option value="">${_t3('-- Tidak ada baterai tersedia --', '-- No batteries available --', '-- 暂无可用电池 --')}</option>`;
   };
 
@@ -3044,12 +3047,13 @@ window.auditSistem = async function () {
 
       const badgeBg = isConn ? '#dcfce7' : '#fee2e2';
       const badgeTxt = isConn ? '#166534' : '#991b1b';
+      const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
 
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <div>
             <div style="font-size:11.5px;color:#64748b;font-weight:600;">${t.sisa}</div>
-            <span style="font-size:24px;font-weight:800;color:${isNum && numQuota < 50 ? '#dc2626' : '#0f172a'};">${quotaTxt}</span>
+            <span style="font-size:24px;font-weight:800;color:${isNum && numQuota < 50 ? '#dc2626' : '#0f172a'};">${safeEsc(quotaTxt)}</span>
             ${isNum ? `<span style="font-size:13px;color:#475569;"> ${t.pesan}</span>` : ''}
           </div>
           <span style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${badgeBg};color:${badgeTxt};">
@@ -3066,17 +3070,18 @@ window.auditSistem = async function () {
           ].map(([lbl, val]) => `
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;">
               <div style="font-size:11px;color:#64748b;font-weight:600;">${lbl}</div>
-              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:2px;word-break:break-word;">${val}</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:2px;word-break:break-word;">${safeEsc(val)}</div>
             </div>
           `).join('')}
         </div>
 
         <div style="font-size:11.5px;color:#64748b;">
-          ${d.name ? `${typeof t3 === 'function' ? t3('Perangkat', 'Device', '设备') : 'Device'}: <b>${d.name}</b> • ` : ''}${t.dicek}: <b>${waktu}</b>
+          ${d.name ? `${typeof t3 === 'function' ? t3('Perangkat', 'Device', '设备') : 'Device'}: <b>${safeEsc(d.name)}</b> • ` : ''}${t.dicek}: <b>${safeEsc(waktu)}</b>
         </div>
       `;
     } catch (err) {
-      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${err.message || err}</div>`;
+      const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+      body.innerHTML = `<div style="color:#b91c1c;font-size:13px;font-weight:600;">${t.gagal}${safeEsc(err.message || err)}</div>`;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = t.btn; }
     }

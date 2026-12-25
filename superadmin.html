@@ -234,7 +234,7 @@ function renderToko() {
       ? '<span class="badge b-dg">NONAKTIF</span>'
       : (sisa < 0 ? '<span class="badge b-dg">EXPIRED</span>' : (isWarn ? `<span class="badge b-warn">SISA ${sisa} HARI</span>` : `<span class="badge b-ok">AKTIF (${exp ? sisa + ' hr' : 'Selamanya'})</span>`));
     const users = daftarProfil.filter(u => u.toko_id === t.id);
-    const userList = users.map(u => `<span style="background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:4px;">${esc(u.username || u.nama || '-')} (${esc(u.role)}) <button onclick="resetPasswordUser('${esc(u.user_id)}','${esc(u.username || u.nama || '-')}')" style="background:#f59e0b;color:#fff;border:none;padding:1px 6px;border-radius:4px;font-size:11px;cursor:pointer;">🔑 Reset PW</button></span>`).join(' ');
+    const userList = users.map(u => `<span style="background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:4px;">${esc(u.username || u.nama || '-')} (${esc(u.role)}) <button data-uid="${esc(u.user_id)}" data-uname="${esc(u.username || u.nama || '-')}" onclick="resetPasswordUser(this.dataset.uid, this.dataset.uname)" style="background:#f59e0b;color:#fff;border:none;padding:1px 6px;border-radius:4px;font-size:11px;cursor:pointer;">🔑 Reset PW</button></span>`).join(' ');
     return `<div class="toko-item ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <div>
@@ -250,12 +250,12 @@ function renderToko() {
         <small style="color:#64748b;font-weight:700;">Akun (${users.length}):</small> ${userList || '<small>-</small>'}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn-sm ok" onclick="perpanjang('${esc(t.id)}','1m')">+1 Bulan</button>
-        <button class="btn-sm ok" onclick="perpanjang('${esc(t.id)}','6m')">+6 Bulan</button>
-        <button class="btn-sm ok" onclick="perpanjang('${esc(t.id)}','1y')">+1 Tahun</button>
-        <button class="btn-sm blue" onclick="bukaModalStaff('${esc(t.id)}','${esc(t.nama_toko)}')">👤 + User</button>
-        <button class="btn-sm ${t.aktif === false ? 'ok' : 'dg'}" onclick="toggleToko('${esc(t.id)}', ${t.aktif === false})">${t.aktif === false ? '✅ Aktifkan' : '🚫 Kunci'}</button>
-        ${t.no_wa ? `<a class="btn-sm warn" style="text-decoration:none;" target="_blank" href="https://wa.me/${esc(t.no_wa.replace(/\D/g,''))}">📲 WA</a>` : ''}
+        <button class="btn-sm ok" data-tid="${esc(t.id)}" onclick="perpanjang(this.dataset.tid,'1m')">+1 Bulan</button>
+        <button class="btn-sm ok" data-tid="${esc(t.id)}" onclick="perpanjang(this.dataset.tid,'6m')">+6 Bulan</button>
+        <button class="btn-sm ok" data-tid="${esc(t.id)}" onclick="perpanjang(this.dataset.tid,'1y')">+1 Tahun</button>
+        <button class="btn-sm blue" data-tid="${esc(t.id)}" data-tnama="${esc(t.nama_toko)}" onclick="bukaModalStaff(this.dataset.tid, this.dataset.tnama)">👤 + User</button>
+        <button class="btn-sm ${t.aktif === false ? 'ok' : 'dg'}" data-tid="${esc(t.id)}" onclick="toggleToko(this.dataset.tid, ${t.aktif === false})">${t.aktif === false ? '✅ Aktifkan' : '🚫 Kunci'}</button>
+        ${t.no_wa ? `<a class="btn-sm warn" style="text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${esc(t.no_wa.replace(/\D/g,''))}">📲 WA</a>` : ''}
       </div>
     </div>`;
   }).join('') : '<div style="text-align:center;color:#64748b;padding:16px;">Belum ada toko.</div>';

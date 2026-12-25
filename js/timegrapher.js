@@ -454,11 +454,12 @@
           if (firstBtnWrap && firstBtnWrap !== card) card.insertBefore(badgeBox, firstBtnWrap);
           else card.appendChild(badgeBox);
         }
+        const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
         badgeBox.innerHTML =
-          `<b>📈 ${log.kaliber || 'Timegrapher'}</b> ${st ? `<span style="margin-left:4px;">${st}</span>` : ''}<br>` +
-          (bf ? `${T('badgeBefore')}: <b>${bf}</b>` : '') +
+          `<b>📈 ${safeEsc(log.kaliber || 'Timegrapher')}</b> ${st ? `<span style="margin-left:4px;">${safeEsc(st)}</span>` : ''}<br>` +
+          (bf ? `${safeEsc(T('badgeBefore'))}: <b>${safeEsc(bf)}</b>` : '') +
           (bf && af ? ' → ' : '') +
-          (af ? `${T('badgeAfter')}: <b>${af}</b>` : '');
+          (af ? `${safeEsc(T('badgeAfter'))}: <b>${safeEsc(af)}</b>` : '');
       } else if (badgeBox) {
         badgeBox.remove();
       }

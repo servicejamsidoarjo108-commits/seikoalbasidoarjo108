@@ -494,7 +494,7 @@
       box.innerHTML = `
         <div class="nota">
           <div class="head">
-            ${toko.logo ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
+            ${toko.logo && /^(data:image\/|https?:\/\/)/i.test(String(toko.logo)) ? `<img class="logo" style="display:block;" src="${esc(toko.logo)}" alt="Logo">` : ''}
             <h1 class="toko-nama">${esc(toko.nama)}</h1>
             <p class="toko-info">${esc(toko.alamat)}${toko.telp ? `<br>Telp/WA: ${esc(toko.telp)}` : ''}</p>
             <span class="badge">${badgeText}</span>

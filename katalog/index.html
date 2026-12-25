@@ -541,7 +541,7 @@
         const isPromoTab = m === 'PROMO';
         const label = m === 'SEMUA' ? 'Semua Merek' : (isPromoTab ? `🔥 Promo (${jmlPromo})` : esc(m));
         return `
-          <button class="pill ${isPromoTab ? 'promo-pill' : ''} ${merekAktif === m ? 'active' : ''}" onclick="pilihMerek('${esc(m)}')">
+          <button class="pill ${isPromoTab ? 'promo-pill' : ''} ${merekAktif === m ? 'active' : ''}" data-merek="${esc(m)}" onclick="pilihMerek(this.dataset.merek)">
             ${label}
           </button>
         `;
@@ -580,7 +580,8 @@
       grid.innerHTML = filtered.map(x => {
         const isPromo = !!x.promo_aktif && Number(x.diskon_persen || 0) > 0;
         const hargaTampil = isPromo ? Number(x.harga_aktif) : Number(x.harga_jual);
-        const imgHtml = x.foto
+        const fotoOk = x.foto && /^(https?:\/\/|data:image\/)/i.test(String(x.foto));
+        const imgHtml = fotoOk
           ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />`
           : `<div class="no-img">⌚</div>`;
         const detailUrl = `produk.html?id=${encodeURIComponent(x.id)}`;
@@ -590,7 +591,7 @@
             <a class="img-wrap" href="${detailUrl}">
               ${imgHtml}
               <span class="badge-merek">${esc(x.merek)}</span>
-              ${isPromo ? `<span class="badge-diskon">-${x.diskon_persen}%</span>` : ''}
+              ${isPromo ? `<span class="badge-diskon">-${Number(x.diskon_persen)}%</span>` : ''}
             </a>
             <div class="body">
               <a class="title" href="${detailUrl}">${esc(x.nama)}</a>
@@ -598,10 +599,10 @@
                 ${isPromo ? `<div class="price-old">${rp(x.harga_jual)}</div>` : ''}
                 <div class="price ${isPromo ? 'is-promo' : ''}">${rp(hargaTampil)}</div>
               </div>
-              <div class="stok">● Ready Stock (${x.stok})</div>
+              <div class="stok">● Ready Stock (${Number(x.stok || 0)})</div>
               <div class="card-actions">
-                <button type="button" class="btn-add" onclick="tambahKeranjang('${esc(x.id)}', false)">+ Keranjang</button>
-                <button type="button" class="btn-buy" onclick="tambahKeranjang('${esc(x.id)}', true)">Beli</button>
+                <button type="button" class="btn-add" data-id="${esc(x.id)}" onclick="tambahKeranjang(this.dataset.id, false)">+ Keranjang</button>
+                <button type="button" class="btn-buy" data-id="${esc(x.id)}" onclick="tambahKeranjang(this.dataset.id, true)">Beli</button>
               </div>
             </div>
           </article>
@@ -623,7 +624,7 @@
             document.getElementById('tokoNama').textContent = infoToko.nama;
           }
           if (infoToko.alamat) document.getElementById('tokoAlamat').textContent = infoToko.alamat;
-          if (infoToko.logo) {
+          if (infoToko.logo && /^(https?:\/\/|data:image\/)/i.test(String(infoToko.logo))) {
             const img = document.getElementById('tokoLogo');
             img.src = infoToko.logo;
             img.style.display = 'block';

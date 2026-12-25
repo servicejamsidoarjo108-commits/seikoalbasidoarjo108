@@ -1085,8 +1085,9 @@ function renderCart() {
   $('cartList').innerHTML = cart.length
     ? cart.map((c, i) => {
         const p = db.produk.find(x => x.id === c.id);
-        const thumb = p && p.foto
-          ? `<img src="${p.foto}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;flex-shrink:0;">`
+        const fotoOk = p && p.foto && /^(https?:\/\/|data:image\/)/i.test(String(p.foto));
+        const thumb = fotoOk
+          ? `<img src="${esc(p.foto)}" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;flex-shrink:0;">`
           : `<div style="width:44px;height:44px;border-radius:8px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">⌚</div>`;
         return `<div class="cart-item" style="gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
@@ -2381,7 +2382,7 @@ function renderAuditGlobal() {
       const beda = draft && val !== '' && +val !== draft.stok_fisik;
       return `<tr><td>${badgeOf(item.tipe)}</td><td><strong>${esc(item.nama)}</strong></td><td style="text-align:center; font-weight:bold;">${item.sistem}</td>
         <td style="text-align:center">${kasirHTML}</td>
-        <td><input type="number" min="0" id="auditFisik_${esc(key)}" value="${val}" placeholder="-" oninput="updateAuditGlobal('${esc(key)}', this.value)" style="width:100%;padding:6px;text-align:center;font-weight:bold;border:1px solid ${beda ? '#f59e0b' : '#cbd5e1'};border-radius:4px;">
+        <td><input type="number" min="0" id="auditFisik_${esc(key)}" value="${val}" placeholder="-" data-key="${esc(key)}" oninput="updateAuditGlobal(this.dataset.key, this.value)" style="width:100%;padding:6px;text-align:center;font-weight:bold;border:1px solid ${beda ? '#f59e0b' : '#cbd5e1'};border-radius:4px;">
         ${beda ? '<small style="color:#d97706">⚠️ beda dgn kasir</small>' : ''}</td></tr>`;
     }).join('') + '</tbody></table>';
 }
@@ -3374,7 +3375,7 @@ function render() {
       <p>${_t.total}: ${rp(s.biaya_pelanggan)} ${s.paid ? `<span class="badge ok">${_t.lunas}</span>` : `<span class="badge warn">${_t.sisa} ${rp(s.sisa)}</span>`}</p>
       ${s.tgl_garansi_servis_sampai ? `<p style="font-size:11px;color:#64748b">${_t.garansi} ${new Date(s.tgl_garansi_servis_sampai).toLocaleDateString(getDateLocale())} 23:59</p>` : ''}
       ${s.tgl_diambil ? `<p style="font-size:11px;color:#15803d;font-weight:700;">✅ ${_t.diambil}: ${new Date(s.tgl_diambil).toLocaleString('id-ID')} (${esc(s.diambil_oleh || s.customer)})</p>` : ''}
-      ${Array.isArray(s.foto_kondisi) && s.foto_kondisi.length ? `<div style="display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap;">${s.foto_kondisi.map(u => `<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;" alt="Foto kondisi">`).join('')}</div>` : ''}
+      ${Array.isArray(s.foto_kondisi) && s.foto_kondisi.some(u => /^(https?:\/\/|data:image\/)/i.test(String(u || ''))) ? `<div style="display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap;">${s.foto_kondisi.filter(u => /^(https?:\/\/|data:image\/)/i.test(String(u || ''))).map(u => `<img src="${esc(u)}" onclick="window.open(this.src,'_blank')" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;" alt="Foto kondisi">`).join('')}</div>` : ''}
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         ${s.status === 'diambil'
           ? (s.ttd_ambil || s.tgl_diambil ? `<button class="btn-sm ok" onclick="lihatBuktiAmbil('${id}')">✍️ ${t3('Bukti Ambil', 'Pickup Proof', '取件凭证')}</button>` : '')
@@ -4802,8 +4803,8 @@ function renderKasirProdukGrid() {
     return;
   }
   el.innerHTML = list.map(p => {
-    const imgHTML = p.foto
-      ? `<img src="${p.foto}" alt="${esc(p.nama)}" class="pos-prod-img">`
+    const imgHTML = p.foto && /^(https?:\/\/|data:image\/)/i.test(String(p.foto))
+      ? `<img src="${esc(p.foto)}" alt="${esc(p.nama)}" class="pos-prod-img">`
       : `<div class="pos-prod-placeholder">⌚</div>`;
         const normal = Number(p.harga_jual || 0);
     const hargaAktif = typeof getHargaPromoAktif === 'function' ? getHargaPromoAktif(p) : normal;
@@ -4820,7 +4821,7 @@ function renderKasirProdukGrid() {
         <div class="pos-prod-merek">${esc(p.merek || 'Jam Tangan')} · Stok ${p.stok}</div>
         ${hargaHTML}
       </div>
-      <button type="button" class="pos-prod-btn" onclick="tambahProdukKeCartCepat('${esc(p.id)}')">+ Tambah ke Keranjang</button>
+      <button type="button" class="pos-prod-btn" data-id="${esc(p.id)}" onclick="tambahProdukKeCartCepat(this.dataset.id)">+ Tambah ke Keranjang</button>
     </div>`;
   }).join('');
 }
@@ -6911,7 +6912,7 @@ async function simpanAksesMenu() {
 
       let html = `<button type="button" class="hp-chip ${activeFilter === 'ALL' ? 'active' : ''}" data-f="ALL">Semua (${cards.length})</button>`;
       topKeys.forEach(k => {
-        html += `<button type="button" class="hp-chip ${activeFilter === k ? 'active' : ''}" data-f="${k}">${k}</button>`;
+        html += `<button type="button" class="hp-chip ${activeFilter === k ? 'active' : ''}" data-f="${esc(k)}">${esc(k)}</button>`;
       });
       if (lowCount > 0) {
         html += `<button type="button" class="hp-chip warn ${activeFilter === 'LOW' ? 'active' : ''}" data-f="LOW">⚠️ Tipis (${lowCount})</button>`;
@@ -6996,11 +6997,11 @@ async function simpanAksesMenu() {
               rawName = rawName.replace(mStock[0], '').trim();
             }
 
-            return `<button type="button" class="hp-pcard" data-val="${o.value.replace(/"/g, '&quot;')}">
-              <div class="hp-pcard-name">${rawName}</div>
+            return `<button type="button" class="hp-pcard" data-val="${esc(o.value)}">
+              <div class="hp-pcard-name">${esc(rawName)}</div>
               <div class="hp-pcard-foot">
-                ${sub ? `<span class="hp-pcard-sub">${sub}</span>` : '<span></span>'}
-                ${stockBadge ? `<span class="hp-pcard-stock">${stockBadge}</span>` : ''}
+                ${sub ? `<span class="hp-pcard-sub">${esc(sub)}</span>` : '<span></span>'}
+                ${stockBadge ? `<span class="hp-pcard-stock">${esc(stockBadge)}</span>` : ''}
               </div>
             </button>`;
           }).join('')
@@ -7017,7 +7018,7 @@ async function simpanAksesMenu() {
 
     chipsEl.innerHTML =
       `<button type="button" class="hp-chip active" data-b="ALL">Semua (${opts.length})</button>` +
-      brands.map(b => `<button type="button" class="hp-chip" data-b="${b}">${b}</button>`).join('');
+      brands.map(b => `<button type="button" class="hp-chip" data-b="${esc(b)}">${esc(b)}</button>`).join('');
 
     chipsEl.querySelectorAll('.hp-chip').forEach(c => {
       c.onclick = () => {
@@ -7615,8 +7616,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     <input type="number" min="0" id="mhJual_${esc(key)}" value="${x.jual}" style="width:100%;padding:7px;font-size:13px;box-sizing:border-box;">
     </div>
     ${inputKhusus}
-    <button class="btn-sm ok" onclick="simpanSatuMasterHarga('${x.tipe}','${esc(x.id)}')" style="height:34px;padding:0 12px;white-space:nowrap;">Simpan</button>
-    <button class="btn-sm" onclick="hapusSatuMasterHarga('${x.tipe}','${esc(x.id)}','${esc(x.nama)}')" title="Hapus" style="height:34px;padding:0 10px;">🗑️</button>
+    <button class="btn-sm ok" data-tipe="${esc(x.tipe)}" data-id="${esc(x.id)}" onclick="simpanSatuMasterHarga(this.dataset.tipe, this.dataset.id)" style="height:34px;padding:0 12px;white-space:nowrap;">Simpan</button>
+    <button class="btn-sm" data-tipe="${esc(x.tipe)}" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}" onclick="hapusSatuMasterHarga(this.dataset.tipe, this.dataset.id, this.dataset.nama)" title="Hapus" style="height:34px;padding:0 10px;">🗑️</button>
     </div>
     </div>`;
   }).join('');

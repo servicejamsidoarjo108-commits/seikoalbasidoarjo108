@@ -534,7 +534,7 @@
     }
 
     function bukaZoom(url) {
-      if (!url) return;
+      if (!url || !/^(https?:\/\/|data:image\/)/i.test(String(url))) return;
       document.getElementById('lightboxImg').src = url;
       document.getElementById('lightbox').classList.add('open');
     }
@@ -575,11 +575,12 @@
         document.title = `${produkAktif.nama} — ${infoToko.nama}`;
         tanamSchemaGMC(produkAktif, hargaTampil);
 
+        const fotoAman = (produkAktif.foto && /^(https?:\/\/|data:image\/)/i.test(String(produkAktif.foto))) ? produkAktif.foto : '';
         wrap.className = 'detail-card';
         wrap.innerHTML = `
-          <div class="photo-box" onclick="bukaZoom('${esc(produkAktif.foto || '')}')">
-            ${produkAktif.foto ? `<img src="${esc(produkAktif.foto)}" alt="${esc(produkAktif.nama)}" />` : `<div class="no-img">⌚</div>`}
-            ${isPromo ? `<span class="badge-diskon">-${produkAktif.diskon_persen}%</span>` : ''}
+          <div class="photo-box" data-foto="${esc(fotoAman)}" onclick="bukaZoom(this.dataset.foto)">
+            ${fotoAman ? `<img src="${esc(fotoAman)}" alt="${esc(produkAktif.nama)}" />` : `<div class="no-img">⌚</div>`}
+            ${isPromo ? `<span class="badge-diskon">-${Number(produkAktif.diskon_persen)}%</span>` : ''}
           </div>
           <div class="info-box">
             <span class="brand-tag">${esc(produkAktif.merek || 'Original')}</span>
@@ -589,7 +590,7 @@
               ${isPromo ? `<div class="price-old">${rp(produkAktif.harga_jual)}</div>` : ''}
               <div class="price-now ${isPromo ? 'is-promo' : ''}">${rp(hargaTampil)}</div>
             </div>
-            <div class="stok-pill">● Ready Stock (${produkAktif.stok} unit)</div>
+            <div class="stok-pill">● Ready Stock (${Number(produkAktif.stok || 0)} unit)</div>
             <ul class="highlights">
               <li>✅ 100% Produk Original &amp; Bergaransi Resmi</li>
               <li>🏪 Bisa Ambil Langsung di Toko (Gratis) atau Kirim Kurir</li>
@@ -597,8 +598,8 @@
               </ul>
             ${produkAktif.deskripsi ? `<div style="margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;line-height:1.6;color:#1e293b;"><div style="font-weight:800;color:#0f172a;margin-bottom:6px;">📋 Spesifikasi &amp; Detail Produk</div><div style="white-space:pre-line;">${esc(produkAktif.deskripsi)}</div></div>` : ''}
             <div class="action-row">
-              <button type="button" class="btn-add" onclick="tambahKeranjang('${esc(produkAktif.id)}', false)">+ Keranjang</button>
-              <button type="button" class="btn-buy" onclick="tambahKeranjang('${esc(produkAktif.id)}', true)">Beli Sekarang</button>
+              <button type="button" class="btn-add" data-id="${esc(produkAktif.id)}" onclick="tambahKeranjang(this.dataset.id, false)">+ Keranjang</button>
+              <button type="button" class="btn-buy" data-id="${esc(produkAktif.id)}" onclick="tambahKeranjang(this.dataset.id, true)">Beli Sekarang</button>
             </div>
           </div>
         `;
@@ -609,9 +610,10 @@
           document.getElementById('relatedWrap').style.display = 'block';
           document.getElementById('relGrid').innerHTML = lainnya.map(x => {
             const h = (x.promo_aktif && Number(x.diskon_persen || 0) > 0) ? Number(x.harga_aktif) : Number(x.harga_jual);
+            const relFotoOk = x.foto && /^(https?:\/\/|data:image\/)/i.test(String(x.foto));
             return `
               <a class="rel-card" href="produk.html?id=${encodeURIComponent(x.id)}">
-                ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />` : `<div style="aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:32px;background:#f1f5f9;">⌚</div>`}
+                ${relFotoOk ? `<img src="${esc(x.foto)}" alt="${esc(x.nama)}" loading="lazy" />` : `<div style="aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:32px;background:#f1f5f9;">⌚</div>`}
                 <div class="rel-body">
                   <div class="rel-name">${esc(x.nama)}</div>
                   <div class="rel-price">${rp(h)}</div>

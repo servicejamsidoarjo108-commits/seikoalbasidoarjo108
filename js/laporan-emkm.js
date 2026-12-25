@@ -199,10 +199,10 @@
         ${(data || []).length ? data.map(a => `
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
             <div>
-              <strong>${esc(a.nama)}</strong> <span style="color:#64748b;">(${a.tgl_beli}, ${a.umur_bulan} ${tEMKM('bln')})</span><br>
+              <strong>${esc(a.nama)}</strong> <span style="color:#64748b;">(${esc(a.tgl_beli)}, ${Number(a.umur_bulan || 0)} ${tEMKM('bln')})</span><br>
               <span>${tEMKM('perolehan')} <b>${rp(a.harga_perolehan)}</b> • ${tEMKM('susutBln')} <b>${rp(Math.round((a.harga_perolehan - (a.nilai_sisa||0)) / Math.max(1,a.umur_bulan)))}</b></span>
             </div>
-            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusAsetEMKM(${a.id})">✕</button>
+            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" data-id="${esc(a.id)}" onclick="hapusAsetEMKM(this.dataset.id)">✕</button>
           </div>
         `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongAset')}</div>`}
       </div>
@@ -266,10 +266,10 @@
         ${(data || []).length ? data.map(e => `
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:12px;">
             <div>
-              <strong>${e.jenis === 'modal_awal' ? tEMKM('optModalAwal') : (e.jenis === 'setor_modal' ? tEMKM('optSetorModal') : tEMKM('optPrive'))}</strong> <span style="color:#64748b;">(${e.tanggal})</span> — <b>${rp(e.nominal)}</b><br>
+              <strong>${e.jenis === 'modal_awal' ? tEMKM('optModalAwal') : (e.jenis === 'setor_modal' ? tEMKM('optSetorModal') : tEMKM('optPrive'))}</strong> <span style="color:#64748b;">(${esc(e.tanggal)})</span> — <b>${rp(e.nominal)}</b><br>
               <span style="color:#64748b;">${esc(e.keterangan || '-')}</span>
             </div>
-            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" onclick="hapusEkuitasEMKM(${e.id})">✕</button>
+            <button type="button" class="btn-sm danger" style="padding:4px 8px;min-height:auto;" data-id="${esc(e.id)}" onclick="hapusEkuitasEMKM(this.dataset.id)">✕</button>
           </div>
         `).join('') : `<div style="font-size:12px;color:#64748b;text-align:center;padding:10px;">${tEMKM('kosongEk')}</div>`}
       </div>
