@@ -1237,19 +1237,20 @@ async function prosesBayar() {
       }
     }
     catatKomisiOtomatis('jual', data.id, data.total, `Penjualan ${data.id}`);
-    const isBonusBat = document.querySelector('input[name="optBonusBat"]:checked')?.value === 'ya';
+    const isBonusBat = isPemilik() && document.querySelector('input[name="optBonusBat"]:checked')?.value === 'ya';
     const selectedBateraiId = $('selectBonusBaterai')?.value;
     if (isBonusBat && selectedBateraiId) {
       try {
         const resBat = await catatBateraiGratis({
           bateraiId: selectedBateraiId,
-          kategori: 'bonus_beli_jam',
+          kategori: 'BONUS',
           keterangan: 'Bonus pembelian jam',
-          noNota: data.id
+          noNota: data.id,
+          qty: 1
         });
         trxHeader.bonus_baterai = resBat.nama_baterai;
       } catch (errBat) {
-    flash('Transaksi tersimpan, tapi baterai gratis gagal dicatat: ' + errBat.message, 'err');
+        flash('Transaksi tersimpan, tapi baterai gratis gagal dicatat: ' + errBat.message, 'err');
       }
     }
     flash('Transaksi berhasil');
@@ -3071,6 +3072,11 @@ async function hapusSupplier(id) {
 }
 
 // === LAPORAN ===
+function isKategoriBateraiPrive(kat) {
+  return ['PRIVE', 'SAUDARA', 'PRIBADI', 'KELUARGA'].includes(String(kat || '').trim().toUpperCase());
+}
+window.isKategoriBateraiPrive = isKategoriBateraiPrive;
+
 function hitungLaporan(blnParam = null, thnParam = null) {
   const now = new Date();
   const bln = blnParam !== null ? Number(blnParam) : now.getMonth();
@@ -3080,7 +3086,8 @@ function hitungLaporan(blnParam = null, thnParam = null) {
   const servisBln = db.servis.filter(s => bulanIni(s.tgl_selesai));
   const batBln = db.baterai.filter(b => bulanIni(b.tgl_ganti));
   const kasBln = db.kas.filter(k => bulanIni(k.waktu));
-  const batGratisBln = (db.bateraiGratis || []).filter(x => bulanIni(x.created_at));
+  // Kategori PRIVE (Saudara/Keluarga Pemilik) bukan beban usaha, sehingga dikeluarkan dari Laba Rugi
+  const batGratisBln = (db.bateraiGratis || []).filter(x => bulanIni(x.created_at) && !isKategoriBateraiPrive(x.kategori));
   const jumlah = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
 
   const penJual = jumlah(jualBln, t => t.total);
@@ -3100,7 +3107,7 @@ function hitungLaporan(blnParam = null, thnParam = null) {
   const bebanKasKecil = jumlah(kasBln.filter(k => k.sumber === 'kas_kecil' && k.jenis === 'keluar'), k => k.nominal);
   const bebanLain = jumlah(kasBln.filter(k => k.sumber === 'rekonsiliasi' && k.jenis === 'keluar'), k => k.nominal);
   const bebanBulanan = jumlah(kasBln.filter(k => k.sumber === 'beban_bulanan' && k.jenis === 'keluar'), k => k.nominal);
-  const bebanBateraiGratis = jumlah(batGratisBln, x => Number(x.total_hpp || 0));
+  const bebanBateraiGratis = jumlah(batGratisBln, x => Number(x.total_hpp ?? (Number(x.qty || 1) * Number(x.hpp_satuan || 0))));
 
   const omzet = penJual + penServis + penBat;
   const totalPendapatan = omzet + penLain;
@@ -3242,6 +3249,17 @@ function render() {
   if ($('userInfo')) $('userInfo').textContent = `${uName} (${uRole})`;
   if ($('userAvatar')) $('userAvatar').textContent = (uName || 'US').slice(0, 2).toUpperCase();
   const menuAdmin = $('menuAdmin'); if (menuAdmin) menuAdmin.style.display = isAdmin() ? 'grid' : 'none';  if (typeof terapkanAksesMenu === 'function') terapkanAksesMenu();
+  const pemilikAktif = isPemilik() === true;
+  if ($('btnCatatBateraiGratis')) $('btnCatatBateraiGratis').style.display = pemilikAktif ? '' : 'none';
+  if ($('boxBonusBaterai')) {
+    $('boxBonusBaterai').style.display = pemilikAktif ? 'block' : 'none';
+    if (!pemilikAktif) {
+      const rTdk = document.querySelector('input[name="optBonusBat"][value="tidak"]');
+      if (rTdk) rTdk.checked = true;
+      if ($('wrapSelectBonusBat')) $('wrapSelectBonusBat').style.display = 'none';
+    }
+  }
+  if (!pemilikAktif && $('modalBateraiGratis')) $('modalBateraiGratis').style.display = 'none';
 
 
   // 2. Dropdown
@@ -7101,77 +7119,75 @@ async function simpanAksesMenu() {
 // =========================================================
 
 async function catatBateraiGratis({ bateraiId, kategori, keterangan = '', noNota = null, qty = 1 }) {
-  if (!bateraiId) throw new Error(t3('Tipe baterai wajib dipilih.', 'Battery type is required.', '必须选择电池型号。'));
-  if (kategori !== 'bonus_beli_jam' && !keterangan.trim()) {
+  if (!isPemilik()) {
+    throw new Error(t3('Fitur Baterai Gratis khusus Pemilik.', 'Free Battery feature is Owner-only.', '免费电池功能仅限店主使用。'));
+  }
+  if (!bateraiId) {
+    throw new Error(t3('Tipe baterai wajib dipilih.', 'Battery type is required.', '必须选择电池型号。'));
+  }
+  const qtyNum = Math.floor(Number(qty || 1));
+  if (!Number.isInteger(qtyNum) || qtyNum <= 0) {
+    throw new Error(t3('Jumlah (Qty) wajib angka bulat minimal 1.', 'Quantity must be a whole number of at least 1.', '数量必须为至少 1 的整数。'));
+  }
+
+  const mapLegacyKat = {
+    bonus_beli_jam: 'BONUS',
+    kenalan_saudara: 'RELASI',
+    display_rusak: 'RUSAK_DISPLAY'
+  };
+  const rawKat = String(kategori || 'RELASI').trim();
+  const katFinal = mapLegacyKat[rawKat.toLowerCase()] || rawKat.toUpperCase();
+  const allowedKat = ['BONUS', 'RELASI', 'PRIVE', 'RUSAK_DISPLAY'];
+  const pKategori = allowedKat.includes(katFinal) ? katFinal : 'RELASI';
+
+  const pKeterangan = String(keterangan || '').trim() || (pKategori === 'BONUS' ? 'Bonus pembelian jam' : '');
+  if (!pKeterangan) {
     throw new Error(t3('Keterangan / nama penerima wajib diisi.', 'Description / recipient name is required.', '必须填写说明/领取人姓名。'));
   }
+  const pNoNota = (noNota && String(noNota).trim()) ? String(noNota).trim() : null;
 
-  // 1. Ambil data baterai & cek stok (kolom asli: tipe & harga_beli)
-  const { data: bat, error: errBat } = await supabaseClient
-    .from('stok_baterai')
-    .select('id, tipe, stok, harga_beli, toko_id')
-    .eq('id', bateraiId)
-    .single();
+  const { data, error } = await supabaseClient.rpc('catat_baterai_gratis', {
+    p_sb_id: String(bateraiId),
+    p_qty: qtyNum,
+    p_kategori: pKategori,
+    p_no_nota: pNoNota,
+    p_keterangan: pKeterangan
+  });
 
-  if (errBat || !bat) throw new Error(t3('Data baterai tidak ditemukan.', 'Battery data not found.', '未找到电池数据。'));
-  if ((bat.stok || 0) < qty) throw new Error(t3(`Stok baterai ${bat.tipe} tidak mencukupi.`, `Insufficient stock for battery ${bat.tipe}.`, `电池 ${bat.tipe} 库存不足。`));
-
-  // 2. Potong stok_baterai & perbarui updated_at
-  const { error: errStok } = await supabaseClient
-    .from('stok_baterai')
-    .update({
-      stok: bat.stok - qty,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', bat.id);
-
-  if (errStok) throw new Error(t3('Gagal memotong stok baterai: ', 'Failed to deduct battery stock: ', '扣减电池库存失败：') + errStok.message);
-
-  // 3. Simpan ke tabel beban pemakaian_baterai_gratis
-  const hppSatuan = Number(bat.harga_beli || 0);
-  const namaKasir = (window.currentUserProfil?.nama || localStorage.getItem('ta_user_nama') || 'Kasir');
-
-  const { error: errIns } = await supabaseClient
-    .from('pemakaian_baterai_gratis')
-    .insert({
-      toko_id: bat.toko_id,
-      baterai_id: bat.id,
-      nama_baterai: bat.tipe,
-      qty: qty,
-      hpp_satuan: hppSatuan,
-      kategori: kategori,
-      no_nota: noNota,
-      keterangan: keterangan.trim(),
-      dibuat_oleh: namaKasir
-    });
-
-  if (errIns) throw new Error(t3('Gagal menyimpan catatan beban baterai: ', 'Failed to save battery expense record: ', '保存电池费用记录失败：') + errIns.message);
-
-  // 4. Kirim notifikasi Telegram (hanya untuk Kenalan/Saudara & Display/Rusak)
-  if (kategori === 'kenalan_saudara' || kategori === 'display_rusak') {
-    const labelKat = kategori === 'kenalan_saudara' ? 'Kenalan / Saudara' : 'Display / Rusak';
-    const pesanTg = [
-      'ALERT BATERAI GRATIS',
-      `Kategori: ${labelKat}`,
-      `Baterai: ${bat.tipe} (${qty} pcs)`,
-      `HPP: Rp ${(hppSatuan * qty).toLocaleString('id-ID')}`,
-      `Keterangan: ${keterangan.trim()}`,
-      `Dicatat oleh: ${namaKasir}`
-    ].join('\n');
-
-    if (typeof kirimTelegram === 'function') {
-      await kirimTelegram(pesanTg);
-    }
+  if (error) {
+    throw new Error(t3('Gagal mencatat baterai gratis: ', 'Failed to log free battery: ', '记录免费电池失败：') + error.message);
   }
 
-  return { nama_baterai: bat.tipe, hpp_satuan: hppSatuan };
+  const row = Array.isArray(data) ? data[0] : (data && typeof data === 'object' ? data : {});
+  const sbMem = (db.stokBaterai || []).find(x => String(x.id) === String(bateraiId));
+  const namaBat = row?.nama_baterai || row?.tipe || sbMem?.tipe || String(bateraiId);
+  const hppSatuan = Number(row?.hpp_satuan ?? 0);
+  const totalHpp = Number(row?.total_hpp ?? (hppSatuan * qtyNum));
+
+  if (pKategori !== 'BONUS' && typeof kirimTelegram === 'function') {
+    try {
+      const namaUser = window.currentUserProfil?.nama || sessionStorage.getItem('ta_user') || 'Pemilik';
+      const pesanTg = [
+        'ALERT BATERAI GRATIS',
+        `Kategori: ${pKategori}`,
+        `Baterai: ${namaBat} (${qtyNum} pcs)`,
+        totalHpp > 0 ? `HPP: ${rp(totalHpp)}` : '',
+        pNoNota ? `No. Nota: ${pNoNota}` : '',
+        `Keterangan: ${pKeterangan}`,
+        `Dicatat oleh: ${namaUser}`
+      ].filter(Boolean).join('\n');
+      await kirimTelegram(pesanTg);
+    } catch (_) {}
+  }
+
+  return { nama_baterai: namaBat, hpp_satuan: hppSatuan, total_hpp: totalHpp, qty: qtyNum, kategori: pKategori };
 }
 
-// --- Helper UI untuk Checkout & Modal Cepat ---
+// --- Helper UI untuk Checkout & Modal Cepat (Khusus Pemilik) ---
 
 async function muatDropdownBateraiGratis(selectElementId) {
   const el = document.getElementById(selectElementId);
-  if (!el) return;
+  if (!el || !isPemilik()) return;
 
   const { data, error } = await supabaseClient
     .from('stok_baterai')
@@ -7179,38 +7195,38 @@ async function muatDropdownBateraiGratis(selectElementId) {
     .gt('stok', 0)
     .order('tipe', { ascending: true });
 
-  const langAktif = localStorage.getItem('ta_lang') || 'id';
+  const labelPilih = t3('-- Pilih tipe baterai --', '-- Select battery type --', '-- 选择电池型号 --');
+  const labelStok = t3('Stok', 'Stock', '库存');
 
-  const labelPilih = (typeof terjemahkanTeks === 'function')
-    ? terjemahkanTeks('-- Pilih tipe baterai --', langAktif)
-    : '-- Pilih tipe baterai --';
-  const labelStok = (typeof terjemahkanTeks === 'function')
-    ? terjemahkanTeks('Stok', langAktif)
-    : 'Stok';
-
-  el.innerHTML = `<option value="">${labelPilih}</option>`;
-  if (error || !data) return;
-
-
-    data.forEach(b => {
-    const opt = document.createElement('option');
-    opt.value = b.id;
-    opt.textContent = `${b.tipe} (${labelStok}: ${b.stok})`;
-    el.appendChild(opt);
-  });
+  const rows = (!error && Array.isArray(data)) ? data : (db.stokBaterai || []).filter(b => Number(b.stok || 0) > 0);
+  el.innerHTML = `<option value="">${esc(labelPilih)}</option>` +
+    rows.map(b => `<option value="${esc(b.id)}">${esc(b.tipe)} (${esc(labelStok)}: ${Number(b.stok || 0)})</option>`).join('');
 }
 
 function togglePilihBonusBaterai(aktif) {
   const wrap = document.getElementById('wrapSelectBonusBat');
   if (!wrap) return;
+  if (aktif && !isPemilik()) {
+    const rTdk = document.querySelector('input[name="optBonusBat"][value="tidak"]');
+    if (rTdk) rTdk.checked = true;
+    wrap.style.display = 'none';
+    return;
+  }
   wrap.style.display = aktif ? 'block' : 'none';
   if (aktif) muatDropdownBateraiGratis('selectBonusBaterai');
 }
 
 function bukaModalBateraiGratis() {
+  if (!isPemilik()) {
+    return flash(t3('Fitur Baterai Gratis khusus Pemilik.', 'Free Battery feature is Owner-only.', '免费电池功能仅限店主使用。'), 'err');
+  }
   const modal = document.getElementById('modalBateraiGratis');
   if (!modal) return;
-  document.getElementById('bgKeterangan').value = '';
+  if (document.getElementById('bgKategori')) document.getElementById('bgKategori').value = 'RELASI';
+  if (document.getElementById('bgQty')) document.getElementById('bgQty').value = '1';
+  if (document.getElementById('bgNoNota')) document.getElementById('bgNoNota').value = '';
+  if (document.getElementById('bgKeterangan')) document.getElementById('bgKeterangan').value = '';
+  if (typeof terapkanBahasa === 'function') terapkanBahasa();
   muatDropdownBateraiGratis('bgBateraiId');
   modal.style.display = 'flex';
 }
@@ -7222,19 +7238,38 @@ function tutupModalBateraiGratis() {
 
 let isSavingBateraiGratis = false;
 async function simpanBateraiGratisManual() {
+  if (!isPemilik()) {
+    return flash(t3('Fitur Baterai Gratis khusus Pemilik.', 'Free Battery feature is Owner-only.', '免费电池功能仅限店主使用。'), 'err');
+  }
   if (isSavingBateraiGratis) return;
-  const kategori = document.getElementById('bgKategori')?.value;
-  const bateraiId = document.getElementById('bgBateraiId')?.value;
-  const keterangan = document.getElementById('bgKeterangan')?.value || '';
+  const kategori = document.getElementById('bgKategori')?.value || 'RELASI';
+  const bateraiId = document.getElementById('bgBateraiId')?.value || '';
+  const qty = Number(document.getElementById('bgQty')?.value || 1);
+  const noNota = (document.getElementById('bgNoNota')?.value || '').trim() || null;
+  const keterangan = (document.getElementById('bgKeterangan')?.value || '').trim();
+
+  if (!keterangan) {
+    return flash(t3('Keterangan / nama penerima wajib diisi.', 'Notes / recipient name is required.', '必须填写备注或领取人姓名。'), 'err');
+  }
 
   isSavingBateraiGratis = true;
   try {
-    const res = await catatBateraiGratis({ bateraiId, kategori, keterangan, qty: 1 });
+    const res = await catatBateraiGratis({ bateraiId, kategori, keterangan, noNota, qty });
     tutupModalBateraiGratis();
     await tarikSemuaData();
-    alert(t3(`Berhasil dicatat: ${res.nama_baterai} (Rp 0)`, `Recorded successfully: ${res.nama_baterai} (Rp 0)`, `记录成功：${res.nama_baterai}（Rp 0）`));
+    const latest = (db.bateraiGratis || [])[0];
+    const hppFinal = Number(res.total_hpp || (latest && String(latest.baterai_id || '') === String(bateraiId) ? latest.total_hpp : 0) || 0);
+    const infoHpp = hppFinal > 0 ? ` — FIFO: ${rp(hppFinal)}` : '';
+    flash(
+      t3(
+        `Baterai gratis dicatat: ${res.nama_baterai} x${res.qty} [${res.kategori}]${infoHpp}`,
+        `Free battery logged: ${res.nama_baterai} x${res.qty} [${res.kategori}]${infoHpp}`,
+        `免费电池已记录：${res.nama_baterai} x${res.qty} [${res.kategori}]${infoHpp}`
+      ),
+      'ok'
+    );
   } catch (err) {
-    alert(err.message);
+    flash(err.message || String(err), 'err');
   } finally {
     isSavingBateraiGratis = false;
   }

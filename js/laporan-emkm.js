@@ -365,21 +365,29 @@
     const akhirBln = new Date(thn, bln + 1, 1).toISOString();
     const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
 
+    const isKatBatPrive = (kat) => (
+      typeof window.isKategoriBateraiPrive === 'function'
+        ? window.isKategoriBateraiPrive(kat)
+        : ['PRIVE', 'SAUDARA', 'PRIBADI', 'KELUARGA'].includes(String(kat || '').trim().toUpperCase())
+    );
+
     const cache = typeof window.__ambilCacheKeu === 'function' ? window.__ambilCacheKeu : (n, b, t, fn) => fn();
-    // komisi_karyawan sengaja TANPA filter tanggal: utang komisi Neraca bersifat kumulatif lintas bulan.
+    // komisi_karyawan & pemakaian_baterai_gratis (Prive) sengaja TANPA filter tanggal untuk Neraca / Ekuitas kumulatif lintas bulan.
     return Promise.all([
       cache('aset_tetap', 'all', 'all', () => supabaseClient.from('aset_tetap').select('*').eq('aktif', true)),
       cache('ekuitas', 'all', 'all', () => supabaseClient.from('ekuitas_transaksi').select('*')),
       cache('komisi', 'all', 'all', () => supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar')),
       cache('stok_batch_sisa', 'all', 'all', () => supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0)),
       cache('mutasi_emkm', bln, thn, () => supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln)),
-      cache('audit_barang', bln, thn, () => supabaseClient.from('audit_barang').select('nilai_selisih, catatan').gte('waktu', awalBln).lt('waktu', akhirBln))
-    ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud]) => {
+      cache('audit_barang', bln, thn, () => supabaseClient.from('audit_barang').select('nilai_selisih, catatan').gte('waktu', awalBln).lt('waktu', akhirBln)),
+      cache('bat_gratis_all', 'all', 'all', () => supabaseClient.from('pemakaian_baterai_gratis').select('kategori, total_hpp, qty, hpp_satuan, created_at'))
+    ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud, rBatG]) => {
       const asetList = (!rAset.error && rAset.data) ? rAset.data : [];
       const ekList = (!rEk.error && rEk.data) ? rEk.data : [];
       const komList = (!rKom.error && rKom.data) ? rKom.data : [];
+      const batGratisAll = (!rBatG?.error && Array.isArray(rBatG?.data)) ? rBatG.data : (db.bateraiGratis || []);
 
-      // 1. LABA RUGI SAK EMKM
+      // 1. LABA RUGI SAK EMKM (PRIVE dikeluarkan dari bebanBateraiGratis di hitungLaporan)
       const L = hitungLaporan(bln, thn);
       let hppProduk = L.hppJual;
       let hppPart = L.hppServis;
@@ -544,9 +552,12 @@
       set('nr_ekuitas', totalEkuitas);
       set('nr_total_pasiva', totalKewajiban + totalEkuitas);
 
-      // Rincian Ekuitas (Modal Disetor, Prive, Saldo Laba)
+      // Rincian Ekuitas (Modal Disetor, Prive termasuk Baterai Prive, Saldo Laba)
       const modalDisetor = ekList.filter(e => e.jenis !== 'prive').reduce((s, e) => s + Number(e.nominal || 0), 0);
-      const totalPrive = ekList.filter(e => e.jenis === 'prive').reduce((s, e) => s + Number(e.nominal || 0), 0);
+      const priveBaterai = batGratisAll
+        .filter(x => isKatBatPrive(x.kategori))
+        .reduce((s, x) => s + Number(x.total_hpp ?? (Number(x.qty || 1) * Number(x.hpp_satuan || 0))), 0);
+      const totalPrive = ekList.filter(e => e.jenis === 'prive').reduce((s, e) => s + Number(e.nominal || 0), 0) + priveBaterai;
       const saldoLaba = totalEkuitas - modalDisetor + totalPrive;
 
       let noteEk = $('nr_ekuitas_detail');

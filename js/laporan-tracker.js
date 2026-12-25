@@ -512,16 +512,23 @@
         pushRow(k.waktu, k.ref_id || k.id, `${k.keterangan || 'MDR'} (${fmtMetode(k.metode)})`, { label: t('stOut'), kind: 'warn' }, k.nominal, '');
       });
     }
+    const isKatBatPrive = (kat) => (
+      typeof window.isKategoriBateraiPrive === 'function'
+        ? window.isKategoriBateraiPrive(kat)
+        : ['PRIVE', 'SAUDARA', 'PRIBADI', 'KELUARGA'].includes(String(kat || '').trim().toUpperCase())
+    );
+
     if (id === 'lr_beban_baterai_gratis' || id.includes('gratis') || /baterai\s*gratis|free\s*battery|免费电池/i.test(rowLabel || '')) {
-      let list = (D.bateraiGratis || []).filter(x => inPeriod(x.created_at || x.waktu, p));
-      if (!list.length && sb) {
+      let sourceList = Array.isArray(D.bateraiGratis) && D.bateraiGratis.length ? D.bateraiGratis : null;
+      if (!sourceList && sb) {
         const { data, error } = await sb.from('pemakaian_baterai_gratis')
           .select('id, nama_baterai, qty, hpp_satuan, total_hpp, kategori, no_nota, keterangan, dibuat_oleh, created_at')
           .gte('created_at', p.awalISO)
           .lt('created_at', p.akhirISO)
           .order('created_at', { ascending: false });
-        if (!error && Array.isArray(data)) list = data;
+        if (!error && Array.isArray(data)) sourceList = data;
       }
+      const list = (sourceList || []).filter(x => inPeriod(x.created_at || x.waktu, p) && !isKatBatPrive(x.kategori));
       list.forEach(x => {
         const qty = Number(x.qty || 1);
         const hppSat = Number(x.hpp_satuan || 0);
@@ -712,15 +719,36 @@
       });
     }
     if (id === 'nr_ekuitas' && sb) {
-      const { data, error } = await sb.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false });
-      if (error) throw error;
+      const [resEk, resBatPrive] = await Promise.all([
+        sb.from('ekuitas_transaksi').select('*').order('tanggal', { ascending: false }),
+        sb.from('pemakaian_baterai_gratis').select('id, nama_baterai, qty, hpp_satuan, total_hpp, kategori, keterangan, created_at').order('created_at', { ascending: false })
+      ]);
+      if (resEk.error) throw resEk.error;
       let netModal = 0;
-      (data || []).forEach(e => {
+      (resEk.data || []).forEach(e => {
         const isPrive = e.jenis === 'prive';
         const signed = isPrive ? -Number(e.nominal || 0) : Number(e.nominal || 0);
         netModal += signed;
         const eqLbl = isPrive ? t('eqPrive') : (e.jenis === 'modal' ? t('eqModal') : (e.jenis || '-'));
         pushRow(e.tanggal, `EQ-${e.id}`, `${eqLbl} — ${e.keterangan || '-'} (${fmtMetode(e.metode)})`, { label: isPrive ? t('stOut') : t('stIn'), kind: isPrive ? 'warn' : 'ok' }, signed, '');
+      });
+      const batPriveList = (!resBatPrive.error && Array.isArray(resBatPrive.data))
+        ? resBatPrive.data.filter(x => isKatBatPrive(x.kategori))
+        : (D.bateraiGratis || []).filter(x => isKatBatPrive(x.kategori));
+      batPriveList.forEach(x => {
+        const qty = Number(x.qty || 1);
+        const hppSat = Number(x.hpp_satuan || 0);
+        const tot = Number(x.total_hpp ?? (qty * hppSat));
+        if (tot === 0) return;
+        netModal -= tot;
+        pushRow(
+          x.created_at,
+          `BAT-${String(x.id || '-').slice(0, 8)}`,
+          `${t('eqPrive')} (${t('batteryDefault')}: ${x.nama_baterai || '-'} × ${qty}) — ${x.keterangan || '-'}`,
+          { label: x.kategori || t('eqPrive'), kind: 'warn' },
+          -tot,
+          ''
+        );
       });
       const elEk = document.getElementById('nr_ekuitas');
       const totalEkuitas = elEk ? parseRpText(elEk.textContent) : 0;
