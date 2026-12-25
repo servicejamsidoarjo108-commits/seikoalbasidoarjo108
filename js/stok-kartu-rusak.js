@@ -1136,15 +1136,21 @@
     // 5a. Area Produk (sebelah tombol Kanibal atau di atas Daftar Produk)
     const btnKanibal = document.querySelector('#produk button[onclick*="bukaModalKanibal"]');
     if (btnKanibal && btnKanibal.parentElement) {
+      const wrapP = btnKanibal.parentElement;
+      wrapP.style.display = 'flex';
+      wrapP.style.flexWrap = 'wrap';
+      wrapP.style.gap = '8px';
+      wrapP.style.maxWidth = '100%';
+      wrapP.style.boxSizing = 'border-box';
       let btnP = document.getElementById('btnRusakProduk');
       if (!btnP) {
         btnP = document.createElement('button');
         btnP.type = 'button';
         btnP.id = 'btnRusakProduk';
         btnP.className = 'btn skr-injected-rusak';
-        btnP.style.cssText = 'background:#991b1b;color:#fff;white-space:nowrap;';
+        btnP.style.cssText = 'background:#991b1b;color:#fff;flex:1 1 100%;max-width:100%;box-sizing:border-box;white-space:normal;';
         btnP.addEventListener('click', () => window.bukaModalBarangRusak('produk'));
-        btnKanibal.parentElement.appendChild(btnP);
+        wrapP.appendChild(btnP);
       }
       if (btnP.textContent !== lblRusak) btnP.textContent = lblRusak;
     }
@@ -1152,14 +1158,19 @@
     // 5b. Area Semua Stok / Inventaris (#semua_stok toolbar)
     const btnCetakStok = document.querySelector('#semua_stok button[onclick*="cetakSemuaStok"]');
     if (btnCetakStok && btnCetakStok.parentElement) {
+      const wrapSS = btnCetakStok.parentElement;
+      wrapSS.style.flexWrap = 'wrap';
+      wrapSS.style.maxWidth = '100%';
+      wrapSS.style.boxSizing = 'border-box';
       let btnSS = document.getElementById('btnRusakSemuaStok');
       if (!btnSS) {
         btnSS = document.createElement('button');
         btnSS.type = 'button';
         btnSS.id = 'btnRusakSemuaStok';
         btnSS.className = 'btn-sm danger skr-injected-rusak';
+        btnSS.style.cssText = 'max-width:100%;box-sizing:border-box;white-space:normal;';
         btnSS.addEventListener('click', () => window.bukaModalBarangRusak('produk'));
-        btnCetakStok.parentElement.appendChild(btnSS);
+        wrapSS.appendChild(btnSS);
       }
       if (btnSS.textContent !== lblRusak) btnSS.textContent = lblRusak;
     }
@@ -1167,12 +1178,16 @@
     // 5c. Area Master Harga (#cardMasterHarga)
     const cariMhWrap = document.getElementById('cariMasterHarga')?.parentElement;
     if (cariMhWrap) {
+      cariMhWrap.style.flexWrap = 'wrap';
+      cariMhWrap.style.maxWidth = '100%';
+      cariMhWrap.style.boxSizing = 'border-box';
       let btnMH = document.getElementById('btnRusakMasterHarga');
       if (!btnMH) {
         btnMH = document.createElement('button');
         btnMH.type = 'button';
         btnMH.id = 'btnRusakMasterHarga';
         btnMH.className = 'skr-btn-rusak-bar skr-injected-rusak';
+        btnMH.style.cssText = 'max-width:100%;box-sizing:border-box;white-space:normal;';
         btnMH.addEventListener('click', () => window.bukaModalBarangRusak('produk'));
         cariMhWrap.appendChild(btnMH);
       }
@@ -1188,7 +1203,7 @@
         btnSp.type = 'button';
         btnSp.id = 'btnRusakSparepart';
         btnSp.className = 'skr-btn-rusak-bar skr-injected-rusak';
-        btnSp.style.marginBottom = '10px';
+        btnSp.style.cssText = 'margin-bottom:10px;max-width:100%;box-sizing:border-box;white-space:normal;';
         btnSp.addEventListener('click', () => window.bukaModalBarangRusak('sparepart'));
         listSpEl.parentElement.insertBefore(btnSp, listSpEl);
       }
@@ -1203,7 +1218,7 @@
         btnSb.type = 'button';
         btnSb.id = 'btnRusakBaterai';
         btnSb.className = 'skr-btn-rusak-bar skr-injected-rusak';
-        btnSb.style.marginBottom = '10px';
+        btnSb.style.cssText = 'margin-bottom:10px;max-width:100%;box-sizing:border-box;white-space:normal;';
         btnSb.addEventListener('click', () => window.bukaModalBarangRusak('stok_baterai'));
         listSbEl.parentElement.insertBefore(btnSb, listSbEl);
       }

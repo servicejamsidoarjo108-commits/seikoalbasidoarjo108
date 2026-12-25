@@ -285,16 +285,16 @@
         </div>
       </div>
       <div class="row" style="margin-top:10px;">
-        <div>
+        <div style="min-width:0;max-width:100%;box-sizing:border-box;">
           <label>Foto Produk (Opsional)</label>
-          <input type="file" id="pFoto" accept="image/*" capture="environment" style="font-size:12px;">
+          <input type="file" id="pFoto" accept="image/*" capture="environment" style="font-size:12px;width:100%;max-width:100%;box-sizing:border-box;">
           <button class="btn-sm warn" onclick="scanFotoAI()" style="margin-top:6px;width:100%;">Scan Teks AI</button>
           <div class="loading-ai" id="loadingAI"><div class="spinner"></div> Memproses gambar...</div>
         </div>
-        <div style="display:flex;align-items:flex-end;gap:6px;">
-          <button class="btn ok" onclick="simpanProduk()">Simpan</button>
-          <button class="btn ghost" onclick="resetFormProduk()">Batal</button>
-          <button type="button" class="btn" style="background:#1e3a5f;color:#fff;white-space:nowrap;" onclick="bukaModalKanibal()">Kanibal</button>
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;max-width:100%;box-sizing:border-box;">
+          <button class="btn ok" style="flex:1 1 auto;" onclick="simpanProduk()">Simpan</button>
+          <button class="btn ghost" style="flex:1 1 auto;" onclick="resetFormProduk()">Batal</button>
+          <button type="button" class="btn" style="background:#1e3a5f;color:#fff;flex:1 1 auto;max-width:100%;box-sizing:border-box;" onclick="bukaModalKanibal()">Kanibal</button>
         </div>
       </div>
     </div>
@@ -1227,13 +1227,13 @@
 
 <!-- LOGIKA APLIKASI -->
 <script src="js/kamus-bahasa.js?v=7"></script>
-<script src="app-fixed-v24.js?v=169" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="app-fixed-v24.js?v=170" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=20"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>
 <script src="js/master-fifo-ai.js?v=8"></script>
 <script src="js/quote-approval.js?v=4"></script>
-<script src="js/laporan-emkm.js?v=7"></script>
+<script src="js/laporan-emkm.js?v=8"></script>
 <script src="js/auto-translate.js?v=2"></script>
 <script src="js/timegrapher.js?v=3"></script>
 <script src="js/manual-book.js?v=2"></script>
@@ -1243,6 +1243,6 @@
 <script src="js/laporan-audit.js?v=7"></script>
 <script src="js/kanibal.js?v=4"></script>
 <script src="js/servis-part-edit.js?v=2"></script>
-<script src="js/stok-kartu-rusak.js?v=1"></script>
+<script src="js/stok-kartu-rusak.js?v=2"></script>
 </body>
 </html>

@@ -4220,11 +4220,27 @@ labelNominal: t3(
 
 // Baris khusus di Laba Rugi (HTML lama belum punya baris ini, jadi disisipkan lewat JS)
 function pastikanBarisBebanBulanan() {
-  if ($('lr_beban_bulanan')) return;
+  const lblText = t3('Pengeluaran Bulanan (Sewa, Listrik, Gaji)', 'Monthly Expenses (Rent, Utilities, Payroll)', '月度固定费用（房租、水电、工资）');
+  const existing = $('lr_beban_bulanan');
+  if (existing) {
+    const lblEl = $('lr_beban_bulanan_lbl') || (existing.closest('tr')?.cells?.[0]);
+    if (lblEl) {
+      lblEl.removeAttribute('data-i18n-orig');
+      lblEl.dataset.i18nSkip = '1';
+      lblEl.textContent = lblText;
+    }
+    return;
+  }
   const asal = $('lr_beban_lain'); const tr = asal && asal.closest && asal.closest('tr');
   if (!tr) return;
   const klon = tr.cloneNode(true);
-  klon.cells[0].textContent = 'Pengeluaran Bulanan (Sewa, Listrik, Gaji)';
+  klon.cells[0].removeAttribute('data-i18n-orig');
+  klon.cells[0].dataset.i18nSkip = '1';
+  klon.cells[0].id = 'lr_beban_bulanan_lbl';
+  klon.cells[0].textContent = lblText;
+  klon.cells[1].removeAttribute('data-i18n-orig');
+  klon.cells[1].removeAttribute('data-lt-id');
+  klon.cells[1].classList.remove('lt-clickable');
   klon.cells[1].id = 'lr_beban_bulanan';
   tr.parentElement.insertBefore(klon, tr);
 }
@@ -5880,7 +5896,8 @@ function terapkanBahasa() {
   // 1. Terjemahkan elemen teks daun saja (JANGAN pernah menimpa container yang berisi div/button/h3/p)
   const selectors = 'h2, h3, h4, label, label span, th, td, option, button, p, .lbl, .ic-lbl, .ic-val, .badge, .empty, .hdr-sub, summary, #btStatusText, .cart-total span:first-child, #quickBateraiBtns span, #quickBateraiEceranBtns span, #cardKasKecilKasir div > div:first-child, #cardIsiKasKecilAdmin div > div, #kartuLogoToko div, #previewLogoToko span, section > div:first-child > div:first-child, #cardAuditBarang > div:last-child, #modalShiftClosing span';
   document.querySelectorAll(selectors).forEach(el => {
-    if (el.id && el.id.startsWith('btnLang_')) return;
+    if (el.id && (el.id.startsWith('btnLang_') || el.id.endsWith('_lbl'))) return;
+    if (el.dataset && el.dataset.i18nSkip === '1') return;
     if (el === btnLogin) return;
 
     // Khusus label yang berisi checkbox + teks (mis. "Pilih Semua") atau td dengan #nr_bank_note ("Saldo Bank")

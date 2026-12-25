@@ -110,7 +110,11 @@
     let valEl = $(newValId);
     if (valEl) {
       const lblEl = $(newValId + '_lbl');
-      if (lblEl) lblEl.textContent = labelText;
+      if (lblEl) {
+        lblEl.removeAttribute('data-i18n-orig');
+        lblEl.dataset.i18nSkip = '1';
+        lblEl.textContent = labelText;
+      }
       return valEl;
     }
     const refVal = $(afterValId);
@@ -122,8 +126,13 @@
     clone.id = 'row_' + newValId;
     const cells = clone.children;
     if (cells.length >= 2) {
+      cells[0].removeAttribute('data-i18n-orig');
+      cells[0].dataset.i18nSkip = '1';
       cells[0].id = newValId + '_lbl';
       cells[0].textContent = labelText;
+      cells[cells.length - 1].removeAttribute('data-i18n-orig');
+      cells[cells.length - 1].removeAttribute('data-lt-id');
+      cells[cells.length - 1].classList.remove('lt-clickable');
       cells[cells.length - 1].id = newValId;
       cells[cells.length - 1].textContent = rp(0);
       if (color) cells[cells.length - 1].style.color = color;
