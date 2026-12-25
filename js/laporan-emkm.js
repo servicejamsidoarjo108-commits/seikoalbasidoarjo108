@@ -37,6 +37,11 @@
         errEkNominal: 'Isi nominal lebih dari 0.',
         okEkSaved: 'Transaksi ekuitas disimpan.',
         confirmDelEk: 'Hapus catatan ekuitas ini?',
+        rincianPiutang: 'Servis Selesai: {s} | Nota PO: {po}',
+        rincianPiutangBat: ' | Baterai: {b}',
+        infoModalBelum: 'ℹ️ Modal Awal belum dicatat di tombol Modal & Prive — seluruh Ekuitas sementara masuk ke Saldo Laba.',
+        infoModalSudah: '✅ Modal Disetor sudah tercatat terpisah dari Saldo Laba.',
+        fifoAktifTag: ' • HPP: FIFO Aktif',
       },
       en: {
         btnAset: '🏢 Fixed Assets', btnEkuitas: '💼 Capital & Drawings', pphLbl: 'SME Final Tax (0.5%)',
@@ -59,6 +64,11 @@
         errEkNominal: 'Please enter an amount greater than 0.',
         okEkSaved: 'Equity transaction saved.',
         confirmDelEk: 'Delete this equity record?',
+        rincianPiutang: 'Completed Service: {s} | PO Invoice: {po}',
+        rincianPiutangBat: ' | Battery: {b}',
+        infoModalBelum: 'ℹ️ Initial Capital has not been recorded via Capital & Drawings — all Equity is temporarily grouped in Retained Earnings.',
+        infoModalSudah: '✅ Paid-in Capital is recorded separately from Retained Earnings.',
+        fifoAktifTag: ' • COGS: FIFO Active',
       },
       zh: {
         btnAset: '🏢 固定资产', btnEkuitas: '💼 资本与提款', pphLbl: '小微最终税 (0.5%)',
@@ -81,6 +91,11 @@
         errEkNominal: '请输入大于 0 的金额。',
         okEkSaved: '权益记录已保存。',
         confirmDelEk: '确定删除该权益记录吗？',
+        rincianPiutang: '已完工维修: {s} | PO账单: {po}',
+        rincianPiutangBat: ' | 电池: {b}',
+        infoModalBelum: 'ℹ️ 尚未在“资本与提款”记录初始资本——当前全部权益暂计入留存收益。',
+        infoModalSudah: '✅ 实收资本已与留存收益分开记录。',
+        fifoAktifTag: ' • 成本核算：FIFO 已启用',
       }
     };
     return (D[L] && D[L][k]) || D.id[k] || k;
@@ -354,9 +369,26 @@
 
       // 1. LABA RUGI SAK EMKM
       const L = hitungLaporan(bln, thn);
+      let hppProduk = L.hppJual;
+      let hppPart = L.hppServis;
+      let hppBat = L.hppBat;
       let totalHpp = L.totalHpp;
-      if (!rMut.error && Array.isArray(rMut.data) && rMut.data.length > 0) {
-        totalHpp = rMut.data.reduce((s, m) => s + (Number(m.qty || 0) * Number(m.harga_beli || 0)), 0);
+      const adaMutasiFifo = !rMut.error && Array.isArray(rMut.data) && rMut.data.length > 0;
+      if (adaMutasiFifo) {
+        hppProduk = 0;
+        hppPart = 0;
+        hppBat = 0;
+        rMut.data.forEach(m => {
+          const nil = Number(m.qty || 0) * Number(m.harga_beli || 0);
+          if (m.tipe === 'produk') hppProduk += nil;
+          else if (m.tipe === 'sparepart') hppPart += nil;
+          else if (m.tipe === 'stok_baterai') hppBat += nil;
+        });
+        totalHpp = hppProduk + hppPart + hppBat;
+        const info = $('keuPeriodeInfo');
+        if (info && !info.textContent.includes('FIFO')) {
+          info.textContent += tEMKM('fifoAktifTag');
+        }
       }
       const labaKotor = L.totalPendapatan - totalHpp;
       set('lr_pen_jual', L.penJual);
@@ -364,9 +396,13 @@
       set('lr_pen_baterai', L.penBat);
       set('lr_pen_lain', L.penLain);
       set('lr_total_pendapatan', L.totalPendapatan);
+      set('lr_hpp_produk', hppProduk);
+      set('lr_hpp_part', hppPart);
+      set('lr_hpp_baterai', hppBat);
       set('lr_total_hpp', totalHpp);
       set('lr_laba_kotor', labaKotor);
       set('lr_beban_mdr', L.bebanMdr);
+      set('lr_beban_baterai_gratis', L.bebanBateraiGratis);
       set('lr_beban_kas_kecil', L.bebanKasKecil);
       set('lr_beban_lain', L.bebanLain);
       set('lr_beban_bulanan', L.bebanBulanan);
@@ -404,7 +440,47 @@
       const net = f => db.kas.filter(f).reduce((s, k) => s + (k.jenis === 'masuk' ? k.nominal : -k.nominal), 0);
       const kasTunai = net(k => k.metode === 'tunai');
       const saldoBank = db.bank.reduce((s, b) => s + saldoBankSistem(b), 0) + net(k => k.metode !== 'tunai' && !k.bank_id);
-      const piutang = db.servis.filter(s => !s.paid && s.sisa > 0).reduce((s, t) => s + t.sisa, 0);
+      const piutangServis = (db.servis || [])
+        .filter(s => ['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && !s.paid && Number(s.sisa || 0) > 0)
+        .reduce((s, t) => s + Number(t.sisa || 0), 0);
+      const piutangPo = (db.jual || [])
+        .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
+        .reduce((s, j) => s + (Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0)), 0);
+      const piutangBat = (db.baterai || [])
+        .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
+        .reduce((s, b) => s + Number(b.sisa || 0), 0);
+      const piutang = piutangServis + piutangPo + piutangBat;
+      set('nr_piutang', piutang);
+
+      let notePiutang = $('nr_piutang_detail');
+      if (!notePiutang && $('nr_piutang')) {
+        notePiutang = document.createElement('div');
+        notePiutang.id = 'nr_piutang_detail';
+        notePiutang.style.cssText = 'font-size:11px;color:#475569;margin-top:2px;padding:4px 8px;background:#f1f5f9;border-radius:6px;text-align:left;';
+        const rowPiutang = $('nr_piutang').closest('tr') || $('nr_piutang').parentElement;
+        if (rowPiutang && rowPiutang.parentElement) {
+          if (rowPiutang.tagName === 'TR') {
+            const wrapRow = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 2;
+            td.style.cssText = 'padding:2px 0;text-align:left;';
+            td.appendChild(notePiutang);
+            wrapRow.appendChild(td);
+            rowPiutang.parentElement.insertBefore(wrapRow, rowPiutang.nextSibling);
+          } else {
+            rowPiutang.parentElement.insertBefore(notePiutang, rowPiutang.nextSibling);
+          }
+        }
+      }
+      if (notePiutang) {
+        let txtPiutang = tEMKM('rincianPiutang')
+          .replace('{s}', rp(piutangServis))
+          .replace('{po}', rp(piutangPo));
+        if (piutangBat > 0) {
+          txtPiutang += tEMKM('rincianPiutangBat').replace('{b}', rp(piutangBat));
+        }
+        notePiutang.textContent = txtPiutang;
+      }
 
       let persediaan = 0;
       if (!rBatch.error && Array.isArray(rBatch.data) && rBatch.data.length > 0) {
@@ -424,7 +500,7 @@
       // Kewajiban: Hutang Supplier + DP Servis Belum Selesai + Utang Komisi Belum Dibayar
       const hutangSup = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
       const dpServisAktif = (db.servis || [])
-        .filter(s => !['selesai', 'diambil'].includes(String(s.status || '').toLowerCase()) && Number(s.dp || 0) > 0)
+        .filter(s => !['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && Number(s.dp || 0) > 0)
         .reduce((s, t) => s + Number(t.dp || 0), 0);
       const utangKomisi = komList
         .filter(k => !k.sudah_dibayar)
@@ -453,22 +529,44 @@
       if (!noteEk && $('nr_ekuitas')) {
         noteEk = document.createElement('div');
         noteEk.id = 'nr_ekuitas_detail';
-        noteEk.style.cssText = 'font-size:11px;color:#475569;margin-top:4px;padding:4px 8px;background:#f1f5f9;border-radius:6px;';
+        noteEk.style.cssText = 'font-size:11px;color:#475569;margin-top:4px;padding:4px 8px;background:#f1f5f9;border-radius:6px;text-align:left;';
         const rowEk = $('nr_ekuitas').closest('tr') || $('nr_ekuitas').parentElement;
         if (rowEk && rowEk.parentElement) {
-          const wrapRow = rowEk.tagName === 'TR' ? document.createElement('tr') : noteEk;
           if (rowEk.tagName === 'TR') {
-            wrapRow.innerHTML = `<td colspan="2" style="padding:2px 0;"></td>`;
-            wrapRow.firstChild.appendChild(noteEk);
+            const wrapRow = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 2;
+            td.style.cssText = 'padding:2px 0;text-align:left;';
+            td.appendChild(noteEk);
+            wrapRow.appendChild(td);
+            rowEk.parentElement.insertBefore(wrapRow, rowEk.nextSibling);
+          } else {
+            rowEk.parentElement.insertBefore(noteEk, rowEk.nextSibling);
           }
-          rowEk.parentElement.insertBefore(wrapRow, rowEk.nextSibling);
         }
       }
       if (noteEk) {
+        noteEk.style.textAlign = 'left';
         noteEk.textContent = tEMKM('rincianEkuitas')
           .replace('{m}', rp(modalDisetor))
           .replace('{p}', rp(totalPrive))
           .replace('{l}', rp(saldoLaba));
+      }
+
+      let statusEk = $('nr_ekuitas_status');
+      if (!statusEk && noteEk && noteEk.parentElement) {
+        statusEk = document.createElement('div');
+        statusEk.id = 'nr_ekuitas_status';
+        noteEk.parentElement.insertBefore(statusEk, noteEk.nextSibling);
+      }
+      if (statusEk) {
+        if (modalDisetor === 0) {
+          statusEk.style.cssText = 'font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;margin-top:4px;padding:4px 8px;border-radius:6px;text-align:left;line-height:1.4;';
+          statusEk.textContent = tEMKM('infoModalBelum');
+        } else {
+          statusEk.style.cssText = 'font-size:11px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;margin-top:4px;padding:4px 8px;border-radius:6px;text-align:left;line-height:1.4;';
+          statusEk.textContent = tEMKM('infoModalSudah');
+        }
       }
 
       renderCaLK(asetList);
@@ -578,6 +676,7 @@
     });
 
     sec.querySelectorAll('[id^="lr_"], [id^="nr_"]').forEach(el => {
+      if (el.id.endsWith('_detail') || el.id.endsWith('_status')) return;
       const txt = (el.textContent || '').trim();
       el.classList.remove('keu-minus', 'keu-plus');
       if (txt.startsWith('-') || txt.startsWith('Rp -') || txt.includes('(-')) {
@@ -624,11 +723,15 @@
 // === AUTO-REFRESH LAPORAN KEUANGAN SAAT DIBUKA ===
 (function () {
   let _lastKeuVisible = false;
+  let _lastKeuLang = '';
 
   setInterval(() => {
     // Pakai kontainer menu Laporan Keuangan, agar ganti sub-tab (Arus Kas/Neraca/L-R) tidak memicu hitung ulang
     const el = document.getElementById('keuangan') || document.getElementById('nr_persediaan') || document.getElementById('lr_total_pendapatan');
     const visible = !!(el && el.offsetParent !== null);
+    const curLang = typeof getLangAktif === 'function'
+      ? getLangAktif()
+      : (localStorage.getItem('ta_lang') || localStorage.getItem('horopos_lang') || 'id').toLowerCase().slice(0, 2);
 
     if (visible && !_lastKeuVisible) {
       const blnEl = document.getElementById('keuFilterBulan');
@@ -636,6 +739,10 @@
       const now = new Date();
       if (blnEl && !blnEl.dataset.manualPilih) blnEl.value = String(now.getMonth());
       if (thnEl && !thnEl.dataset.manualPilih) thnEl.value = String(now.getFullYear());
+      _lastKeuLang = curLang;
+      if (typeof window.hitungLaporanKeuangan === 'function') window.hitungLaporanKeuangan();
+    } else if (visible && _lastKeuLang && curLang !== _lastKeuLang) {
+      _lastKeuLang = curLang;
       if (typeof window.hitungLaporanKeuangan === 'function') window.hitungLaporanKeuangan();
     }
     _lastKeuVisible = visible;

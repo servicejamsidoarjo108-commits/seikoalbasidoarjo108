@@ -194,6 +194,8 @@
     window.hitungLaporanKeuangan = function () {
       _origHitungKeu();
       if (!isPemilik() || !supabaseClient) return;
+      // Jika modul SAK EMKM aktif, perhitungan HPP FIFO (non-audit) & Neraca ditangani terpusat oleh laporan-emkm.js agar tidak balapan (race condition)
+      if (window._emkmHooked) return;
 
       const bln = $('keuFilterBulan') ? Number($('keuFilterBulan').value) : new Date().getMonth();
       const thn = $('keuFilterTahun') ? Number($('keuFilterTahun').value) : new Date().getFullYear();
@@ -203,10 +205,11 @@
       const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
 
       const cache = typeof window.__ambilCacheKeu === 'function' ? window.__ambilCacheKeu : (n, b, t, fn) => fn();
-      Promise.all([
+      return Promise.all([
         cache('mutasi_fifo', bln, thn, () => supabaseClient
           .from('stok_batch_mutasi')
           .select('tipe, qty, harga_beli')
+          .neq('ref_tipe', 'audit')
           .gte('created_at', awalBln)
           .lt('created_at', akhirBln)),
         // Tanpa limit: total nilai FIFO wajib utuh. Dipakai bersama laporan-emkm.js.
@@ -252,7 +255,16 @@
           const saldoBankTercatat = db.bank.reduce((s, b) => s + saldoBankSistem(b), 0);
           const nonTunaiTanpaBank = net(k => k.metode !== 'tunai' && !k.bank_id);
           const saldoBank = saldoBankTercatat + nonTunaiTanpaBank;
-          const piutang = db.servis.filter(s => !s.paid && s.sisa > 0).reduce((s, t) => s + t.sisa, 0);
+          const piutangServis = (db.servis || [])
+            .filter(s => ['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && !s.paid && Number(s.sisa || 0) > 0)
+            .reduce((s, t) => s + Number(t.sisa || 0), 0);
+          const piutangPo = (db.jual || [])
+            .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
+            .reduce((s, j) => s + (Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0)), 0);
+          const piutangBat = (db.baterai || [])
+            .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
+            .reduce((s, b) => s + Number(b.sisa || 0), 0);
+          const piutang = piutangServis + piutangPo + piutangBat;
           const hutang = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
 
           const totalAset = kasTunai + saldoBank + piutang + persediaanFifo;

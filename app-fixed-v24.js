@@ -3151,7 +3151,7 @@ function hitungLaporanKeuangan() {
   set('lr_hpp_produk', L.hppJual); set('lr_hpp_part', L.hppServis); set('lr_hpp_baterai', L.hppBat);
   set('lr_total_hpp', L.totalHpp); set('lr_laba_kotor', L.labaKotor);
   pastikanBarisBebanBulanan(); set('lr_beban_bulanan', L.bebanBulanan);
-  set('lr_beban_mdr', L.bebanMdr); set('lr_beban_kas_kecil', L.bebanKasKecil); set('lr_beban_lain', L.bebanLain);
+  set('lr_beban_mdr', L.bebanMdr); set('lr_beban_baterai_gratis', L.bebanBateraiGratis); set('lr_beban_kas_kecil', L.bebanKasKecil); set('lr_beban_lain', L.bebanLain);
   set('lr_total_beban', L.totalBeban); set('lr_laba_bersih', L.labaBersih);
 
   // Neraca
@@ -3174,7 +3174,16 @@ function hitungLaporanKeuangan() {
       noteBank.style.display = 'none';
     }
   }
-  const piutang = db.servis.filter(s => !s.paid && s.sisa > 0).reduce((s, t) => s + t.sisa, 0);
+  const piutangServis = (db.servis || [])
+    .filter(s => ['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && !s.paid && Number(s.sisa || 0) > 0)
+    .reduce((s, t) => s + Number(t.sisa || 0), 0);
+  const piutangPo = (db.jual || [])
+    .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
+    .reduce((s, j) => s + (Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0)), 0);
+  const piutangBat = (db.baterai || [])
+    .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
+    .reduce((s, b) => s + Number(b.sisa || 0), 0);
+  const piutang = piutangServis + piutangPo + piutangBat;
   let persediaan = 0;
   db.produk.forEach(p => persediaan += p.stok * (p.harga_beli || 0));
   db.sparePart.forEach(sp => persediaan += sp.stok * (sp.harga_beli || 0));
