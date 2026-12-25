@@ -66,6 +66,8 @@
     return (KAMUS_BOOKING[lang] && KAMUS_BOOKING[lang][key]) || KAMUS_BOOKING.id[key];
   }
 
+  const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
+
   function getSupabaseClient() {
     const kandidat = [
       typeof sb !== 'undefined' ? sb : null,
@@ -143,17 +145,17 @@
         <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:13px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
             <div>
-              <span style="font-weight:700;color:#0f2942;">${b.kode_booking}</span>
-              <span style="color:#64748b;font-size:12px;margin-left:6px;">${formatWaktuSingkat(b.created_at)}</span>
+              <span style="font-weight:700;color:#0f2942;">${safeEsc(b.kode_booking)}</span>
+              <span style="color:#64748b;font-size:12px;margin-left:6px;">${safeEsc(formatWaktuSingkat(b.created_at))}</span>
             </div>
-            <span style="background:${warnaMetode};color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;">${metode}</span>
+            <span style="background:${warnaMetode};color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;">${safeEsc(metode)}</span>
           </div>
           <div style="color:#1e293b;margin-bottom:4px;">
-            <strong>${b.nama}</strong> (${b.no_hp}) • <span style="color:#475569;">${b.domisili}</span>
+            <strong>${safeEsc(b.nama)}</strong> (${safeEsc(b.no_hp)}) • <span style="color:#475569;">${safeEsc(b.domisili)}</span>
           </div>
           <div style="color:#334155;margin-bottom:8px;">
-            <strong>${b.merek}</strong> — ${b.jenis_service}<br>
-            <span style="color:#64748b;">${tBooking('keluhan')}: ${b.keluhan}</span>
+            <strong>${safeEsc(b.merek)}</strong> — ${safeEsc(b.jenis_service)}<br>
+            <span style="color:#64748b;">${tBooking('keluhan')}: ${safeEsc(b.keluhan)}</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" onclick="terimaUnitBooking(${idx})" style="padding:6px 12px;font-size:12.5px;font-weight:600;background:#16a34a;color:#fff;border:none;border-radius:6px;cursor:pointer;">${tBooking('terima')}</button>
@@ -204,7 +206,7 @@
       .order('created_at', { ascending: false });
 
     if (error) {
-      listEl.innerHTML = `<div style="font-size:12.5px;color:#dc2626;">${tBooking('gagal')}: ${error.message}</div>`;
+      listEl.innerHTML = `<div style="font-size:12.5px;color:#dc2626;">${tBooking('gagal')}: ${safeEsc(error.message)}</div>`;
       return;
     }
 

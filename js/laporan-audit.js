@@ -437,6 +437,7 @@
 
   async function muatRiwayatTutupKasir(wadah) {
     const t = T[getLang()];
+    const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
     const sb = (typeof supabaseClient !== 'undefined' ? supabaseClient : null) || window.supabaseClient || window.sb;
     if (!sb) {
       wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.noDb}</div>`;
@@ -480,7 +481,7 @@
         return `
           <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#f8fafc;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-              <b style="color:#0f172a;font-size:12.5px;">${r.tanggal || '-'} ${jam ? '• ' + jam : ''} — ${r.kasir_nama || 'kasir'}</b>
+              <b style="color:#0f172a;font-size:12.5px;">${safeEsc(r.tanggal || '-')} ${jam ? '• ' + safeEsc(jam) : ''} — ${safeEsc(r.kasir_nama || 'kasir')}</b>
               <span style="font-size:11px;">${badge}</span>
             </div>
             <div style="font-size:12px;color:#334155;display:flex;flex-wrap:wrap;gap:10px;">
@@ -488,7 +489,7 @@
               <span>${t.fisik}: <b>${fmtRp(r.kas_fisik)}</b></span>
               <span>${t.nonTunai}: <b>${fmtRp(r.non_tunai_masuk)}</b></span>
             </div>
-            ${r.catatan ? `<div style="font-size:11.5px;color:#64748b;margin-top:3px;">${t.ket}: ${r.catatan}</div>` : ''}
+            ${r.catatan ? `<div style="font-size:11.5px;color:#64748b;margin-top:3px;">${t.ket}: ${safeEsc(r.catatan)}</div>` : ''}
           </div>`;
       }).join('');
 
@@ -498,7 +499,7 @@
         </div>
         <div style="max-height:240px;overflow-y:auto;">${baris}</div>`;
     } catch (e) {
-      wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.gagal} ${e.message || e}</div>`;
+      wadah.innerHTML = `<div style="color:#b91c1c;font-size:12px;">${t.gagal} ${safeEsc(e.message || e)}</div>`;
     }
   }
 

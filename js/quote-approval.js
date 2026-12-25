@@ -489,8 +489,9 @@ window._horoposQuoteApprovalLoaded = true;
       document.body.appendChild(container);
     }
 
+    const safeEsc = (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
     const catatan = data.quote_respon_catatan
-      ? `<div style="font-size:12px;color:#475569;margin-top:4px;font-style:italic;">"${data.quote_respon_catatan}"</div>`
+      ? `<div style="font-size:12px;color:#475569;margin-top:4px;font-style:italic;">"${safeEsc(data.quote_respon_catatan)}"</div>`
       : '';
 
     const toast = document.createElement('div');
@@ -500,8 +501,8 @@ window._horoposQuoteApprovalLoaded = true;
         <strong style="color:${warnaBg};font-size:13.5px;">${judul}</strong>
         <button type="button" onclick="this.closest('div').parentElement.remove()" style="border:none;background:none;font-size:16px;cursor:pointer;color:#64748b;line-height:1;">×</button>
       </div>
-      <div><b>${data.customer || 'Pelanggan'}</b> — ${data.produk || '-'}</div>
-      <div style="font-size:12px;color:#64748b;margin-top:2px;">ID: ${data.id || '-'}</div>
+      <div><b>${safeEsc(data.customer || 'Pelanggan')}</b> — ${safeEsc(data.produk || '-')}</div>
+      <div style="font-size:12px;color:#64748b;margin-top:2px;">ID: ${safeEsc(data.id || '-')}</div>
       ${catatan}
     `;
     container.appendChild(toast);
