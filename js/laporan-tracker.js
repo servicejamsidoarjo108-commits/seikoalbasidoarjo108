@@ -165,7 +165,7 @@
         lr_beban_pph: 'Lacak: PPh Final UMKM (0,5%)',
         nr_kas_tunai: 'Lacak Neraca: Kas Tunai',
         nr_saldo_bank: 'Lacak Neraca: Saldo Bank',
-        nr_piutang: 'Lacak Neraca: Piutang Servis',
+        nr_piutang: 'Lacak Neraca: Piutang (Servis & Nota PO)',
         nr_persediaan: 'Lacak Neraca: Persediaan (Batch FIFO)',
         nr_aset_tetap: 'Lacak Neraca: Aset Tetap (Nilai Buku)',
         nr_hutang: 'Lacak Neraca: Hutang Supplier',
@@ -240,7 +240,7 @@
         lr_beban_pph: 'Trace: UMKM Final Tax (0.5%)',
         nr_kas_tunai: 'Trace Balance Sheet: Cash on Hand',
         nr_saldo_bank: 'Trace Balance Sheet: Bank Balances',
-        nr_piutang: 'Trace Balance Sheet: Service Receivables',
+        nr_piutang: 'Trace Balance Sheet: Receivables (Service & PO)',
         nr_persediaan: 'Trace Balance Sheet: Inventory (FIFO Batches)',
         nr_aset_tetap: 'Trace Balance Sheet: Fixed Assets (Book Value)',
         nr_hutang: 'Trace Balance Sheet: Supplier Payables',
@@ -315,7 +315,7 @@
         lr_beban_pph: '追踪：小微所得税 (0.5%)',
         nr_kas_tunai: '追踪资产负债表：库存现金',
         nr_saldo_bank: '追踪资产负债表：银行存款',
-        nr_piutang: '追踪资产负债表：应收维修款',
+        nr_piutang: '追踪资产负债表：应收款（维修与 PO 订单）',
         nr_persediaan: '追踪资产负债表：存货 (FIFO 批次)',
         nr_aset_tetap: '追踪资产负债表：固定资产净值',
         nr_hutang: '追踪资产负债表：应付供应商账款',
@@ -606,9 +606,27 @@
       });
     }
     if (id === 'nr_piutang') {
-      (D.servis || []).filter(s => !s.paid && Number(s.sisa || 0) > 0).forEach(s => {
-        pushRow(s.waktu, s.id, `${descServis(s)} (DP: ${fmtRp(s.dp || 0)})`, { label: s.status || t('stUnpaid'), kind: 'warn' }, s.sisa, '');
-      });
+      (D.servis || [])
+        .filter(s => ['selesai', 'diambil'].includes(String(s.status || '').trim().toLowerCase()) && !s.paid && Number(s.sisa || 0) > 0)
+        .forEach(s => {
+          pushRow(s.waktu, s.id, `${descServis(s)} (DP: ${fmtRp(s.dp || 0)})`, { label: s.status || t('stUnpaid'), kind: 'warn' }, Number(s.sisa || 0), '');
+        });
+      (D.jual || [])
+        .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
+        .forEach(j => {
+          const nom = Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0);
+          const poTag = j.no_po ? `[PO: ${j.no_po}] ` : '[Nota PO] ';
+          const cust = j.cust_nama || j.customer || t('walkIn');
+          const met = j.metode ? ` (${fmtMetode(j.metode)})` : '';
+          pushRow(j.waktu, j.id, `${poTag}${cust}${met}`, { label: t('stUnpaid'), kind: 'warn' }, nom, j.id);
+        });
+      (D.baterai || [])
+        .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
+        .forEach(b => {
+          const cust = b.customer || b.cust_nama || t('custDefault');
+          const tipe = b.tipe_baterai || b.produk || t('batteryDefault');
+          pushRow(b.waktu, b.id, `${cust} — ${tipe}`, { label: t('stUnpaid'), kind: 'warn' }, Number(b.sisa || 0), '');
+        });
     }
     if (id === 'nr_persediaan' && sb) {
       const { data, error } = await sb.from('stok_batch')
