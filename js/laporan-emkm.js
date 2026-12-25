@@ -414,7 +414,13 @@
 
       const susutPeriode = hitungPenyusutanAset(asetList, new Date(thn, bln, 15)).susutBulanIni;
       const pphAktif = localStorage.getItem('horopos_pph_emkm') === '1';
-      const bebanPph = pphAktif ? Math.round(L.totalPendapatan * 0.005) : 0;
+      const BATAS_BEBAS_PPH = 500000000;
+      let omzetYtdSebelumnya = 0;
+      for (let m = 0; m < bln; m++) {
+        omzetYtdSebelumnya += Number(hitungLaporan(m, thn).totalPendapatan || 0);
+      }
+      const omzetKenaPajak = Math.max(0, (omzetYtdSebelumnya + L.totalPendapatan) - BATAS_BEBAS_PPH) - Math.max(0, omzetYtdSebelumnya - BATAS_BEBAS_PPH);
+      const bebanPph = pphAktif ? Math.round(omzetKenaPajak * 0.005) : 0;
 
       const auditList = (!rAud.error && rAud.data) ? rAud.data : [];
       // nilai_selisih minus (kurang) = beban positif; nilai_selisih plus (lebih) = pengurang beban (laba)
@@ -447,8 +453,8 @@
         .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
         .reduce((s, j) => s + (Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0)), 0);
       const piutangBat = (db.baterai || [])
-        .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
-        .reduce((s, b) => s + Number(b.sisa || 0), 0);
+        .filter(b => b.paid === false && Number(b.sisa ?? b.biaya ?? 0) > 0)
+        .reduce((s, b) => s + Number(b.sisa ?? b.biaya ?? 0), 0);
       const piutang = piutangServis + piutangPo + piutangBat;
       set('nr_piutang', piutang);
 

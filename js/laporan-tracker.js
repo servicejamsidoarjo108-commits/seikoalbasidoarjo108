@@ -144,6 +144,8 @@
       totalLbl: 'Total',
       eqModal: 'Modal',
       eqPrive: 'Prive',
+      stOff: 'Nonaktif',
+      pphDesc: 'Omzet YTD s/d bln lalu: {ytd} | Omzet bln ini: {cur} | Omzet kena pajak (>Rp 500 jt, PP 55/2022): {tax} → PPh 0,5%: {pph}',
       clickTrace: 'Klik untuk melacak rincian',
       titles: {
         lr_pen_jual: 'Lacak: Penjualan Produk',
@@ -219,6 +221,8 @@
       totalLbl: 'Total',
       eqModal: 'Capital',
       eqPrive: 'Drawings',
+      stOff: 'Inactive',
+      pphDesc: 'Prior YTD Revenue: {ytd} | This Month Revenue: {cur} | Taxable Revenue (>Rp 500M, PP 55/2022): {tax} → 0.5% Tax: {pph}',
       clickTrace: 'Click to trace details',
       titles: {
         lr_pen_jual: 'Trace: Product Sales',
@@ -294,6 +298,8 @@
       totalLbl: '合计',
       eqModal: '资本',
       eqPrive: '提款',
+      stOff: '未启用',
+      pphDesc: '截至上月累计营业额: {ytd} | 本月营业额: {cur} | 应税营业额 (>Rp 5亿, PP 55/2022): {tax} → 0.5% 税额: {pph}',
       clickTrace: '点击追踪明细',
       titles: {
         lr_pen_jual: '追踪：商品销售收入',
@@ -583,9 +589,31 @@
       });
     }
     if (id === 'lr_beban_pph') {
+      const BATAS_BEBAS_PPH = 500000000;
+      const pphAktif = localStorage.getItem('horopos_pph_emkm') === '1';
+      let omzetYtdSebelumnya = 0;
+      if (typeof hitungLaporan === 'function') {
+        for (let m = 0; m < p.bln; m++) {
+          omzetYtdSebelumnya += Number(hitungLaporan(m, p.thn).totalPendapatan || 0);
+        }
+      }
       const L = typeof hitungLaporan === 'function' ? hitungLaporan(p.bln, p.thn) : { totalPendapatan: 0 };
-      const pph = Math.round(Number(L.totalPendapatan || 0) * 0.005);
-      pushRow(p.akhirISO, 'PPH-0.5%', `0,5% × ${fmtRp(L.totalPendapatan)}`, { label: t('stActive'), kind: 'neutral' }, pph, '');
+      const omzetBulanIni = Number(L.totalPendapatan || 0);
+      const omzetKenaPajak = Math.max(0, (omzetYtdSebelumnya + omzetBulanIni) - BATAS_BEBAS_PPH) - Math.max(0, omzetYtdSebelumnya - BATAS_BEBAS_PPH);
+      const pph = pphAktif ? Math.round(omzetKenaPajak * 0.005) : 0;
+      const descPph = t('pphDesc')
+        .replace('{ytd}', fmtRp(omzetYtdSebelumnya))
+        .replace('{cur}', fmtRp(omzetBulanIni))
+        .replace('{tax}', fmtRp(omzetKenaPajak))
+        .replace('{pph}', fmtRp(pph));
+      pushRow(
+        p.akhirISO,
+        'PPH-0.5%',
+        descPph,
+        pphAktif ? { label: t('stActive'), kind: 'ok' } : { label: t('stOff'), kind: 'neutral' },
+        pph,
+        ''
+      );
     }
 
     // === B. NERACA ===
@@ -623,11 +651,11 @@
           pushRow(j.waktu, j.id, `${poTag}${cust}${met}`, { label: t('stUnpaid'), kind: 'warn' }, nom, j.id);
         });
       (D.baterai || [])
-        .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
+        .filter(b => b.paid === false && Number(b.sisa ?? b.biaya ?? 0) > 0)
         .forEach(b => {
           const cust = b.customer || b.cust_nama || t('custDefault');
-          const tipe = b.tipe_baterai || b.produk || t('batteryDefault');
-          pushRow(b.waktu, b.id, `${cust} — ${tipe}`, { label: t('stUnpaid'), kind: 'warn' }, Number(b.sisa || 0), '');
+          const tipe = b.tipe || b.tipe_baterai || b.produk || t('batteryDefault');
+          pushRow(b.tgl_ganti || b.waktu, b.id, `${cust} — ${tipe}`, { label: t('stUnpaid'), kind: 'warn' }, Number(b.sisa ?? b.biaya ?? 0), '');
         });
     }
     if (id === 'nr_persediaan' && sb) {

@@ -262,8 +262,8 @@
             .filter(j => String(j.status_bayar || '').trim().toLowerCase() === 'belum_lunas')
             .reduce((s, j) => s + (Number(j.sisa || 0) > 0 ? Number(j.sisa) : Number(j.total || 0)), 0);
           const piutangBat = (db.baterai || [])
-            .filter(b => b.paid === false && Number(b.sisa || 0) > 0)
-            .reduce((s, b) => s + Number(b.sisa || 0), 0);
+            .filter(b => b.paid === false && Number(b.sisa ?? b.biaya ?? 0) > 0)
+            .reduce((s, b) => s + Number(b.sisa ?? b.biaya ?? 0), 0);
           const piutang = piutangServis + piutangPo + piutangBat;
           const hutang = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
 
