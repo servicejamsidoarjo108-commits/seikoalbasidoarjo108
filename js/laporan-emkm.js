@@ -31,6 +31,7 @@
         loadEk: '⏳ Memuat data ekuitas...', optModalAwal: 'Modal Awal', optSetorModal: 'Setor Modal', optPrive: 'Prive (Tarik Pemilik)',
         phNominal: 'Nominal (Rp)', phKet: 'Keterangan', btnSimpanEk: '+ Simpan Transaksi Ekuitas', kosongEk: 'Belum ada catatan modal/prive.',
         bebanAudit: 'Beban / (Laba) Selisih Audit Stok',
+        bebanRusak: 'Beban Barang Rusak & Pemakaian Internal',
         errAsetInput: 'Isi nama aset dan harga beli.',
         okAsetSaved: 'Aset tetap disimpan.',
         confirmDelAset: 'Hapus aset tetap ini?',
@@ -58,6 +59,7 @@
         loadEk: '⏳ Loading equity data...', optModalAwal: 'Initial Capital', optSetorModal: 'Additional Capital', optPrive: 'Drawings (Owner Withdrawal)',
         phNominal: 'Amount (Rp)', phKet: 'Description', btnSimpanEk: '+ Save Equity Transaction', kosongEk: 'No capital/drawings records yet.',
         bebanAudit: 'Stock Audit Variance Expense / (Gain)',
+        bebanRusak: 'Damaged Goods & Internal Use Expense',
         errAsetInput: 'Please enter the asset name and purchase price.',
         okAsetSaved: 'Fixed asset saved.',
         confirmDelAset: 'Delete this fixed asset?',
@@ -85,6 +87,7 @@
         loadEk: '⏳ 正在加载权益数据...', optModalAwal: '初始资本', optSetorModal: '追加投资', optPrive: '业主提款',
         phNominal: '金额 (Rp)', phKet: '备注', btnSimpanEk: '+ 保存权益记录', kosongEk: '暂无资本/提款记录。',
         bebanAudit: '库存盘点盈亏差异',
+        bebanRusak: '商品损耗与内部领用费用',
         errAsetInput: '请填写资产名称和购置价格。',
         okAsetSaved: '固定资产已保存。',
         confirmDelAset: '确定删除该固定资产吗？',
@@ -361,7 +364,7 @@
       cache('komisi', 'all', 'all', () => supabaseClient.from('komisi_karyawan').select('nominal_komisi, waktu, sudah_dibayar')),
       cache('stok_batch_sisa', 'all', 'all', () => supabaseClient.from('stok_batch').select('qty_sisa, harga_beli').gt('qty_sisa', 0)),
       cache('mutasi_emkm', bln, thn, () => supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln)),
-      cache('audit_barang', bln, thn, () => supabaseClient.from('audit_barang').select('nilai_selisih').gte('waktu', awalBln).lt('waktu', akhirBln))
+      cache('audit_barang', bln, thn, () => supabaseClient.from('audit_barang').select('nilai_selisih, catatan').gte('waktu', awalBln).lt('waktu', akhirBln))
     ]).then(([rAset, rEk, rKom, rBatch, rMut, rAud]) => {
       const asetList = (!rAset.error && rAset.data) ? rAset.data : [];
       const ekList = (!rEk.error && rEk.data) ? rEk.data : [];
@@ -423,21 +426,27 @@
       const bebanPph = pphAktif ? Math.round(omzetKenaPajak * 0.005) : 0;
 
       const auditList = (!rAud.error && rAud.data) ? rAud.data : [];
+      const rgxRusak = /^\s*\[(RUSAK|EXPIRED|INTERNAL)\]/i;
+      const rusakList = auditList.filter(a => rgxRusak.test(String(a.catatan || '')));
+      const opnameList = auditList.filter(a => !rgxRusak.test(String(a.catatan || '')));
       // nilai_selisih minus (kurang) = beban positif; nilai_selisih plus (lebih) = pengurang beban (laba)
-      const bebanAudit = -auditList.reduce((s, a) => s + Number(a.nilai_selisih || 0), 0);
+      const bebanRusak = -rusakList.reduce((s, a) => s + Number(a.nilai_selisih || 0), 0);
+      const bebanAudit = -opnameList.reduce((s, a) => s + Number(a.nilai_selisih || 0), 0);
 
       sisipBaris('lr_beban_lain', 'lr_beban_komisi', tEMKM('bebanKomisi'));
       sisipBaris('lr_beban_komisi', 'lr_beban_penyusutan', tEMKM('bebanSusut'));
-      sisipBaris('lr_beban_penyusutan', 'lr_beban_audit', tEMKM('bebanAudit'));
+      sisipBaris('lr_beban_penyusutan', 'lr_beban_rusak', tEMKM('bebanRusak'));
+      sisipBaris('lr_beban_rusak', 'lr_beban_audit', tEMKM('bebanAudit'));
       sisipBaris('lr_beban_audit', 'lr_beban_pph', tEMKM('bebanPph'));
 
       set('lr_beban_komisi', bebanKomisi);
       set('lr_beban_penyusutan', susutPeriode);
+      set('lr_beban_rusak', bebanRusak);
       set('lr_beban_audit', bebanAudit);
       set('lr_beban_pph', bebanPph);
       if ($('row_lr_beban_pph')) $('row_lr_beban_pph').style.display = pphAktif ? '' : 'none';
 
-      const totalBebanEMKM = L.totalBeban + bebanKomisi + susutPeriode + bebanAudit + bebanPph;
+      const totalBebanEMKM = L.totalBeban + bebanKomisi + susutPeriode + bebanRusak + bebanAudit + bebanPph;
       const labaBersihEMKM = labaKotor - totalBebanEMKM;
       set('lr_total_beban', totalBebanEMKM);
       set('lr_laba_bersih', labaBersihEMKM);

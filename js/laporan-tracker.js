@@ -164,6 +164,7 @@
         lr_beban_lain: 'Lacak: Beban Operasional Lainnya',
         lr_beban_komisi: 'Lacak: Beban Komisi Karyawan',
         lr_beban_penyusutan: 'Lacak: Penyusutan Aset Tetap',
+        lr_beban_rusak: 'Lacak: Beban Barang Rusak & Pemakaian Internal',
         lr_beban_audit: 'Lacak: Selisih Audit Stok',
         lr_beban_pph: 'Lacak: PPh Final UMKM (0,5%)',
         nr_kas_tunai: 'Lacak Neraca: Kas Tunai',
@@ -241,6 +242,7 @@
         lr_beban_lain: 'Trace: Other Operating Expenses',
         lr_beban_komisi: 'Trace: Employee Commission',
         lr_beban_penyusutan: 'Trace: Fixed Asset Depreciation',
+        lr_beban_rusak: 'Trace: Damaged Goods & Internal Use Expense',
         lr_beban_audit: 'Trace: Stock Audit Variance',
         lr_beban_pph: 'Trace: UMKM Final Tax (0.5%)',
         nr_kas_tunai: 'Trace Balance Sheet: Cash on Hand',
@@ -318,6 +320,7 @@
         lr_beban_lain: '追踪：其他营业费用',
         lr_beban_komisi: '追踪：员工提成费用',
         lr_beban_penyusutan: '追踪：固定资产折旧',
+        lr_beban_rusak: '追踪：商品损耗与内部领用费用',
         lr_beban_audit: '追踪：库存盘点差异',
         lr_beban_pph: '追踪：小微所得税 (0.5%)',
         nr_kas_tunai: '追踪资产负债表：库存现金',
@@ -578,12 +581,17 @@
         pushRow(a.tgl_beli, `AST-${a.id}`, `${a.nama} (${umur} ${t('unitMonth')}, ${t('buyLbl')} ${fmtRp(a.harga_perolehan)})`, { label: t('stActive'), kind: 'ok' }, susut, '');
       });
     }
-    if (id === 'lr_beban_audit' && sb) {
+    if ((id === 'lr_beban_rusak' || id === 'lr_beban_audit') && sb) {
       const { data, error } = await sb.from('audit_barang')
         .select('id, waktu, nama_produk, selisih, nilai_selisih, catatan')
         .gte('waktu', p.awalISO).lt('waktu', p.akhirISO).order('waktu', { ascending: false });
       if (error) throw error;
-      (data || []).forEach(a => {
+      const rgxRusak = /^\s*\[(RUSAK|EXPIRED|INTERNAL)\]/i;
+      const filtered = (data || []).filter(a => {
+        const isRusak = rgxRusak.test(String(a.catatan || ''));
+        return id === 'lr_beban_rusak' ? isRusak : !isRusak;
+      });
+      filtered.forEach(a => {
         const beban = -Number(a.nilai_selisih || 0);
         pushRow(a.waktu, a.id, `${a.nama_produk || '-'} (${t('diffLbl')}: ${a.selisih}) ${a.catatan || ''}`, { label: beban > 0 ? t('stOut') : t('stIn'), kind: beban > 0 ? 'warn' : 'ok' }, beban, '');
       });
@@ -1019,7 +1027,7 @@
     'lr_pen_jual', 'lr_pen_servis', 'lr_pen_baterai', 'lr_pen_lain', 'lr_total_pendapatan',
     'lr_hpp_produk', 'lr_hpp_part', 'lr_hpp_baterai', 'lr_total_hpp',
     'lr_beban_mdr', 'lr_beban_baterai_gratis', 'lr_beban_kas_kecil', 'lr_beban_bulanan',
-    'lr_beban_lain', 'lr_beban_komisi', 'lr_beban_penyusutan', 'lr_beban_audit', 'lr_beban_pph',
+    'lr_beban_lain', 'lr_beban_komisi', 'lr_beban_penyusutan', 'lr_beban_rusak', 'lr_beban_audit', 'lr_beban_pph',
     'nr_kas_tunai', 'nr_saldo_bank', 'nr_piutang', 'nr_persediaan', 'nr_aset_tetap',
     'nr_hutang', 'nr_dp_servis', 'nr_utang_komisi', 'nr_ekuitas'
   ];

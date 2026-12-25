@@ -431,7 +431,8 @@ window.auditSistem = async function () {
     ['ui-enhancements.js', !!window._horoposUiEnhancementsLoaded],
     ['booking-online.js', !!window._horoposBookingOnlineLoaded],
     ['foto-servis.js', !!window._horoposFotoServisLoaded],
-    ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded]
+    ['master-fifo-ai.js', !!window._horoposMasterFifoAiLoaded],
+    ['stok-kartu-rusak.js', !!window._horoposStokKartuRusakLoaded]
   ];
   modulCek.forEach(([nama, aktif]) => { if (!aktif) laporan.modulHilang.push(nama); });
 
