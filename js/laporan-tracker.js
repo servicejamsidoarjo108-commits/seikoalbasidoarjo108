@@ -40,12 +40,42 @@
     return sign + 'Rp ' + Math.abs(Math.round(num)).toLocaleString('id-ID');
   }
 
+  function getDirectText(el) {
+    if (!el) return '';
+    const direct = Array.from(el.childNodes || [])
+      .filter(n => n.nodeType === 3)
+      .map(n => n.textContent || '')
+      .join(' ')
+      .trim();
+    return direct || String(el.textContent || '').trim();
+  }
+
   function parseRpText(txt) {
     const s = String(txt || '').trim();
     if (!s) return 0;
-    const isNeg = s.includes('-') || (s.startsWith('(') && s.endsWith(')'));
-    const digits = s.replace(/[^\d]/g, '');
-    const val = Number(digits || 0);
+    const match = s.match(/\(?\s*[-−]?\s*(?:Rp|RM|S\$|\$|¥)?\s*\d[\d.,]*\s*\)?/i);
+    if (!match) return 0;
+    const token = match[0].trim();
+    const isNeg = token.includes('-') || token.includes('−') || (token.startsWith('(') && token.endsWith(')'));
+    const numPart = (token.match(/\d[\d.,]*/) || [''])[0];
+    if (!numPart) return 0;
+
+    const cur = (typeof getMataUang === 'function') ? getMataUang() : 'IDR';
+    const isIdr = cur === 'IDR';
+    let normalized = numPart;
+    if (isIdr) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else {
+      const lastDot = normalized.lastIndexOf('.');
+      const lastComma = normalized.lastIndexOf(',');
+      if (lastDot > lastComma) {
+        normalized = normalized.replace(/,/g, '');
+      } else if (lastComma > lastDot) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      }
+    }
+    const val = Number(normalized);
+    if (!Number.isFinite(val)) return 0;
     return isNeg ? -val : val;
   }
 
@@ -751,7 +781,7 @@
         );
       });
       const elEk = document.getElementById('nr_ekuitas');
-      const totalEkuitas = elEk ? parseRpText(elEk.textContent) : 0;
+      const totalEkuitas = elEk ? parseRpText(getDirectText(elEk)) : 0;
       const saldoLaba = totalEkuitas - netModal;
       if (saldoLaba !== 0) {
         pushRow(new Date().toISOString(), 'SALDO-LABA', t('saldoLabaDesc'), { label: t('stActive'), kind: 'ok' }, saldoLaba, '');
@@ -936,7 +966,7 @@
       rowLabel = tr.firstElementChild.textContent.trim();
     }
     const title = getTitleForId(id, rowLabel);
-    const reportVal = parseRpText(el.textContent);
+    const reportVal = parseRpText(getDirectText(el));
 
     ov.style.display = 'flex';
     box.innerHTML = `

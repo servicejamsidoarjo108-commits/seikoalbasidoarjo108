@@ -3360,12 +3360,28 @@ async function sinkronLaporanResmiRpc(bln, thn, L) {
       const parsed = ekstrakEkuitasDariNeracaRpc(resNeraca.data);
       if (parsed) {
         window._neracaRpcCache = parsed;
-        const parseNum = id => Number(String($(id)?.textContent || '0').replace(/[^0-9-]/g, '')) || 0;
-        const totalAsetDom = parsed.totalAset !== null ? parsed.totalAset : parseNum('nr_total_aset');
-        const totalKewajibanDom = parsed.totalKewajiban !== null ? parsed.totalKewajiban : parseNum('nr_total_kewajiban');
-        set('nr_ekuitas', parsed.ekuitas);
-        set('nr_total_pasiva', totalKewajibanDom + parsed.ekuitas);
-        renderIndikatorKeseimbanganNeraca(totalAsetDom, totalKewajibanDom, parsed.ekuitas, true);
+        const parseNum = id => {
+          const el = $(id);
+          if (!el) return 0;
+          const direct = Array.from(el.childNodes || []).filter(n => n.nodeType === 3).map(n => n.textContent || '').join(' ').trim();
+          const raw = direct || String(el.textContent || '').trim();
+          const m = raw.match(/\(?\s*[-−]?\s*(?:Rp|RM|S\$|\$|¥)?\s*\d[\d.,]*\s*\)?/i);
+          if (!m) return 0;
+          const tok = m[0].trim();
+          const neg = tok.includes('-') || tok.includes('−') || (tok.startsWith('(') && tok.endsWith(')'));
+          let numPart = (tok.match(/\d[\d.,]*/) || [''])[0];
+          if (!numPart) return 0;
+          if (getMataUang() === 'IDR') numPart = numPart.replace(/\./g, '').replace(',', '.');
+          else numPart = numPart.replace(/,/g, '');
+          const v = Number(numPart);
+          return Number.isFinite(v) ? (neg ? -v : v) : 0;
+        };
+        const totalAsetDom = parsed.totalAset !== null ? (Number(parsed.totalAset) || 0) : parseNum('nr_total_aset');
+        const totalKewajibanDom = parsed.totalKewajiban !== null ? (Number(parsed.totalKewajiban) || 0) : parseNum('nr_total_kewajiban');
+        const ekuitasNum = Number(parsed.ekuitas) || 0;
+        set('nr_ekuitas', ekuitasNum);
+        set('nr_total_pasiva', totalKewajibanDom + ekuitasNum);
+        renderIndikatorKeseimbanganNeraca(totalAsetDom, totalKewajibanDom, ekuitasNum, true);
       }
     }
   } catch (e) {
