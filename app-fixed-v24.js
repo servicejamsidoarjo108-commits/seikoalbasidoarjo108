@@ -8740,6 +8740,19 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   }
 
+  function renderRefBadgeHtml(refTipe, refId) {
+    const tipe = String(refTipe || '').trim();
+    const id = String(refId || '').trim();
+    if (!tipe && !id) {
+      return `<span style="font-size:12px;color:var(--muted);margin-left:8px;">${esc(t3('Ref:', 'Ref:', '参考：'))} -</span>`;
+    }
+    const label = tipe && id ? `${tipe} · ${id}` : (id || tipe);
+    if (!id) {
+      return `<span style="font-size:12px;color:#0284c7;margin-left:8px;">${esc(t3('Ref:', 'Ref:', '参考：'))} ${esc(label)}</span>`;
+    }
+    return `<button type="button" class="ak-ref-btn" data-ak-ref-tipe="${esc(tipe)}" data-ak-ref-id="${esc(id)}" title="${esc(t3('Klik untuk lacak transaksi sumber', 'Click to trace source transaction', '点击追踪来源交易'))}" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:11.5px;font-weight:600;cursor:pointer;">🔍 ${esc(t3('Ref:', 'Ref:', '参考：'))} ${esc(label)}</button>`;
+  }
+
   function renderAkuntansiJurnal(rows) {
     const box = $('ak_konten_jurnal');
     if (!box) return;
@@ -8751,7 +8764,8 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     const html = list.map(j => {
       const noJurnal = j.nomor_jurnal || j.no_jurnal || j.kode || j.id || '-';
       const tgl = fmtTglAk(j.tanggal || j.tgl || j.created_at);
-      const ref = j.referensi || j.ref || j.ref_id || '-';
+      const refTipe = j.referensi_tipe || j.ref_tipe || '';
+      const refId = j.referensi_id || j.referensi || j.ref || j.ref_id || '';
       const ket = j.keterangan || j.deskripsi || '-';
       const statusRaw = String(j.status || 'POSTED').toUpperCase();
       const isRev = statusRaw === 'REVERSED';
@@ -8759,27 +8773,33 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(t3('REVERSED', 'REVERSED', '已冲销'))}</span>`
         : `<span class="badge" style="background:#dcfce7;color:#166534;">${esc(t3('POSTED', 'POSTED', '已过账'))}</span>`;
 
-      const detail = Array.isArray(j.baris) ? j.baris : (Array.isArray(j.detail) ? j.detail : (Array.isArray(j.lines) ? j.lines : []));
+      const detail = Array.isArray(j.detail) ? j.detail : (Array.isArray(j.baris) ? j.baris : (Array.isArray(j.lines) ? j.lines : []));
       const rowsDetail = detail.length
-        ? detail.map(d => `
-            <tr>
-              <td style="padding:4px 6px;">${esc(d.kode_akun || d.kode || '')} ${esc(d.nama_akun || d.akun || '')}</td>
-              <td style="padding:4px 6px;text-align:right;">${Number(d.debit || 0) ? esc(rp(d.debit)) : '-'}</td>
-              <td style="padding:4px 6px;text-align:right;">${Number(d.kredit || 0) ? esc(rp(d.kredit)) : '-'}</td>
-            </tr>`).join('')
+        ? detail.map(d => {
+            const kode = String(d.kode || d.kode_akun || '').trim();
+            const nama = String(d.nama || d.nama_akun || d.akun || '').trim();
+            const akunLabel = kode && nama ? `${kode} — ${nama}` : (kode || nama || '-');
+            const catatanHtml = d.catatan ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">${esc(d.catatan)}</div>` : '';
+            return `
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:5px 6px;">${esc(akunLabel)}${catatanHtml}</td>
+              <td style="padding:5px 6px;text-align:right;white-space:nowrap;">${Number(d.debit || 0) ? esc(rp(d.debit)) : '-'}</td>
+              <td style="padding:5px 6px;text-align:right;white-space:nowrap;">${Number(d.kredit || 0) ? esc(rp(d.kredit)) : '-'}</td>
+            </tr>`;
+          }).join('')
         : `<tr>
-            <td style="padding:4px 6px;">${esc(j.kode_akun || '')} ${esc(j.nama_akun || '-')}</td>
-            <td style="padding:4px 6px;text-align:right;">${Number(j.debit || 0) ? esc(rp(j.debit)) : '-'}</td>
-            <td style="padding:4px 6px;text-align:right;">${Number(j.kredit || 0) ? esc(rp(j.kredit)) : '-'}</td>
+            <td style="padding:5px 6px;">${esc(j.kode || j.kode_akun || '')} ${esc(j.nama || j.nama_akun || '-')}</td>
+            <td style="padding:5px 6px;text-align:right;">${Number(j.debit || 0) ? esc(rp(j.debit)) : '-'}</td>
+            <td style="padding:5px 6px;text-align:right;">${Number(j.kredit || 0) ? esc(rp(j.kredit)) : '-'}</td>
           </tr>`;
 
       return `
         <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-            <div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
               <strong style="color:#0f172a;">${esc(noJurnal)}</strong>
-              <span style="font-size:12px;color:var(--muted);margin-left:8px;">${esc(tgl)}</span>
-              <span style="font-size:12px;color:#0284c7;margin-left:8px;">${esc(t3('Ref:', 'Ref:', '参考：'))} ${esc(ref)}</span>
+              <span style="font-size:12px;color:var(--muted);margin-left:6px;">${esc(tgl)}</span>
+              ${renderRefBadgeHtml(refTipe, refId)}
             </div>
             ${statusBadge}
           </div>
@@ -8804,24 +8824,28 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   function renderAkuntansiNeracaSaldo(rows) {
     const box = $('ak_konten_neraca_saldo');
     if (!box) return;
-    const list = Array.isArray(rows) ? rows : [];
+    const list = Array.isArray(rows) ? rows : (Array.isArray(rows?.rows) ? rows.rows : (Array.isArray(rows?.akun) ? rows.akun : []));
     if (!list.length) {
       box.innerHTML = `<div class="empty">${esc(t3('Belum ada data Neraca Saldo pada periode ini.', 'No Trial Balance data for this period.', '该期间暂无试算平衡表数据。'))}</div>`;
       return;
     }
     let totD = 0, totK = 0;
+    const hintTitle = t3('Klik untuk lihat Buku Besar akun ini', 'Click to view General Ledger for this account', '点击查看该科目明细账');
     const body = list.map(r => {
+      const kode = String(r.kode || r.kode_akun || '').trim();
+      const nama = String(r.nama || r.nama_akun || '-').trim();
       const d = Number(r.debit ?? r.total_debit ?? 0);
       const k = Number(r.kredit ?? r.total_kredit ?? 0);
       const s = Number(r.saldo ?? (d - k));
       totD += d; totK += k;
+      const clickAttr = kode ? `data-ak-kode="${esc(kode)}" data-ak-nama="${esc(nama)}" title="${esc(hintTitle)}" style="border-bottom:1px solid #f1f5f9;cursor:pointer;"` : 'style="border-bottom:1px solid #f1f5f9;"';
       return `
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:6px;font-family:monospace;">${esc(r.kode_akun || r.kode || '-')}</td>
-          <td style="padding:6px;">${esc(r.nama_akun || r.nama || '-')}</td>
-          <td style="padding:6px;text-align:right;">${esc(rp(d))}</td>
-          <td style="padding:6px;text-align:right;">${esc(rp(k))}</td>
-          <td style="padding:6px;text-align:right;font-weight:600;">${esc(rp(s))}</td>
+        <tr class="${kode ? 'ak-acct-row' : ''}" ${clickAttr}>
+          <td style="padding:6px;font-family:monospace;color:#0369a1;font-weight:600;">${esc(kode || '-')}</td>
+          <td style="padding:6px;">${esc(nama)}${kode ? ' <span style="opacity:.55;font-size:11px;">🔍</span>' : ''}</td>
+          <td style="padding:6px;text-align:right;white-space:nowrap;">${esc(rp(d))}</td>
+          <td style="padding:6px;text-align:right;white-space:nowrap;">${esc(rp(k))}</td>
+          <td style="padding:6px;text-align:right;font-weight:600;white-space:nowrap;">${esc(rp(s))}</td>
         </tr>`;
     }).join('');
     const selisih = Math.round(totD - totK);
@@ -8831,6 +8855,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       : `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12.5px;font-weight:700;">⚠️ ${esc(t3('Tidak Seimbang — Selisih:', 'Out of Balance — Difference:', '试算不平衡 — 差额：'))} ${esc(rp(Math.abs(selisih)))}</div>`;
 
     box.innerHTML = `
+      <div style="font-size:11.5px;color:#64748b;margin-bottom:6px;">💡 ${esc(t3('Klik baris akun untuk membuka Buku Besar (mutasi jurnal).', 'Click any account row to open its General Ledger.', '点击任意科目行可查看明细账（日记账流水）。'))}</div>
       <div style="overflow-x:auto;">
         <table style="width:100%;font-size:13px;border-collapse:collapse;">
           <thead>
@@ -8856,6 +8881,19 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       ${badge}`;
   }
 
+  function renderBarisAkunKlik(arr) {
+    const hintTitle = t3('Klik untuk lihat Buku Besar akun ini', 'Click to view General Ledger for this account', '点击查看该科目明细账');
+    return arr.map(x => {
+      const kode = String(x.kode || '').trim();
+      const nama = String(x.nama || '-').trim();
+      const label = kode ? `${kode} — ${nama}` : nama;
+      if (kode) {
+        return `<tr class="ak-acct-row" data-ak-kode="${esc(kode)}" data-ak-nama="${esc(nama)}" title="${esc(hintTitle)}" style="cursor:pointer;border-bottom:1px solid #f8fafc;"><td style="padding:4px 0 4px 12px;color:#0f172a;">${esc(label)} <span style="opacity:.55;font-size:11px;">🔍</span></td><td style="text-align:right;padding:4px 0;white-space:nowrap;">${esc(rp(x.val))}</td></tr>`;
+      }
+      return `<tr><td style="padding:4px 0 4px 12px;color:#475569;">${esc(label)}</td><td style="text-align:right;padding:4px 0;white-space:nowrap;">${esc(rp(x.val))}</td></tr>`;
+    }).join('');
+  }
+
   function renderAkuntansiLabaRugi(data) {
     const box = $('ak_konten_laba_rugi');
     if (!box) return;
@@ -8865,41 +8903,56 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
     let pendapatan = 0, hpp = 0, beban = 0;
     let barisPendapatan = [], barisHpp = [], barisBeban = [];
+    const mapItem = r => ({ kode: r.kode || r.kode_akun || '', nama: r.nama || r.nama_akun || '-', val: Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0) });
 
     if (Array.isArray(data) && data.length > 1) {
       data.forEach(r => {
         const grp = String(r.kelompok || r.kategori || r.tipe || '').toLowerCase();
-        const val = Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0);
+        const item = mapItem(r);
         if (grp.includes('pendapatan') || grp.includes('revenue') || grp.includes('income')) {
-          pendapatan += val; barisPendapatan.push({ nama: r.nama_akun || r.nama || '-', val });
+          pendapatan += item.val; barisPendapatan.push(item);
         } else if (grp.includes('hpp') || grp.includes('cogs') || grp.includes('harga pokok')) {
-          hpp += val; barisHpp.push({ nama: r.nama_akun || r.nama || '-', val });
+          hpp += item.val; barisHpp.push(item);
         } else {
-          beban += val; barisBeban.push({ nama: r.nama_akun || r.nama || '-', val });
+          beban += item.val; barisBeban.push(item);
         }
       });
     } else {
       const obj = Array.isArray(data) ? data[0] : data;
-      pendapatan = Number(obj?.total_pendapatan ?? obj?.pendapatan ?? 0);
-      hpp = Number(obj?.total_hpp ?? obj?.hpp ?? 0);
-      beban = Number(obj?.total_beban ?? obj?.beban_operasional ?? obj?.beban ?? 0);
+      if (Array.isArray(obj?.pendapatan)) {
+        barisPendapatan = obj.pendapatan.map(mapItem);
+        pendapatan = Number(obj.total_pendapatan ?? barisPendapatan.reduce((s, x) => s + x.val, 0));
+      } else {
+        pendapatan = Number(obj?.total_pendapatan ?? obj?.pendapatan ?? 0);
+      }
+      if (Array.isArray(obj?.hpp)) {
+        barisHpp = obj.hpp.map(mapItem);
+        hpp = Number(obj.total_hpp ?? barisHpp.reduce((s, x) => s + x.val, 0));
+      } else {
+        hpp = Number(obj?.total_hpp ?? obj?.hpp ?? 0);
+      }
+      if (Array.isArray(obj?.beban)) {
+        barisBeban = obj.beban.map(mapItem);
+        beban = Number(obj.total_beban ?? barisBeban.reduce((s, x) => s + x.val, 0));
+      } else {
+        beban = Number(obj?.total_beban ?? obj?.beban_operasional ?? obj?.beban ?? 0);
+      }
     }
     const labaKotor = pendapatan - hpp;
     const labaBersih = labaKotor - beban;
 
-    const renderSub = arr => arr.map(x => `<tr><td style="padding:3px 0 3px 14px;color:#475569;">${esc(x.nama)}</td><td style="text-align:right;padding:3px 0;">${esc(rp(x.val))}</td></tr>`).join('');
-
     box.innerHTML = `
+      <div style="font-size:11.5px;color:#64748b;margin-bottom:6px;">💡 ${esc(t3('Klik baris akun untuk membuka Buku Besar (mutasi jurnal).', 'Click any account row to open its General Ledger.', '点击任意科目行可查看明细账（日记账流水）。'))}</div>
       <table style="width:100%;font-size:14px;border-collapse:collapse;">
         <tr><td colspan="2" style="font-weight:700;color:#16a34a;padding:8px 0 4px;">${esc(t3('PENDAPATAN', 'REVENUE', '营业收入'))}</td></tr>
-        ${renderSub(barisPendapatan)}
+        ${renderBarisAkunKlik(barisPendapatan)}
         <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
           <td style="padding:6px 0;">${esc(t3('Total Pendapatan', 'Total Revenue', '收入合计'))}</td>
           <td style="text-align:right;padding:6px 0;">${esc(rp(pendapatan))}</td>
         </tr>
 
         <tr><td colspan="2" style="font-weight:700;color:#ea580c;padding:10px 0 4px;">${esc(t3('HPP (FIFO)', 'COGS (FIFO)', '主营业务成本（FIFO）'))}</td></tr>
-        ${renderSub(barisHpp)}
+        ${renderBarisAkunKlik(barisHpp)}
         <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
           <td style="padding:6px 0;">${esc(t3('Total HPP (FIFO)', 'Total COGS (FIFO)', 'FIFO 成本合计'))}</td>
           <td style="text-align:right;padding:6px 0;">${esc(rp(hpp))}</td>
@@ -8911,7 +8964,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         </tr>
 
         <tr><td colspan="2" style="font-weight:700;color:#dc2626;padding:10px 0 4px;">${esc(t3('BEBAN OPERASIONAL', 'OPERATING EXPENSES', '营业费用'))}</td></tr>
-        ${renderSub(barisBeban)}
+        ${renderBarisAkunKlik(barisBeban)}
         <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
           <td style="padding:6px 0;">${esc(t3('Total Beban Operasional', 'Total Operating Expenses', '营业费用合计'))}</td>
           <td style="text-align:right;padding:6px 0;">${esc(rp(beban))}</td>
@@ -8934,52 +8987,70 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     let totalAset = 0, totalKewajiban = 0, totalEkuitas = 0;
     let modal = 0, labaDitahan = 0, labaBerjalan = 0;
     let barisAset = [], barisKewajiban = [], barisEkuitas = [];
+    const mapItem = r => ({ kode: r.kode || r.kode_akun || '', nama: r.nama || r.nama_akun || '-', val: Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0) });
 
     if (Array.isArray(data) && data.length > 1) {
       data.forEach(r => {
         const grp = String(r.kelompok || r.kategori || r.tipe || '').toLowerCase();
-        const val = Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0);
-        const item = { nama: (r.kode_akun ? r.kode_akun + ' ' : '') + (r.nama_akun || r.nama || '-'), val };
+        const item = mapItem(r);
         if (grp.includes('aset') || grp.includes('asset') || grp.includes('aktiva')) {
-          totalAset += val; barisAset.push(item);
+          totalAset += item.val; barisAset.push(item);
         } else if (grp.includes('kewajiban') || grp.includes('liabilit') || grp.includes('utang') || grp.includes('hutang')) {
-          totalKewajiban += val; barisKewajiban.push(item);
+          totalKewajiban += item.val; barisKewajiban.push(item);
         } else {
-          totalEkuitas += val; barisEkuitas.push(item);
+          totalEkuitas += item.val; barisEkuitas.push(item);
         }
       });
     } else {
       const obj = Array.isArray(data) ? data[0] : data;
-      totalAset = Number(obj?.total_aset ?? obj?.aset ?? 0);
-      totalKewajiban = Number(obj?.total_kewajiban ?? obj?.kewajiban ?? 0);
-      modal = Number(obj?.modal ?? obj?.modal_disetor ?? 0);
-      labaDitahan = Number(obj?.laba_ditahan ?? obj?.saldo_laba ?? 0);
-      labaBerjalan = Number(obj?.laba_berjalan ?? obj?.laba_tahun_berjalan ?? 0);
-      totalEkuitas = ('total_ekuitas' in (obj || {}))
-        ? Number(obj.total_ekuitas || 0)
-        : (('ekuitas' in (obj || {})) ? Number(obj.ekuitas || 0) : (modal + labaDitahan + labaBerjalan));
-      barisEkuitas = [
-        { nama: t3('Modal', 'Capital', '实收资本'), val: modal },
-        { nama: t3('Laba Ditahan', 'Retained Earnings', '留存收益'), val: labaDitahan },
-        { nama: t3('Laba Berjalan', 'Current Period Earnings', '本期利润'), val: labaBerjalan }
-      ];
+      if (Array.isArray(obj?.aset)) {
+        barisAset = obj.aset.map(mapItem);
+        totalAset = Number(obj.total_aset ?? barisAset.reduce((s, x) => s + x.val, 0));
+      } else {
+        totalAset = Number(obj?.total_aset ?? obj?.aset ?? 0);
+      }
+      if (Array.isArray(obj?.kewajiban)) {
+        barisKewajiban = obj.kewajiban.map(mapItem);
+        totalKewajiban = Number(obj.total_kewajiban ?? barisKewajiban.reduce((s, x) => s + x.val, 0));
+      } else {
+        totalKewajiban = Number(obj?.total_kewajiban ?? obj?.kewajiban ?? 0);
+      }
+      if (Array.isArray(obj?.ekuitas)) {
+        barisEkuitas = obj.ekuitas.map(mapItem);
+        if ('laba_berjalan' in obj && Number(obj.laba_berjalan || 0) !== 0 && !barisEkuitas.some(x => /laba berjalan/i.test(x.nama))) {
+          barisEkuitas.push({ kode: '', nama: t3('Laba Berjalan', 'Current Period Earnings', '本期利润'), val: Number(obj.laba_berjalan || 0) });
+        }
+        totalEkuitas = Number(obj.total_ekuitas ?? barisEkuitas.reduce((s, x) => s + x.val, 0));
+      } else {
+        modal = Number(obj?.modal ?? obj?.modal_disetor ?? 0);
+        labaDitahan = Number(obj?.laba_ditahan ?? obj?.saldo_laba ?? 0);
+        labaBerjalan = Number(obj?.laba_berjalan ?? obj?.laba_tahun_berjalan ?? 0);
+        totalEkuitas = ('total_ekuitas' in (obj || {}))
+          ? Number(obj.total_ekuitas || 0)
+          : (('ekuitas' in (obj || {})) ? Number(obj.ekuitas || 0) : (modal + labaDitahan + labaBerjalan));
+        barisEkuitas = [
+          { kode: '', nama: t3('Modal', 'Capital', '实收资本'), val: modal },
+          { kode: '', nama: t3('Laba Ditahan', 'Retained Earnings', '留存收益'), val: labaDitahan },
+          { kode: '', nama: t3('Laba Berjalan', 'Current Period Earnings', '本期利润'), val: labaBerjalan }
+        ];
+      }
     }
 
     const totalPasiva = totalKewajiban + totalEkuitas;
     const selisih = Math.round(totalAset - totalPasiva);
     const seimbang = selisih === 0;
-    const renderRows = arr => arr.map(x => `<tr><td style="padding:4px 0;">${esc(x.nama)}</td><td style="text-align:right;padding:4px 0;">${esc(rp(x.val))}</td></tr>`).join('');
 
     const badge = seimbang
       ? `<div style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12.5px;font-weight:700;">✅ ${esc(t3(`Neraca Seimbang (Aset = Kewajiban + Ekuitas = ${rp(totalAset)})`, `Balance Sheet Balanced (Assets = Liabilities + Equity = ${rp(totalAset)})`, `资产负债表平衡（资产 = 负债 + 权益 = ${rp(totalAset)}）`))}</div>`
       : `<div style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12.5px;font-weight:700;">⚠️ ${esc(t3(`Neraca Tidak Seimbang — Aset: ${rp(totalAset)} | Kewajiban + Ekuitas: ${rp(totalPasiva)} | Selisih: ${rp(Math.abs(selisih))}`, `Balance Sheet Out of Balance — Assets: ${rp(totalAset)} | Liabilities + Equity: ${rp(totalPasiva)} | Diff: ${rp(Math.abs(selisih))}`, `资产负债表不平衡 — 资产：${rp(totalAset)} | 负债 + 权益：${rp(totalPasiva)} | 差额：${rp(Math.abs(selisih))}`))}</div>`;
 
     box.innerHTML = `
+      <div style="font-size:11.5px;color:#64748b;margin-bottom:6px;">💡 ${esc(t3('Klik baris akun untuk membuka Buku Besar (mutasi jurnal).', 'Click any account row to open its General Ledger.', '点击任意科目行可查看明细账（日记账流水）。'))}</div>
       <div class="row">
         <div>
           <h4 style="color:#0284c7;margin-bottom:8px;">${esc(t3('ASET', 'ASSETS', '资产'))}</h4>
           <table style="width:100%;font-size:13.5px;border-collapse:collapse;">
-            ${renderRows(barisAset)}
+            ${renderBarisAkunKlik(barisAset)}
             <tr style="border-top:2px solid #cbd5e1;font-weight:800;">
               <td style="padding-top:8px;">${esc(t3('TOTAL ASET', 'TOTAL ASSETS', '资产总计'))}</td>
               <td style="text-align:right;padding-top:8px;">${esc(rp(totalAset))}</td>
@@ -8989,12 +9060,12 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
         <div>
           <h4 style="color:#dc2626;margin-bottom:8px;">${esc(t3('KEWAJIBAN & EKUITAS', 'LIABILITIES & EQUITY', '负债与所有者权益'))}</h4>
           <table style="width:100%;font-size:13.5px;border-collapse:collapse;">
-            ${renderRows(barisKewajiban)}
+            ${renderBarisAkunKlik(barisKewajiban)}
             <tr style="border-bottom:1px solid #cbd5e1;font-weight:700;">
               <td style="padding:6px 0;">${esc(t3('TOTAL KEWAJIBAN', 'TOTAL LIABILITIES', '负债合计'))}</td>
               <td style="text-align:right;padding:6px 0;">${esc(rp(totalKewajiban))}</td>
             </tr>
-            ${renderRows(barisEkuitas)}
+            ${renderBarisAkunKlik(barisEkuitas)}
             <tr style="border-bottom:1px solid #cbd5e1;font-weight:700;">
               <td style="padding:6px 0;">${esc(t3('TOTAL EKUITAS', 'TOTAL EQUITY', '所有者权益合计'))}</td>
               <td style="text-align:right;padding:6px 0;">${esc(rp(totalEkuitas))}</td>
@@ -9008,6 +9079,266 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       </div>
       ${badge}`;
   }
+
+  function tampilkanModalInfoAkuntansi(judul, bodyHtml) {
+    $('modalLacakRefAkuntansi')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'modalLacakRefAkuntansi';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9850;display:flex;align-items:center;justify-content:center;padding:14px;';
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    ov.innerHTML = `
+      <div style="background:#fff;color:#0f172a;border:2px solid #0284c7;border-radius:14px;max-width:600px;width:100%;max-height:88vh;overflow-y:auto;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e0f2fe;padding-bottom:8px;margin-bottom:12px;gap:8px;">
+          <h3 style="margin:0;color:#0f1f3d;font-size:16px;">🔍 ${esc(judul)}</h3>
+          <button type="button" class="btn-sm ghost" onclick="$('modalLacakRefAkuntansi').remove()">✕</button>
+        </div>
+        ${bodyHtml}
+        <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+          <button type="button" class="btn ghost" onclick="$('modalLacakRefAkuntansi').remove()">${esc(t3('Tutup', 'Close', '关闭'))}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+  }
+
+  function lacakReferensiAkuntansi(refTipe, refId) {
+    if (!isPemilik()) return flash(t3('Akses ditolak. Khusus Pemilik.', 'Access denied. Owner only.', '拒绝访问。仅限店主。'), 'err');
+    const tipe = String(refTipe || '').trim().toUpperCase();
+    const id = String(refId || '').trim();
+    if (!id) return;
+
+    const isJual = tipe.includes('PENJUALAN') || tipe.includes('NOTA_PO') || /^TRX/i.test(id);
+    const isServis = tipe.includes('SERVIS') || /^(SRV|GRP)/i.test(id);
+    const isKas = tipe.includes('KAS') || /^KAS/i.test(id);
+
+    if (isJual) {
+      const j = (db.jual || []).find(x => String(x.id) === id || String(x.no_nota || '') === id);
+      if (j) {
+        const itemsHtml = (j.items || []).map(it => `
+          <tr style="border-bottom:1px solid #f1f5f9;">
+            <td style="padding:5px 6px;">${esc(it.nama || it.nama_produk || '-')}</td>
+            <td style="padding:5px 6px;text-align:center;">${esc(it.qty || 1)}</td>
+            <td style="padding:5px 6px;text-align:right;">${esc(rp(it.harga || 0))}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:600;">${esc(rp(Number(it.harga || 0) * Number(it.qty || 1)))}</td>
+          </tr>`).join('') || `<tr><td colspan="4" style="padding:6px;color:#64748b;">-</td></tr>`;
+        const btnNota = (typeof cetakStrukJual === 'function')
+          ? `<button type="button" class="btn-sm blue" onclick="cetakStrukJual('${esc(j.id)}')">🖨️ ${esc(t3('Lihat / Cetak Nota', 'View / Print Receipt', '查看 / 打印小票'))}</button>`
+          : '';
+        tampilkanModalInfoAkuntansi(
+          t3(`Rincian Penjualan (${j.id})`, `Sales Detail (${j.id})`, `销售详情 (${j.id})`),
+          `<div style="font-size:13px;line-height:1.6;margin-bottom:10px;">
+            <div><strong>${esc(t3('Tanggal:', 'Date:', '日期：'))}</strong> ${esc(fmtTglAk(j.waktu))}</div>
+            <div><strong>${esc(t3('Pelanggan:', 'Customer:', '客户：'))}</strong> ${esc(j.customer || j.pelanggan || '-')}</div>
+            <div><strong>${esc(t3('Metode:', 'Method:', '支付方式：'))}</strong> ${esc(typeof labelMetode === 'function' ? labelMetode(j.metode) : (j.metode || '-'))}</div>
+            <div><strong>${esc(t3('Total:', 'Total:', '总计：'))}</strong> <strong style="color:#15803d;">${esc(rp(j.total || 0))}</strong></div>
+          </div>
+          <div style="overflow-x:auto;margin-bottom:10px;">
+            <table style="width:100%;font-size:12.5px;border-collapse:collapse;">
+              <thead><tr style="background:#f8fafc;border-bottom:1px solid var(--border);">
+                <th style="text-align:left;padding:5px 6px;">${esc(t3('Item', 'Item', '商品'))}</th>
+                <th style="text-align:center;padding:5px 6px;">${esc(t3('Qty', 'Qty', '数量'))}</th>
+                <th style="text-align:right;padding:5px 6px;">${esc(t3('Harga', 'Price', '单价'))}</th>
+                <th style="text-align:right;padding:5px 6px;">${esc(t3('Subtotal', 'Subtotal', '小计'))}</th>
+              </tr></thead>
+              <tbody>${itemsHtml}</tbody>
+            </table>
+          </div>
+          ${btnNota}`
+        );
+        return;
+      }
+    }
+
+    if (isServis) {
+      const s = (db.servis || []).find(x => String(x.id) === id || String(x.group_id || '') === id);
+      if (s) {
+        tampilkanModalInfoAkuntansi(
+          t3(`Rincian Tiket Servis (${s.id})`, `Service Ticket Detail (${s.id})`, `维修工单详情 (${s.id})`),
+          `<div style="font-size:13px;line-height:1.7;">
+            <div><strong>${esc(t3('Pelanggan:', 'Customer:', '客户：'))}</strong> ${esc(s.customer || '-')} (${esc(s.no_hp || '-')})</div>
+            <div><strong>${esc(t3('Produk / Jam:', 'Product / Watch:', '手表 / 产品：'))}</strong> ${esc(s.produk || '-')}</div>
+            <div><strong>${esc(t3('Keluhan:', 'Issue:', '故障描述：'))}</strong> ${esc(s.keluhan || '-')}</div>
+            <div><strong>${esc(t3('Status:', 'Status:', '状态：'))}</strong> <span class="badge">${esc(s.status || '-')}</span></div>
+            <div><strong>${esc(t3('Biaya:', 'Fee:', '费用：'))}</strong> ${esc(rp(s.biaya_pelanggan || 0))}</div>
+            <div><strong>${esc(t3('DP:', 'Deposit:', '定金：'))}</strong> ${esc(rp(s.dp || 0))}</div>
+            <div><strong>${esc(t3('Sisa:', 'Remaining:', '余额：'))}</strong> <strong style="color:#dc2626;">${esc(rp(s.sisa || 0))}</strong></div>
+          </div>`
+        );
+        return;
+      }
+    }
+
+    if (isKas) {
+      const k = (db.kas || []).find(x => String(x.id) === id || String(x.ref_id || '') === id);
+      if (k) {
+        tampilkanModalInfoAkuntansi(
+          t3(`Rincian Kas (${k.id})`, `Cash Entry Detail (${k.id})`, `现金记录详情 (${k.id})`),
+          `<div style="font-size:13px;line-height:1.7;">
+            <div><strong>${esc(t3('Tanggal:', 'Date:', '日期：'))}</strong> ${esc(fmtTglAk(k.waktu))}</div>
+            <div><strong>${esc(t3('Jenis:', 'Type:', '类型：'))}</strong> ${esc(String(k.jenis || '-').toUpperCase())}</div>
+            <div><strong>${esc(t3('Sumber:', 'Source:', '来源：'))}</strong> ${esc(k.sumber || '-')}</div>
+            <div><strong>${esc(t3('Metode:', 'Method:', '方式：'))}</strong> ${esc(typeof labelMetode === 'function' ? labelMetode(k.metode) : (k.metode || '-'))}</div>
+            <div><strong>${esc(t3('Nominal:', 'Amount:', '金额：'))}</strong> <strong>${esc(rp(k.nominal || 0))}</strong></div>
+            <div><strong>${esc(t3('Keterangan:', 'Description:', '说明：'))}</strong> ${esc(k.keterangan || '-')}</div>
+          </div>`
+        );
+        return;
+      }
+    }
+
+    tampilkanModalInfoAkuntansi(
+      t3(`Referensi: ${id}`, `Reference: ${id}`, `参考编号：${id}`),
+      `<div style="padding:12px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13px;">
+        ℹ️ ${esc(t3(
+          `Data transaksi sumber (${tipe ? tipe + ' · ' : ''}${id}) tidak ditemukan di daftar aktif (kemungkinan sudah dihapus, di-reverse, atau berada di luar rentang data lokal).`,
+          `Source transaction (${tipe ? tipe + ' · ' : ''}${id}) was not found in active records (it may have been deleted, reversed, or is outside local cache).`,
+          `未在当前记录中找到来源交易（${tipe ? tipe + ' · ' : ''}${id}）（可能已被删除、冲销或不在本地缓存范围内）。`
+        ))}
+      </div>`
+    );
+  }
+
+  async function bukaBukuBesarAkun(kode, nama) {
+    if (!isPemilik() || !supabaseClient) return;
+    const isNeraca = state.tab === 'neraca';
+    const dari = isNeraca ? '' : ($('akFilterDari')?.value || '');
+    const sampai = $('akFilterSampai')?.value || '';
+    const periodeLabel = isNeraca
+      ? t3(`s/d ${fmtTglAk(sampai)}`, `up to ${fmtTglAk(sampai)}`, `截至 ${fmtTglAk(sampai)}`)
+      : `${fmtTglAk(dari)} — ${fmtTglAk(sampai)}`;
+
+    $('modalBukuBesarAkuntansi')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'modalBukuBesarAkuntansi';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9800;display:flex;align-items:center;justify-content:center;padding:14px;';
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    ov.innerHTML = `
+      <div style="background:#fff;color:#0f172a;border:2px solid #0284c7;border-radius:14px;max-width:860px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e0f2fe;padding-bottom:8px;margin-bottom:12px;gap:8px;">
+          <div>
+            <h3 style="margin:0;color:#0f1f3d;font-size:16px;">📖 ${esc(t3('Buku Besar', 'General Ledger', '明细账'))}: ${esc(kode)} — ${esc(nama)}</h3>
+            <div style="font-size:12px;color:#64748b;margin-top:2px;">${esc(t3('Periode:', 'Period:', '期间：'))} ${esc(periodeLabel)}</div>
+          </div>
+          <button type="button" class="btn-sm ghost" onclick="$('modalBukuBesarAkuntansi').remove()">✕</button>
+        </div>
+        <div id="bbBodyKonten"><div class="empty" style="padding:20px;">⏳ ${esc(t3('Memuat mutasi buku besar...', 'Loading general ledger entries...', '正在加载明细账流水...'))}</div></div>
+      </div>`;
+    document.body.appendChild(ov);
+
+    const bodyEl = $('bbBodyKonten');
+    try {
+      const { data: coaRow, error: coaErr } = await supabaseClient
+        .from('coa')
+        .select('id, kode, nama, tipe, saldo_normal')
+        .eq('kode', kode)
+        .maybeSingle();
+      if (coaErr) throw coaErr;
+      if (!coaRow) {
+        bodyEl.innerHTML = `<div class="empty">${esc(t3('Akun tidak ditemukan di tabel COA.', 'Account not found in COA table.', '在会计科目表中未找到该科目。'))}</div>`;
+        return;
+      }
+
+      let q = supabaseClient
+        .from('jurnal_detail')
+        .select('id, debit, kredit, catatan, jurnal_umum!inner(id, nomor_jurnal, tanggal, referensi_tipe, referensi_id, keterangan, status)')
+        .eq('coa_id', coaRow.id);
+      if (dari) q = q.gte('jurnal_umum.tanggal', dari);
+      if (sampai) q = q.lte('jurnal_umum.tanggal', sampai);
+      const { data: rows, error: mutErr } = await q;
+      if (mutErr) throw mutErr;
+
+      const list = (rows || []).slice().sort((a, b) => {
+        const ta = String(a.jurnal_umum?.tanggal || '');
+        const tb = String(b.jurnal_umum?.tanggal || '');
+        return ta.localeCompare(tb);
+      });
+
+      let totD = 0, totK = 0;
+      const normalKredit = String(coaRow.saldo_normal || '').toUpperCase() === 'KREDIT';
+      list.forEach(r => {
+        const st = String(r.jurnal_umum?.status || 'POSTED').toUpperCase();
+        if (st !== 'REVERSED') {
+          totD += Number(r.debit || 0);
+          totK += Number(r.kredit || 0);
+        }
+      });
+      const saldoAkhir = normalKredit ? (totK - totD) : (totD - totK);
+
+      const trHtml = list.length
+        ? list.map(r => {
+            const ju = r.jurnal_umum || {};
+            const st = String(ju.status || 'POSTED').toUpperCase();
+            const isRev = st === 'REVERSED';
+            const stBadge = isRev
+              ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(t3('REVERSED', 'REVERSED', '已冲销'))}</span>`
+              : `<span class="badge" style="background:#dcfce7;color:#166534;">${esc(t3('POSTED', 'POSTED', '已过账'))}</span>`;
+            const ketGabung = [ju.keterangan, r.catatan].filter(Boolean).join(' · ') || '-';
+            return `
+              <tr style="border-bottom:1px solid #f1f5f9;${isRev ? 'opacity:.6;' : ''}">
+                <td style="padding:6px;white-space:nowrap;">${esc(fmtTglAk(ju.tanggal))}</td>
+                <td style="padding:6px;font-family:monospace;white-space:nowrap;">${esc(ju.nomor_jurnal || '-')}</td>
+                <td style="padding:6px;">${renderRefBadgeHtml(ju.referensi_tipe, ju.referensi_id)}</td>
+                <td style="padding:6px;">${esc(ketGabung)}</td>
+                <td style="padding:6px;text-align:right;white-space:nowrap;">${Number(r.debit || 0) ? esc(rp(r.debit)) : '-'}</td>
+                <td style="padding:6px;text-align:right;white-space:nowrap;">${Number(r.kredit || 0) ? esc(rp(r.kredit)) : '-'}</td>
+                <td style="padding:6px;text-align:center;">${stBadge}</td>
+              </tr>`;
+          }).join('')
+        : `<tr><td colspan="7" class="empty" style="padding:16px;">${esc(t3('Belum ada mutasi jurnal untuk akun ini pada periode terpilih.', 'No journal mutations for this account in the selected period.', '所选期间该科目暂无日记账流水。'))}</td></tr>`;
+
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
+          <div style="padding:10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);">
+            <div style="font-size:11.5px;color:#64748b;">${esc(t3('Total Debit (Posted)', 'Total Debit (Posted)', '借方合计（已过账）'))}</div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;">${esc(rp(totD))}</div>
+          </div>
+          <div style="padding:10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);">
+            <div style="font-size:11.5px;color:#64748b;">${esc(t3('Total Kredit (Posted)', 'Total Credit (Posted)', '贷方合计（已过账）'))}</div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;">${esc(rp(totK))}</div>
+          </div>
+          <div style="padding:10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;">
+            <div style="font-size:11.5px;color:#0369a1;">${esc(t3('Saldo Akhir', 'Ending Balance', '期末余额'))}</div>
+            <div style="font-size:15px;font-weight:800;color:#0369a1;">${esc(rp(saldoAkhir))}</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;font-size:12.5px;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f8fafc;border-bottom:2px solid var(--border);">
+                <th style="text-align:left;padding:6px;">${esc(t3('Tanggal', 'Date', '日期'))}</th>
+                <th style="text-align:left;padding:6px;">${esc(t3('No. Jurnal', 'Journal No.', '凭证号'))}</th>
+                <th style="text-align:left;padding:6px;">${esc(t3('Referensi', 'Reference', '参考'))}</th>
+                <th style="text-align:left;padding:6px;">${esc(t3('Keterangan', 'Description', '摘要'))}</th>
+                <th style="text-align:right;padding:6px;">${esc(t3('Debit', 'Debit', '借方'))}</th>
+                <th style="text-align:right;padding:6px;">${esc(t3('Kredit', 'Credit', '贷方'))}</th>
+                <th style="text-align:center;padding:6px;">${esc(t3('Status', 'Status', '状态'))}</th>
+              </tr>
+            </thead>
+            <tbody>${trHtml}</tbody>
+          </table>
+        </div>`;
+    } catch (e) {
+      bodyEl.innerHTML = `<div style="padding:12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:13px;">⚠️ ${esc(t3('Gagal memuat Buku Besar:', 'Failed to load General Ledger:', '加载明细账失败：'))} ${esc(e?.message || e)}</div>`;
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!isPemilik() || !e.target || !e.target.closest) return;
+    const cetakBtn = e.target.closest('#modalLacakRefAkuntansi .ak-cetak-jual-btn');
+    if (cetakBtn && cetakBtn.dataset.akCetakJual && typeof cetakStrukJual === 'function') {
+      cetakStrukJual(cetakBtn.dataset.akCetakJual);
+      return;
+    }
+    const refBtn = e.target.closest('.ak-ref-btn');
+    if (refBtn && (refBtn.closest('#akuntansi') || refBtn.closest('#modalBukuBesarAkuntansi'))) {
+      e.stopPropagation();
+      lacakReferensiAkuntansi(refBtn.dataset.akRefTipe || '', refBtn.dataset.akRefId || '');
+      return;
+    }
+    const acctRow = e.target.closest('#akuntansi .ak-acct-row');
+    if (acctRow && acctRow.dataset.akKode) {
+      bukaBukuBesarAkun(acctRow.dataset.akKode, acctRow.dataset.akNama || '');
+    }
+  });
 
   async function muatDaftarAkun() {
     if (Array.isArray(state.akunList) && state.akunList.length) return state.akunList;
