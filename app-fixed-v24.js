@@ -468,7 +468,7 @@ function applyRoleUI() {
   const r = getRole();
   pasangUIHitungStok();
   aturTombolHitungStok();
-  if (isAdmin()) pasangUIPembelian();
+  if (isPemilik()) pasangUIPembelian();
   if (isAdmin()) pasangUIBebanBulanan();
   const boleh = MENU_BY_ROLE[r] || [];
   SEMUA_MENU.forEach(m => {
@@ -3101,12 +3101,15 @@ function hitungLaporan(blnParam = null, thnParam = null) {
   const penLain = jumlah(kasBln.filter(k => ['kas_kecil', 'rekonsiliasi'].includes(k.sumber) && k.jenis === 'masuk'), k => k.nominal);
 
   let hppJual = 0, hppServis = 0, hppBat = 0;
-  jualBln.forEach(t => (t.items || []).forEach(i => { const p = db.produk.find(x => x.id === i.produk_id); if (p) hppJual += (p.harga_beli || 0) * i.qty; }));
-  servisBln.forEach(s => {
-    (s.parts || []).forEach(p => { const sp = db.sparePart.find(x => x.id === p.part_id); if (sp) hppServis += (sp.harga_beli || 0) * p.qty; });
-    (s.baterai || []).forEach(b => { const sb = db.stokBaterai.find(x => x.id === b.baterai_id); if (sb) hppServis += (sb.harga_beli || 0) * b.qty; });
+  const mutasiBln = (db.stokBatchMutasi || []).filter(m =>
+    bulanIni(m.created_at) && String(m.ref_tipe || '').toLowerCase() !== 'audit'
+  );
+  mutasiBln.forEach(m => {
+    const nilai = Number(m.qty || 0) * Number(m.harga_beli || 0);
+    if (m.tipe === 'produk') hppJual += nilai;
+    else if (m.tipe === 'sparepart') hppServis += nilai;
+    else if (m.tipe === 'stok_baterai') hppBat += nilai;
   });
-  batBln.forEach(b => { const sb = db.stokBaterai.find(x => x.id === b.sb_id); if (sb) hppBat += (sb.harga_beli || 0); });
 
   const bebanMdr = jumlah(kasBln.filter(k => k.sumber === 'mdr'), k => k.nominal);
   const bebanKasKecil = jumlah(kasBln.filter(k => k.sumber === 'kas_kecil' && k.jenis === 'keluar'), k => k.nominal);
@@ -3202,11 +3205,13 @@ function hitungLaporanKeuangan() {
   db.stokBaterai.forEach(sb => persediaan += sb.stok * (sb.harga_beli || 0));
   const totalAset = kasTunai + saldoBank + piutang + persediaan;
   const hutang = db.pembelian.filter(p => p.status === 'hutang').reduce((s, p) => s + p.total, 0);
-  // Ekuitas = Aset - Kewajiban (modal awal belum dicatat terpisah, jadi neraca selalu seimbang secara otomatis)
-  const ekuitas = totalAset - hutang;
+  // Ekuitas diambil langsung dari akun Ekuitas (Modal + Laba Ditahan + Laba Berjalan) via RPC laporan_neraca, bukan paksaan aset - hutang
+  const neracaCache = window._neracaRpcCache || null;
+  const ekuitas = neracaCache ? Number(neracaCache.ekuitas || 0) : 0;
   set('nr_kas_tunai', kasTunai); set('nr_saldo_bank', saldoBank); set('nr_piutang', piutang); set('nr_persediaan', persediaan);
   set('nr_total_aset', totalAset); set('nr_hutang', hutang); set('nr_total_kewajiban', hutang);
   set('nr_ekuitas', ekuitas); set('nr_total_pasiva', hutang + ekuitas);
+  renderIndikatorKeseimbanganNeraca(totalAset, hutang, ekuitas, !!neracaCache);
 
   // Arus Kas (berdasarkan uang yang benar-benar masuk/keluar bulan ini)
   const sum = f => L.kasBln.filter(f).reduce((s, k) => s + k.nominal, 0);
@@ -3220,6 +3225,147 @@ function hitungLaporanKeuangan() {
   set('ak_masuk_operasional', masukOps); set('ak_masuk_lain', masukLain); set('ak_total_masuk', totalMasuk);
   set('ak_keluar_mdr', keluarMdr); set('ak_keluar_operasional', keluarOps); set('ak_keluar_restock', keluarRestock);
   set('ak_total_keluar', totalKeluar); set('ak_arus_bersih', totalMasuk - totalKeluar);
+
+  if (typeof isPemilik === 'function' && isPemilik() && typeof supabaseClient !== 'undefined' && supabaseClient) {
+    sinkronLaporanResmiRpc(bln, thn, L);
+  }
+}
+
+function renderIndikatorKeseimbanganNeraca(totalAset, totalKewajiban, totalEkuitas, sudahTermuat = true) {
+  const konten = $('konten_neraca');
+  if (!konten) return;
+  let el = $('nr_balance_status');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'nr_balance_status';
+    el.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:700;';
+    konten.appendChild(el);
+  }
+  if (!sudahTermuat) {
+    el.style.background = '#f8fafc';
+    el.style.border = '1px solid #cbd5e1';
+    el.style.color = '#475569';
+    el.textContent = t3(
+      '⏳ Memuat akun Ekuitas dari RPC laporan_neraca...',
+      '⏳ Loading Equity accounts from laporan_neraca RPC...',
+      '⏳ 正在从 laporan_neraca RPC 加载权益科目...'
+    );
+    return;
+  }
+  const pasiva = Number(totalKewajiban || 0) + Number(totalEkuitas || 0);
+  const selisih = Math.round(Number(totalAset || 0) - pasiva);
+  if (selisih === 0) {
+    el.style.background = '#f0fdf4';
+    el.style.border = '1px solid #86efac';
+    el.style.color = '#166534';
+    el.textContent = t3(
+      `✅ Neraca Seimbang (Aset = Kewajiban + Ekuitas = ${rp(totalAset)})`,
+      `✅ Balance Sheet Balanced (Assets = Liabilities + Equity = ${rp(totalAset)})`,
+      `✅ 资产负债表平衡（资产 = 负债 + 权益 = ${rp(totalAset)}）`
+    );
+  } else {
+    el.style.background = '#fef2f2';
+    el.style.border = '1px solid #fca5a5';
+    el.style.color = '#991b1b';
+    el.textContent = t3(
+      `⚠️ Neraca Tidak Seimbang — Aset: ${rp(totalAset)} | Kewajiban + Ekuitas: ${rp(pasiva)} | Selisih: ${rp(Math.abs(selisih))}`,
+      `⚠️ Balance Sheet Out of Balance — Assets: ${rp(totalAset)} | Liabilities + Equity: ${rp(pasiva)} | Diff: ${rp(Math.abs(selisih))}`,
+      `⚠️ 资产负债表不平衡 — 资产：${rp(totalAset)} | 负债 + 权益：${rp(pasiva)} | 差额：${rp(Math.abs(selisih))}`
+    );
+  }
+}
+
+function ekstrakEkuitasDariNeracaRpc(data) {
+  if (!data) return null;
+  if (Array.isArray(data)) {
+    const barisEk = data.filter(r => {
+      const grp = String(r?.kelompok || r?.kategori || r?.tipe || r?.jenis || '').toLowerCase();
+      return grp.includes('ekuitas') || grp.includes('modal') || grp.includes('equity');
+    });
+    if (barisEk.length) {
+      const total = barisEk.reduce((s, r) => s + Number(r?.saldo ?? r?.nilai ?? r?.total ?? r?.jumlah ?? 0), 0);
+      return { ekuitas: total, detail: barisEk };
+    }
+    if (data.length === 1 && typeof data[0] === 'object') data = data[0];
+    else return null;
+  }
+  if (typeof data === 'object') {
+    const modal = Number(data.modal ?? data.modal_disetor ?? data.total_modal ?? 0);
+    const labaDitahan = Number(data.laba_ditahan ?? data.saldo_laba ?? 0);
+    const labaBerjalan = Number(data.laba_berjalan ?? data.laba_tahun_berjalan ?? data.laba_bersih ?? 0);
+    const prive = Number(data.prive ?? data.total_prive ?? 0);
+    const hasKomponen = ('modal' in data) || ('modal_disetor' in data) || ('laba_ditahan' in data) || ('laba_berjalan' in data);
+    const ekuitas = ('total_ekuitas' in data)
+      ? Number(data.total_ekuitas || 0)
+      : (('ekuitas' in data) ? Number(data.ekuitas || 0) : (hasKomponen ? (modal - prive + labaDitahan + labaBerjalan) : null));
+    if (ekuitas === null) return null;
+    const totalAset = ('total_aset' in data) ? Number(data.total_aset) : null;
+    const totalKewajiban = ('total_kewajiban' in data) ? Number(data.total_kewajiban) : null;
+    return { ekuitas, modal, prive, labaDitahan, labaBerjalan, totalAset, totalKewajiban };
+  }
+  return null;
+}
+
+async function sinkronLaporanResmiRpc(bln, thn, L) {
+  const reqId = (window._laporanRpcReqId = (window._laporanRpcReqId || 0) + 1);
+  const awalBln = new Date(thn, bln, 1).toISOString();
+  const akhirBln = new Date(thn, bln + 1, 1).toISOString();
+  const set = (id, val) => { const el = $(id); if (el) el.textContent = rp(val); };
+
+  try {
+    const [resLR, resMutasi, resNeraca] = await Promise.all([
+      supabaseClient.rpc('laporan_laba_rugi', { p_bulan: bln + 1, p_tahun: thn }).catch(() => ({ data: null, error: true })),
+      supabaseClient.from('stok_batch_mutasi').select('tipe, qty, harga_beli, ref_tipe, created_at').neq('ref_tipe', 'audit').gte('created_at', awalBln).lt('created_at', akhirBln),
+      supabaseClient.rpc('laporan_neraca').catch(() => ({ data: null, error: true }))
+    ]);
+    if (reqId !== window._laporanRpcReqId) return;
+
+    // 1. Sinkronkan HPP FIFO aktual dari stok_batch_mutasi / RPC laporan_laba_rugi
+    if (!resMutasi?.error && Array.isArray(resMutasi.data)) {
+      db.stokBatchMutasi = resMutasi.data;
+      let hppProduk = 0, hppPart = 0, hppBat = 0;
+      resMutasi.data.forEach(m => {
+        const nilai = Number(m.qty || 0) * Number(m.harga_beli || 0);
+        if (m.tipe === 'produk') hppProduk += nilai;
+        else if (m.tipe === 'sparepart') hppPart += nilai;
+        else if (m.tipe === 'stok_baterai') hppBat += nilai;
+      });
+      const totalHpp = hppProduk + hppPart + hppBat;
+      set('lr_hpp_produk', hppProduk);
+      set('lr_hpp_part', hppPart);
+      set('lr_hpp_baterai', hppBat);
+      set('lr_total_hpp', totalHpp);
+      set('lr_laba_kotor', (L?.totalPendapatan || 0) - totalHpp);
+      set('lr_laba_bersih', (L?.totalPendapatan || 0) - totalHpp - (L?.totalBeban || 0));
+    } else if (!resLR?.error && resLR?.data) {
+      const lr = Array.isArray(resLR.data) ? resLR.data[0] : resLR.data;
+      if (lr && typeof lr === 'object' && ('total_hpp' in lr || 'hpp' in lr)) {
+        const totalHpp = Number(lr.total_hpp ?? lr.hpp ?? 0);
+        if ('hpp_produk' in lr) set('lr_hpp_produk', Number(lr.hpp_produk || 0));
+        if ('hpp_part' in lr || 'hpp_sparepart' in lr) set('lr_hpp_part', Number(lr.hpp_part ?? lr.hpp_sparepart ?? 0));
+        if ('hpp_baterai' in lr) set('lr_hpp_baterai', Number(lr.hpp_baterai || 0));
+        set('lr_total_hpp', totalHpp);
+        set('lr_laba_kotor', (L?.totalPendapatan || 0) - totalHpp);
+        set('lr_laba_bersih', (L?.totalPendapatan || 0) - totalHpp - (L?.totalBeban || 0));
+      }
+    }
+
+    // 2. Sinkronkan Ekuitas & cek keseimbangan Neraca dari RPC laporan_neraca
+    if (!resNeraca?.error && resNeraca?.data) {
+      const parsed = ekstrakEkuitasDariNeracaRpc(resNeraca.data);
+      if (parsed) {
+        window._neracaRpcCache = parsed;
+        const parseNum = id => Number(String($(id)?.textContent || '0').replace(/[^0-9-]/g, '')) || 0;
+        const totalAsetDom = parsed.totalAset !== null ? parsed.totalAset : parseNum('nr_total_aset');
+        const totalKewajibanDom = parsed.totalKewajiban !== null ? parsed.totalKewajiban : parseNum('nr_total_kewajiban');
+        set('nr_ekuitas', parsed.ekuitas);
+        set('nr_total_pasiva', totalKewajibanDom + parsed.ekuitas);
+        renderIndikatorKeseimbanganNeraca(totalAsetDom, totalKewajibanDom, parsed.ekuitas, true);
+      }
+    }
+  } catch (e) {
+    console.warn('sinkronLaporanResmiRpc:', e?.message || e);
+  }
 }
 
 // === RENDER UI ===
