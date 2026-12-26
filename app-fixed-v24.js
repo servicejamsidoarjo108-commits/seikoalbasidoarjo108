@@ -9228,7 +9228,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     try {
       const { data: coaRow, error: coaErr } = await supabaseClient
         .from('coa')
-        .select('id, kode, nama, tipe, saldo_normal')
+        .select('id, kode, nama, kategori, saldo_normal')
         .eq('kode', kode)
         .maybeSingle();
       if (coaErr) throw coaErr;
@@ -9253,7 +9253,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
       });
 
       let totD = 0, totK = 0;
-      const normalKredit = String(coaRow.saldo_normal || '').toUpperCase() === 'KREDIT';
+      const normalKredit = String(coaRow.saldo_normal || '').trim().toLowerCase() === 'kredit';
       list.forEach(r => {
         const st = String(r.jurnal_umum?.status || 'POSTED').toUpperCase();
         if (st !== 'REVERSED') {
@@ -9343,7 +9343,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
   async function muatDaftarAkun() {
     if (Array.isArray(state.akunList) && state.akunList.length) return state.akunList;
     try {
-      const { data, error } = await supabaseClient.from('akun_akuntansi').select('kode, nama, tipe').order('kode', { ascending: true });
+      const { data, error } = await supabaseClient.from('coa').select('kode, nama, kategori, saldo_normal').eq('aktif', true).order('kode', { ascending: true });
       if (!error && Array.isArray(data) && data.length) {
         state.akunList = data;
         return data;
