@@ -2123,16 +2123,16 @@ async function rekonsiliasiBank(id) {
 
 async function simpanKasKecilKasir() {
   const jenis = $('kkJenis').value, nominal = num('kkNominal'), ket = txt('kkKet');
-  if (nominal <= 0 || nominal > 500000) return flash('Nominal harus antara Rp1 - Rp500.000', 'err');
-  if (!ket) return flash('Keterangan wajib diisi', 'err');
+  if (nominal <= 0) return flash('Nominal harus lebih dari 0', 'err');
+  if (!ket || ket.length < 5) return flash('Keterangan wajib diisi (minimal 5 karakter)', 'err');
 
   // 1. Hitung total keluar hari ini (konversi ke tanggal lokal agar akurat lewat tengah malam)
-    const hariIni = tglLokal();
+  const hariIni = tglLokal();
   const totalKeluarHariIni = (db.kas || [])
     .filter(k => {
       const sumber = String(k.sumber || '').toLowerCase();
-      const jenis = String(k.jenis || '').toLowerCase();
-      if (sumber !== 'kas_kecil' || jenis !== 'keluar') return false;
+      const jenisItem = String(k.jenis || '').toLowerCase();
+      if (sumber !== 'kas_kecil' || jenisItem !== 'keluar') return false;
       const rawTgl = k.waktu || k.tanggal || k.tgl || k.created_at || '';
       const tglLokalItem = String(rawTgl).includes('T')
         ? new Date(rawTgl).toLocaleDateString('en-CA')
@@ -2146,7 +2146,12 @@ async function simpanKasKecilKasir() {
   }
 
   try {
-    await catatKas({ jenis, metode: 'tunai', nominal, keterangan: ket, sumber: 'kas_kecil' });
+    const { error } = await supabaseClient.rpc('catat_kas_kecil', {
+      p_jenis: jenis,
+      p_nominal: nominal,
+      p_keterangan: ket
+    });
+    if (error) throw error;
     await catatLog('KAS_KECIL', `Input ${jenis} - ${ket} (${rp(nominal)})`);
 
     // 2. Notifikasi instan ke Telegram Pemilik (aman tanpa ReferenceError)
@@ -2159,7 +2164,7 @@ async function simpanKasKecilKasir() {
     flash('Kas kecil dicatat');
     ['kkNominal', 'kkKet'].forEach(x => { $(x).value = ''; });
     tarikSemuaData();
-  } catch (e) { flash('Gagal: ' + e.message, 'err'); }
+  } catch (e) { flash('Gagal mencatat kas kecil: ' + (e?.message || e), 'err'); }
 }
 
 async function hapusJual(id) {
@@ -4939,13 +4944,19 @@ async function simpanIsiKasKecilAdmin() {
   const nominal = +($('ikkNominal')?.value) || 0;
   const ket = ($('ikkKet')?.value || '').trim() || 'Isi Saldo Kas Kecil';
   if (nominal <= 0) return flash('Nominal harus lebih dari 0', 'err');
+  if (ket.length < 5) return flash('Keterangan wajib diisi (minimal 5 karakter)', 'err');
   try {
-    await catatKas({ jenis: 'masuk', metode: 'tunai', nominal, keterangan: ket, sumber: 'kas_kecil' });
+    const { error } = await supabaseClient.rpc('catat_kas_kecil', {
+      p_jenis: 'masuk',
+      p_nominal: nominal,
+      p_keterangan: ket
+    });
+    if (error) throw error;
     await catatLog('ISI_KAS_KECIL', `Isi saldo kas kecil sebesar ${rp(nominal)} - ${ket}`);
     $('modalIsiKasKecil')?.remove();
     flash(`Saldo kas kecil berhasil ditambah ${rp(nominal)}`);
     tarikSemuaData();
-  } catch (e) { flash('Gagal mengisi kas kecil: ' + e.message, 'err'); }
+  } catch (e) { flash('Gagal mengisi kas kecil: ' + (e?.message || e), 'err'); }
 }
 
 // 4. SHIFT CLOSING (TUTUP KASIR HARIAN)
