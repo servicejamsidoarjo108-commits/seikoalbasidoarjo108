@@ -788,12 +788,12 @@
       }
     }
 
-    // === C. ARUS KAS (AUTO-MATCH SEMUA ID ak_*) ===
-    if (id.startsWith('ak_')) {
+    // === C. ARUS KAS (KHUSUS ID ak_* DI #konten_arus_kas) ===
+    if (id.startsWith('ak_') && !id.startsWith('ak_tab_') && !id.startsWith('ak_konten_')) {
       const key = (id + ' ' + (rowLabel || '')).toLowerCase();
       const sumberOps = ['jual', 'servis', 'baterai'];
       const sumberRestock = ['pembelian', 'pelunasan_hutang'];
-      let filtered = kasBln;
+      let filtered = [];
 
       if (key.includes('masuk') && (key.includes('ops') || key.includes('jual') || key.includes('servis'))) {
         filtered = kasBln.filter(k => k.jenis === 'masuk' && sumberOps.includes(k.sumber));
@@ -813,6 +813,8 @@
         filtered = kasBln.filter(k => k.jenis === 'keluar' && k.sumber !== 'mdr' && !sumberRestock.includes(k.sumber));
       } else if (key.includes('keluar')) {
         filtered = kasBln.filter(k => k.jenis === 'keluar');
+      } else if (key.includes('bersih') || key.includes('net')) {
+        filtered = kasBln;
       }
 
       const isNetMode = !key.includes('masuk') && !key.includes('keluar') && !key.includes('mdr') && !key.includes('kecil') && !key.includes('restock') && !key.includes('bulanan');
@@ -1107,12 +1109,12 @@
       if (hint.textContent !== txt) hint.textContent = txt;
     }
 
-    const akIds = Array.from(document.querySelectorAll('[id^="ak_"]')).map(el => el.id);
+    const akIds = Array.from(document.querySelectorAll('#konten_arus_kas [id^="ak_"]')).map(el => el.id);
     const allIds = [...new Set([...TRACKABLE_IDS, ...akIds])];
 
     allIds.forEach(id => {
       const el = document.getElementById(id);
-      if (!el) return;
+      if (!el || (el.closest && el.closest('#akuntansi'))) return;
       if (!el.classList.contains('lt-clickable')) {
         el.classList.add('lt-clickable');
         el.dataset.ltId = id;
@@ -1121,7 +1123,7 @@
       if (el.title !== ttl) el.title = ttl;
     });
 
-    document.querySelectorAll('tr').forEach(tr => {
+    document.querySelectorAll('#keuangan tr').forEach(tr => {
       if (!/baterai\s*gratis|free\s*battery|免费电池/i.test(tr.textContent || '')) return;
       const valCell = tr.querySelector('[id^="lr_"]') || tr.lastElementChild;
       if (valCell) {
@@ -1137,12 +1139,13 @@
 
   document.addEventListener('click', (e) => {
     if (!isOwnerSafe()) return;
+    if (e.target && e.target.closest && e.target.closest('#akuntansi')) return;
     let target = e.target && e.target.closest ? e.target.closest('.lt-clickable') : null;
     if (!target && e.target && e.target.closest) {
-      const tr = e.target.closest('tr');
+      const tr = e.target.closest('#keuangan tr');
       if (tr) target = tr.querySelector('.lt-clickable');
     }
-    if (!target) return;
+    if (!target || (target.closest && !target.closest('#keuangan'))) return;
     const id = target.id || target.dataset.ltId;
     if (id) openTracker(id, target);
   });
