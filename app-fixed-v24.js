@@ -2146,8 +2146,12 @@ async function simpanKasKecilKasir() {
     })
     .reduce((s, k) => s + Number(k.nominal || 0), 0);
 
-  if (jenis === 'keluar' && isKasir() && (totalKeluarHariIni + nominal) > 500000) {
-    return flash(`Batas pengeluaran kas kecil harian (Rp500.000) terlampaui. Terpakai hari ini: ${rp(totalKeluarHariIni)}`, 'err');
+  if (jenis === 'keluar' && !isPemilik() && nominal > 200000) {
+    return flash(t3(
+      `Batas maksimal pengeluaran kas kecil untuk Kasir & Admin adalah ${rp(200000)}.`,
+      `Maximum petty cash expense limit for Cashier & Admin is ${rp(200000)}.`,
+      `收银员与管理员的备用金支出上限为 ${rp(200000)}。`
+    ), 'err');
   }
 
   try {
@@ -2183,16 +2187,47 @@ async function hapusJual(id) {
   } catch (e) { flash('Gagal menghapus: ' + e.message, 'err'); }
 }
 
+const SUMBER_KAS_OTOMATIS = ['jual', 'servis', 'baterai', 'pembelian', 'pelunasan_hutang', 'mdr'];
+function isKasOtomatis(k) {
+  if (!k) return false;
+  const s = String(k.sumber || '').trim().toLowerCase();
+  if (SUMBER_KAS_OTOMATIS.includes(s)) return true;
+  if (String(k.ref_id || '').trim() !== '') return true;
+  return false;
+}
+
 async function hapusKas(id) {
-  if (!isAdmin()) return flash('Akses ditolak. Hanya Admin/Pemilik yang bisa menghapus.', 'err');
+  if (!isPemilik()) {
+    return flash(t3(
+      'Akses ditolak. Hanya Pemilik yang bisa menghapus transaksi kas.',
+      'Access denied. Only Owner can delete cash records.',
+      '拒绝访问。仅店主可删除现金记录。'
+    ), 'err');
+  }
+  const k = (db.kas || []).find(x => x.id === id);
+  if (k && isKasOtomatis(k)) {
+    return flash(t3(
+      'Transaksi kas otomatis tidak dapat dihapus dari menu Kas. Batalkan dari menu sumbernya agar stok & jurnal akuntansi tetap sinkron.',
+      'Automatic cash entries cannot be deleted from the Cash menu. Cancel them from their source menu to keep stock & accounting journals in sync.',
+      '自动现金记录不能在现金菜单中删除。请从来源菜单取消，以保持库存与会计分录同步。'
+    ), 'err');
+  }
   if (!confirm(t3('⚠️ Yakin ingin menghapus riwayat kas ini?\n\nTindakan ini menghapus data secara permanen dan mempengaruhi total saldo.', '⚠️ Are you sure you want to delete this cash record?\n\nThis action permanently deletes the data and affects the total balance.', '⚠️ 确定要删除此现金记录吗？\n\n此操作将永久删除数据并影响总余额。'))) return;
   try {
-    const k = db.kas.find(x => x.id === id);
-    await dbOk(supabaseClient.from('kas').delete().eq('id', id));
+    const { data, error } = await supabaseClient.from('kas').delete().eq('id', id).select('id');
+    if (error || !data || data.length === 0) {
+      return flash(t3(
+        'Gagal menghapus transaksi kas' + (error?.message ? ': ' + error.message : ' (tidak ada data terhapus / akses ditolak).'),
+        'Failed to delete cash record' + (error?.message ? ': ' + error.message : ' (no rows deleted / access denied).'),
+        '删除现金记录失败' + (error?.message ? '：' + error.message : '（未删除任何记录 / 访问被拒绝）。')
+      ), 'err');
+    }
     await catatLog('HAPUS_KAS', `Menghapus kas ${id}${k ? ` (${k.jenis} ${rp(k.nominal)} - ${k.keterangan})` : ''}`);
-    flash('Transaksi kas berhasil dihapus');
+    flash(t3('Transaksi kas berhasil dihapus', 'Cash record deleted successfully', '现金记录已成功删除'));
     tarikSemuaData();
-  } catch (e) { flash('Gagal menghapus: ' + e.message, 'err'); }
+  } catch (e) {
+    flash(t3('Gagal menghapus: ', 'Failed to delete: ', '删除失败：') + (e?.message || e), 'err');
+  }
 }
 
 // === SETTINGS ===
@@ -3689,7 +3724,7 @@ function render() {
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
       <b style="color:${k.jenis === 'masuk' ? '#15803d' : '#b91c1c'};white-space:nowrap;">${k.jenis === 'masuk' ? '+' : '-'}${rp(k.nominal)}</b>
-      ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusKas('${esc(k.id)}')" style="padding:4px 9px;min-height:28px;font-size:12px;border-radius:6px;line-height:1;">✕</button>` : ''}
+      ${(isPemilik() && !isKasOtomatis(k)) ? `<button class="btn-sm danger" onclick="hapusKas('${esc(k.id)}')" style="padding:4px 9px;min-height:28px;font-size:12px;border-radius:6px;line-height:1;">✕</button>` : ''}
     </div></div>`).join('') || `<div class="empty">${t3('Tidak ada data', 'No data', '暂无数据')}</div>`);
 
   setHTML('listBank', db.bank.length ? db.bank.map(b => {
