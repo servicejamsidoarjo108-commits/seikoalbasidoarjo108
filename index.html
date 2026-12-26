@@ -76,6 +76,7 @@
       <button class="menu-tile tile-admin" onclick="bukaMenu('kas')"><i class="fa-solid fa-money-bill-wave"></i> Kas</button>
       <button class="menu-tile tile-admin" onclick="bukaMenu('supplier')"><i class="fa-solid fa-store"></i> Supplier</button>
       <button class="menu-tile tile-admin" onclick="bukaMenu('keuangan')"><i class="fa-solid fa-file-invoice-dollar"></i> Laporan Keuangan</button>
+      <button class="menu-tile tile-admin" id="btnMenuAkuntansi" style="display:none;" onclick="bukaMenu('akuntansi')"><i class="fa-solid fa-book"></i> Akuntansi</button>
       <button class="menu-tile tile-blue" onclick="bukaMenu('semua_stok')"><i class="fa-solid fa-boxes-stacked"></i> Semua Stok &amp; Harga</button>
       <button class="menu-tile tile-amber" onclick="bukaMenu('laporan_audit')"><i class="fa-solid fa-clipboard-check"></i> Laporan &amp; Kartu Audit</button>
       <button class="menu-tile tile-admin" onclick="bukaMenu('setting')"><i class="fa-solid fa-gear"></i> Setting</button>
@@ -885,6 +886,42 @@
     </div>
   </section>
 
+  <!-- AKUNTANSI (KHUSUS PEMILIK - TAHAP 3C) -->
+  <section id="akuntansi">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <h3 style="margin:0;">📒 Akuntansi (Khusus Pemilik)</h3>
+        <button type="button" class="btn-sm ok" id="btnInputSaldoAwal" onclick="bukaModalSaldoAwalAkuntansi()">💰 Input Saldo Awal</button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="button" class="btn-sm blue" id="ak_tab_jurnal" onclick="gantiTabAkuntansi('jurnal')">Jurnal Umum</button>
+        <button type="button" class="btn-sm ghost" id="ak_tab_neraca_saldo" onclick="gantiTabAkuntansi('neraca_saldo')">Neraca Saldo</button>
+        <button type="button" class="btn-sm ghost" id="ak_tab_laba_rugi" onclick="gantiTabAkuntansi('laba_rugi')">Laba Rugi</button>
+        <button type="button" class="btn-sm ghost" id="ak_tab_neraca" onclick="gantiTabAkuntansi('neraca')">Neraca</button>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;padding:10px 12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
+        <div id="akWrapDari" style="min-width:140px;">
+          <label for="akFilterDari" style="margin-top:0;font-size:12px;">Dari Tanggal</label>
+          <input type="date" id="akFilterDari" style="margin:0;">
+        </div>
+        <div style="min-width:140px;">
+          <label for="akFilterSampai" id="akLblSampai" style="margin-top:0;font-size:12px;">Sampai Tanggal</label>
+          <input type="date" id="akFilterSampai" style="margin:0;">
+        </div>
+        <div>
+          <button type="button" class="btn-sm blue" onclick="muatTabAkuntansiAktif()">🔄 Muat Laporan</button>
+        </div>
+      </div>
+
+      <div id="ak_konten_jurnal" style="display:block;"></div>
+      <div id="ak_konten_neraca_saldo" style="display:none;"></div>
+      <div id="ak_konten_laba_rugi" style="display:none;"></div>
+      <div id="ak_konten_neraca" style="display:none;"></div>
+    </div>
+  </section>
+
   <!-- SETTING -->
   <section id="setting">
     <div class="card" style="padding:12px 14px;">
@@ -1238,8 +1275,8 @@
 </script>
 
 <!-- LOGIKA APLIKASI -->
-<script src="js/kamus-bahasa.js?v=8"></script>
-<script src="app-fixed-v24.js?v=174" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="js/kamus-bahasa.js?v=9"></script>
+<script src="app-fixed-v24.js?v=175" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=20"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>

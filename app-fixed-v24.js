@@ -45,7 +45,7 @@ const TOKO_DEFAULT = {
 const DAFTAR_METODE = { '1': 'tunai', '2': 'transfer', '3': 'qris', '4': 'edc_cc_bca', '5': 'edc_cc_vm', '6': 'edc_cc_amex', '7': 'edc_dc_bca', '8': 'edc_dc_lain', '9': 'edc_dc_maestro' };
 const SUMBER_KAS = ['jual','servis','baterai','manual','kas_kecil','pembelian','rekonsiliasi','pelunasan_hutang','beban_bulanan','mdr'];
 
-const SEMUA_MENU = ['kasir', 'servis', 'baterai', 'produk', 'sparepart', 'laporan', 'pelanggan', 'karyawan', 'kas', 'supplier', 'keuangan', 'semua_stok', 'laporan_audit', 'setting'];
+const SEMUA_MENU = ['kasir', 'servis', 'baterai', 'produk', 'sparepart', 'laporan', 'pelanggan', 'karyawan', 'kas', 'supplier', 'keuangan', 'akuntansi', 'semua_stok', 'laporan_audit', 'setting'];
 const MENU_BY_ROLE = {
   kasir: ['kasir', 'baterai', 'pelanggan', 'karyawan'],
   admin: ['kasir', 'baterai', 'pelanggan', 'karyawan', 'servis', 'produk', 'sparepart', 'kas', 'supplier'],
@@ -473,7 +473,7 @@ function applyRoleUI() {
   const boleh = MENU_BY_ROLE[r] || [];
   SEMUA_MENU.forEach(m => {
     const b = document.querySelector(`button[onclick="bukaMenu('${m}')"]`);
-    if (b) b.style.display = boleh.includes(m) ? 'flex' : 'none';
+    if (b) b.style.display = (m === 'akuntansi' ? r === 'pemilik' : boleh.includes(m)) ? 'flex' : 'none';
   });
   const tampil = (id, kondisi) => { const el = $(id); if (el) el.style.display = kondisi ? 'block' : 'none'; };
   tampil('cardAuditTrail', r === 'pemilik');
@@ -900,6 +900,7 @@ async function logout(paksa = false) {
 }
 
 function bukaMenu(tabId) {
+  if (tabId === 'akuntansi' && !isPemilik()) return flash(t3('Akses ditolak. Khusus Pemilik.', 'Access denied. Owner only.', '拒绝访问。仅限店主。'), 'err');
   if (SEMUA_MENU.includes(tabId) && !(MENU_BY_ROLE[getRole()] || []).includes(tabId)) return flash('Akses ditolak.', 'err');
   document.querySelectorAll('section').forEach(x => x.classList.remove('active'));
   const target = $(tabId);
@@ -909,8 +910,12 @@ function bukaMenu(tabId) {
   window.scrollTo(0, 0);
   aturTombolHitungStok(tabId);
   render();
-    if (tabId === 'setting') { isiFormSetting(true); muatPrefApiSetting(); if (isPemilik()) { pasangUILogoSetting(); renderPreviewLogo(); if (typeof tampilkanPanelAksesMenu === 'function') tampilkanPanelAksesMenu(); } if (typeof terapkanBahasa === 'function') terapkanBahasa();}
- }
+  if (tabId === 'akuntansi' && isPemilik() && typeof initPanelAkuntansi === 'function') {
+    initPanelAkuntansi();
+    muatTabAkuntansiAktif();
+  }
+  if (tabId === 'setting') { isiFormSetting(true); muatPrefApiSetting(); if (isPemilik()) { pasangUILogoSetting(); renderPreviewLogo(); if (typeof tampilkanPanelAksesMenu === 'function') tampilkanPanelAksesMenu(); } if (typeof terapkanBahasa === 'function') terapkanBahasa();}
+}
 
 // === PRODUK & STOK ===
 function kunciRestockKeSupplier(namaItem) {
@@ -8599,3 +8604,586 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     });
   }
 })();
+
+// === PANEL AKUNTANSI KHUSUS PEMILIK (TAHAP 3C) ===
+(function initModulAkuntansiTahap3C() {
+  const state = {
+    tab: 'jurnal',
+    inited: false,
+    cache: { jurnal: null, neraca_saldo: null, laba_rugi: null, neraca: null },
+    akunList: null
+  };
+
+  function getSymUang() {
+    const cfg = (typeof CURRENCY_MAP !== 'undefined' && CURRENCY_MAP[getMataUang()]) || { sym: 'Rp ' };
+    return String(cfg.sym || '').trim();
+  }
+
+  function fmtTglAk(v) {
+    if (!v) return '-';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return String(v).slice(0, 10);
+    return d.toLocaleDateString(getDateLocale(), { year: 'numeric', month: 'short', day: '2-digit' });
+  }
+
+  function initPanelAkuntansi() {
+    if (!isPemilik()) return;
+    const elDari = $('akFilterDari');
+    const elSampai = $('akFilterSampai');
+    if (!state.inited && elDari && elSampai) {
+      const hariIni = typeof tglLokal === 'function' ? tglLokal() : new Date().toISOString().slice(0, 10);
+      const awalBln = hariIni.slice(0, 8) + '01';
+      if (!elDari.value) elDari.value = awalBln;
+      if (!elSampai.value) elSampai.value = hariIni;
+      state.inited = true;
+    }
+    aturFilterTanggalAkuntansi();
+  }
+
+  function aturFilterTanggalAkuntansi() {
+    const wrapDari = $('akWrapDari');
+    const lblSampai = $('akLblSampai');
+    const isNeraca = state.tab === 'neraca';
+    if (wrapDari) wrapDari.style.display = isNeraca ? 'none' : 'block';
+    if (lblSampai) {
+      lblSampai.textContent = isNeraca
+        ? t3('Per Tanggal', 'As of Date', '截至日期')
+        : t3('Sampai Tanggal', 'To Date', '截止日期');
+    }
+  }
+
+  function gantiTabAkuntansi(tab) {
+    if (!isPemilik()) return flash(t3('Akses ditolak. Khusus Pemilik.', 'Access denied. Owner only.', '拒绝访问。仅限店主。'), 'err');
+    const tabs = ['jurnal', 'neraca_saldo', 'laba_rugi', 'neraca'];
+    if (!tabs.includes(tab)) tab = 'jurnal';
+    state.tab = tab;
+    tabs.forEach(t => {
+      const btn = $('ak_tab_' + t);
+      const box = $('ak_konten_' + t);
+      if (btn) btn.className = (t === tab) ? 'btn-sm blue' : 'btn-sm ghost';
+      if (box) box.style.display = (t === tab) ? 'block' : 'none';
+    });
+    aturFilterTanggalAkuntansi();
+    muatTabAkuntansiAktif();
+  }
+
+  function renderLoadingAk(boxId) {
+    const box = $(boxId);
+    if (!box) return;
+    box.innerHTML = `<div class="empty" style="padding:20px;">⏳ ${esc(t3('Memuat data akuntansi...', 'Loading accounting data...', '正在加载会计数据...'))}</div>`;
+  }
+
+  function renderErrorAk(boxId, msg) {
+    const box = $(boxId);
+    if (!box) return;
+    box.innerHTML = `<div style="padding:12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:13px;">⚠️ ${esc(t3('Gagal memuat laporan:', 'Failed to load report:', '加载报表失败：'))} ${esc(msg || '-')}</div>`;
+  }
+
+  async function muatTabAkuntansiAktif() {
+    if (!isPemilik() || !supabaseClient) return;
+    initPanelAkuntansi();
+    const dari = $('akFilterDari')?.value || '';
+    const sampai = $('akFilterSampai')?.value || '';
+    const tab = state.tab;
+
+    if (tab === 'jurnal') {
+      renderLoadingAk('ak_konten_jurnal');
+      try {
+        let res = await supabaseClient.rpc('daftar_jurnal_umum', { p_dari: dari, p_sampai: sampai });
+        if (res.error && /daftar_jurnal_umum/i.test(String(res.error.message || ''))) {
+          res = await supabaseClient.rpc('laporan_jurnal_umum', { p_dari: dari, p_sampai: sampai });
+        }
+        if (res.error) throw res.error;
+        state.cache.jurnal = res.data || [];
+        renderAkuntansiJurnal(state.cache.jurnal);
+      } catch (e) { renderErrorAk('ak_konten_jurnal', e?.message || e); }
+    } else if (tab === 'neraca_saldo') {
+      renderLoadingAk('ak_konten_neraca_saldo');
+      try {
+        const { data, error } = await supabaseClient.rpc('laporan_neraca_saldo', { p_dari: dari, p_sampai: sampai });
+        if (error) throw error;
+        state.cache.neraca_saldo = data || [];
+        renderAkuntansiNeracaSaldo(state.cache.neraca_saldo);
+      } catch (e) { renderErrorAk('ak_konten_neraca_saldo', e?.message || e); }
+    } else if (tab === 'laba_rugi') {
+      renderLoadingAk('ak_konten_laba_rugi');
+      try {
+        const { data, error } = await supabaseClient.rpc('laporan_laba_rugi', { p_dari: dari, p_sampai: sampai });
+        if (error) throw error;
+        state.cache.laba_rugi = data;
+        renderAkuntansiLabaRugi(state.cache.laba_rugi);
+      } catch (e) { renderErrorAk('ak_konten_laba_rugi', e?.message || e); }
+    } else if (tab === 'neraca') {
+      renderLoadingAk('ak_konten_neraca');
+      try {
+        const { data, error } = await supabaseClient.rpc('laporan_neraca', { p_sampai: sampai });
+        if (error) throw error;
+        state.cache.neraca = data;
+        renderAkuntansiNeraca(state.cache.neraca);
+      } catch (e) { renderErrorAk('ak_konten_neraca', e?.message || e); }
+    }
+  }
+
+  function renderAkuntansiJurnal(rows) {
+    const box = $('ak_konten_jurnal');
+    if (!box) return;
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">${esc(t3('Belum ada jurnal umum pada periode ini.', 'No general journal entries for this period.', '该期间暂无普通日记账记录。'))}</div>`;
+      return;
+    }
+    const html = list.map(j => {
+      const noJurnal = j.nomor_jurnal || j.no_jurnal || j.kode || j.id || '-';
+      const tgl = fmtTglAk(j.tanggal || j.tgl || j.created_at);
+      const ref = j.referensi || j.ref || j.ref_id || '-';
+      const ket = j.keterangan || j.deskripsi || '-';
+      const statusRaw = String(j.status || 'POSTED').toUpperCase();
+      const isRev = statusRaw === 'REVERSED';
+      const statusBadge = isRev
+        ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(t3('REVERSED', 'REVERSED', '已冲销'))}</span>`
+        : `<span class="badge" style="background:#dcfce7;color:#166534;">${esc(t3('POSTED', 'POSTED', '已过账'))}</span>`;
+
+      const detail = Array.isArray(j.baris) ? j.baris : (Array.isArray(j.detail) ? j.detail : (Array.isArray(j.lines) ? j.lines : []));
+      const rowsDetail = detail.length
+        ? detail.map(d => `
+            <tr>
+              <td style="padding:4px 6px;">${esc(d.kode_akun || d.kode || '')} ${esc(d.nama_akun || d.akun || '')}</td>
+              <td style="padding:4px 6px;text-align:right;">${Number(d.debit || 0) ? esc(rp(d.debit)) : '-'}</td>
+              <td style="padding:4px 6px;text-align:right;">${Number(d.kredit || 0) ? esc(rp(d.kredit)) : '-'}</td>
+            </tr>`).join('')
+        : `<tr>
+            <td style="padding:4px 6px;">${esc(j.kode_akun || '')} ${esc(j.nama_akun || '-')}</td>
+            <td style="padding:4px 6px;text-align:right;">${Number(j.debit || 0) ? esc(rp(j.debit)) : '-'}</td>
+            <td style="padding:4px 6px;text-align:right;">${Number(j.kredit || 0) ? esc(rp(j.kredit)) : '-'}</td>
+          </tr>`;
+
+      return `
+        <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+            <div>
+              <strong style="color:#0f172a;">${esc(noJurnal)}</strong>
+              <span style="font-size:12px;color:var(--muted);margin-left:8px;">${esc(tgl)}</span>
+              <span style="font-size:12px;color:#0284c7;margin-left:8px;">${esc(t3('Ref:', 'Ref:', '参考：'))} ${esc(ref)}</span>
+            </div>
+            ${statusBadge}
+          </div>
+          <div style="font-size:13px;color:#334155;margin-bottom:8px;">${esc(ket)}</div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;font-size:12.5px;border-collapse:collapse;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid var(--border);">
+                  <th style="text-align:left;padding:5px 6px;">${esc(t3('Akun', 'Account', '科目'))}</th>
+                  <th style="text-align:right;padding:5px 6px;">${esc(t3('Debit', 'Debit', '借方'))}</th>
+                  <th style="text-align:right;padding:5px 6px;">${esc(t3('Kredit', 'Credit', '贷方'))}</th>
+                </tr>
+              </thead>
+              <tbody>${rowsDetail}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }).join('');
+    box.innerHTML = html;
+  }
+
+  function renderAkuntansiNeracaSaldo(rows) {
+    const box = $('ak_konten_neraca_saldo');
+    if (!box) return;
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">${esc(t3('Belum ada data Neraca Saldo pada periode ini.', 'No Trial Balance data for this period.', '该期间暂无试算平衡表数据。'))}</div>`;
+      return;
+    }
+    let totD = 0, totK = 0;
+    const body = list.map(r => {
+      const d = Number(r.debit ?? r.total_debit ?? 0);
+      const k = Number(r.kredit ?? r.total_kredit ?? 0);
+      const s = Number(r.saldo ?? (d - k));
+      totD += d; totK += k;
+      return `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:6px;font-family:monospace;">${esc(r.kode_akun || r.kode || '-')}</td>
+          <td style="padding:6px;">${esc(r.nama_akun || r.nama || '-')}</td>
+          <td style="padding:6px;text-align:right;">${esc(rp(d))}</td>
+          <td style="padding:6px;text-align:right;">${esc(rp(k))}</td>
+          <td style="padding:6px;text-align:right;font-weight:600;">${esc(rp(s))}</td>
+        </tr>`;
+    }).join('');
+    const selisih = Math.round(totD - totK);
+    const seimbang = selisih === 0;
+    const badge = seimbang
+      ? `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12.5px;font-weight:700;">✅ ${esc(t3('Seimbang (Total Debit = Total Kredit)', 'Balanced (Total Debit = Total Credit)', '试算平衡（借方合计 = 贷方合计）'))}</div>`
+      : `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12.5px;font-weight:700;">⚠️ ${esc(t3('Tidak Seimbang — Selisih:', 'Out of Balance — Difference:', '试算不平衡 — 差额：'))} ${esc(rp(Math.abs(selisih)))}</div>`;
+
+    box.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;font-size:13px;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f8fafc;border-bottom:2px solid var(--border);">
+              <th style="text-align:left;padding:7px 6px;">${esc(t3('Kode', 'Code', '科目代码'))}</th>
+              <th style="text-align:left;padding:7px 6px;">${esc(t3('Nama Akun', 'Account Name', '科目名称'))}</th>
+              <th style="text-align:right;padding:7px 6px;">${esc(t3('Debit', 'Debit', '借方'))}</th>
+              <th style="text-align:right;padding:7px 6px;">${esc(t3('Kredit', 'Credit', '贷方'))}</th>
+              <th style="text-align:right;padding:7px 6px;">${esc(t3('Saldo', 'Balance', '余额'))}</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+          <tfoot>
+            <tr style="border-top:2px solid #cbd5e1;font-weight:800;background:#f8fafc;">
+              <td colspan="2" style="padding:8px 6px;">${esc(t3('TOTAL', 'TOTAL', '合计'))}</td>
+              <td style="padding:8px 6px;text-align:right;">${esc(rp(totD))}</td>
+              <td style="padding:8px 6px;text-align:right;">${esc(rp(totK))}</td>
+              <td style="padding:8px 6px;text-align:right;">${esc(rp(totD - totK))}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      ${badge}`;
+  }
+
+  function renderAkuntansiLabaRugi(data) {
+    const box = $('ak_konten_laba_rugi');
+    if (!box) return;
+    if (!data || (Array.isArray(data) && !data.length)) {
+      box.innerHTML = `<div class="empty">${esc(t3('Belum ada data Laba Rugi pada periode ini.', 'No Profit & Loss data for this period.', '该期间暂无利润表数据。'))}</div>`;
+      return;
+    }
+    let pendapatan = 0, hpp = 0, beban = 0;
+    let barisPendapatan = [], barisHpp = [], barisBeban = [];
+
+    if (Array.isArray(data) && data.length > 1) {
+      data.forEach(r => {
+        const grp = String(r.kelompok || r.kategori || r.tipe || '').toLowerCase();
+        const val = Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0);
+        if (grp.includes('pendapatan') || grp.includes('revenue') || grp.includes('income')) {
+          pendapatan += val; barisPendapatan.push({ nama: r.nama_akun || r.nama || '-', val });
+        } else if (grp.includes('hpp') || grp.includes('cogs') || grp.includes('harga pokok')) {
+          hpp += val; barisHpp.push({ nama: r.nama_akun || r.nama || '-', val });
+        } else {
+          beban += val; barisBeban.push({ nama: r.nama_akun || r.nama || '-', val });
+        }
+      });
+    } else {
+      const obj = Array.isArray(data) ? data[0] : data;
+      pendapatan = Number(obj?.total_pendapatan ?? obj?.pendapatan ?? 0);
+      hpp = Number(obj?.total_hpp ?? obj?.hpp ?? 0);
+      beban = Number(obj?.total_beban ?? obj?.beban_operasional ?? obj?.beban ?? 0);
+    }
+    const labaKotor = pendapatan - hpp;
+    const labaBersih = labaKotor - beban;
+
+    const renderSub = arr => arr.map(x => `<tr><td style="padding:3px 0 3px 14px;color:#475569;">${esc(x.nama)}</td><td style="text-align:right;padding:3px 0;">${esc(rp(x.val))}</td></tr>`).join('');
+
+    box.innerHTML = `
+      <table style="width:100%;font-size:14px;border-collapse:collapse;">
+        <tr><td colspan="2" style="font-weight:700;color:#16a34a;padding:8px 0 4px;">${esc(t3('PENDAPATAN', 'REVENUE', '营业收入'))}</td></tr>
+        ${renderSub(barisPendapatan)}
+        <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
+          <td style="padding:6px 0;">${esc(t3('Total Pendapatan', 'Total Revenue', '收入合计'))}</td>
+          <td style="text-align:right;padding:6px 0;">${esc(rp(pendapatan))}</td>
+        </tr>
+
+        <tr><td colspan="2" style="font-weight:700;color:#ea580c;padding:10px 0 4px;">${esc(t3('HPP (FIFO)', 'COGS (FIFO)', '主营业务成本（FIFO）'))}</td></tr>
+        ${renderSub(barisHpp)}
+        <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
+          <td style="padding:6px 0;">${esc(t3('Total HPP (FIFO)', 'Total COGS (FIFO)', 'FIFO 成本合计'))}</td>
+          <td style="text-align:right;padding:6px 0;">${esc(rp(hpp))}</td>
+        </tr>
+
+        <tr style="background:#f8fafc;font-weight:800;">
+          <td style="padding:8px 6px;">${esc(t3('LABA KOTOR', 'GROSS PROFIT', '毛利'))}</td>
+          <td style="text-align:right;padding:8px 6px;">${esc(rp(labaKotor))}</td>
+        </tr>
+
+        <tr><td colspan="2" style="font-weight:700;color:#dc2626;padding:10px 0 4px;">${esc(t3('BEBAN OPERASIONAL', 'OPERATING EXPENSES', '营业费用'))}</td></tr>
+        ${renderSub(barisBeban)}
+        <tr style="border-bottom:1px solid #e2e8f0;font-weight:700;">
+          <td style="padding:6px 0;">${esc(t3('Total Beban Operasional', 'Total Operating Expenses', '营业费用合计'))}</td>
+          <td style="text-align:right;padding:6px 0;">${esc(rp(beban))}</td>
+        </tr>
+
+        <tr style="background:rgba(22,163,74,0.12);font-weight:800;font-size:15px;">
+          <td style="padding:10px 6px;">${esc(t3('LABA BERSIH', 'NET PROFIT', '净利润'))}</td>
+          <td style="text-align:right;padding:10px 6px;color:${labaBersih >= 0 ? '#15803d' : '#b91c1c'};">${esc(rp(labaBersih))}</td>
+        </tr>
+      </table>`;
+  }
+
+  function renderAkuntansiNeraca(data) {
+    const box = $('ak_konten_neraca');
+    if (!box) return;
+    if (!data || (Array.isArray(data) && !data.length)) {
+      box.innerHTML = `<div class="empty">${esc(t3('Belum ada data Neraca pada tanggal ini.', 'No Balance Sheet data as of this date.', '截至该日期暂无资产负债表数据。'))}</div>`;
+      return;
+    }
+    let totalAset = 0, totalKewajiban = 0, totalEkuitas = 0;
+    let modal = 0, labaDitahan = 0, labaBerjalan = 0;
+    let barisAset = [], barisKewajiban = [], barisEkuitas = [];
+
+    if (Array.isArray(data) && data.length > 1) {
+      data.forEach(r => {
+        const grp = String(r.kelompok || r.kategori || r.tipe || '').toLowerCase();
+        const val = Number(r.saldo ?? r.nilai ?? r.total ?? r.jumlah ?? 0);
+        const item = { nama: (r.kode_akun ? r.kode_akun + ' ' : '') + (r.nama_akun || r.nama || '-'), val };
+        if (grp.includes('aset') || grp.includes('asset') || grp.includes('aktiva')) {
+          totalAset += val; barisAset.push(item);
+        } else if (grp.includes('kewajiban') || grp.includes('liabilit') || grp.includes('utang') || grp.includes('hutang')) {
+          totalKewajiban += val; barisKewajiban.push(item);
+        } else {
+          totalEkuitas += val; barisEkuitas.push(item);
+        }
+      });
+    } else {
+      const obj = Array.isArray(data) ? data[0] : data;
+      totalAset = Number(obj?.total_aset ?? obj?.aset ?? 0);
+      totalKewajiban = Number(obj?.total_kewajiban ?? obj?.kewajiban ?? 0);
+      modal = Number(obj?.modal ?? obj?.modal_disetor ?? 0);
+      labaDitahan = Number(obj?.laba_ditahan ?? obj?.saldo_laba ?? 0);
+      labaBerjalan = Number(obj?.laba_berjalan ?? obj?.laba_tahun_berjalan ?? 0);
+      totalEkuitas = ('total_ekuitas' in (obj || {}))
+        ? Number(obj.total_ekuitas || 0)
+        : (('ekuitas' in (obj || {})) ? Number(obj.ekuitas || 0) : (modal + labaDitahan + labaBerjalan));
+      barisEkuitas = [
+        { nama: t3('Modal', 'Capital', '实收资本'), val: modal },
+        { nama: t3('Laba Ditahan', 'Retained Earnings', '留存收益'), val: labaDitahan },
+        { nama: t3('Laba Berjalan', 'Current Period Earnings', '本期利润'), val: labaBerjalan }
+      ];
+    }
+
+    const totalPasiva = totalKewajiban + totalEkuitas;
+    const selisih = Math.round(totalAset - totalPasiva);
+    const seimbang = selisih === 0;
+    const renderRows = arr => arr.map(x => `<tr><td style="padding:4px 0;">${esc(x.nama)}</td><td style="text-align:right;padding:4px 0;">${esc(rp(x.val))}</td></tr>`).join('');
+
+    const badge = seimbang
+      ? `<div style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-size:12.5px;font-weight:700;">✅ ${esc(t3(`Neraca Seimbang (Aset = Kewajiban + Ekuitas = ${rp(totalAset)})`, `Balance Sheet Balanced (Assets = Liabilities + Equity = ${rp(totalAset)})`, `资产负债表平衡（资产 = 负债 + 权益 = ${rp(totalAset)}）`))}</div>`
+      : `<div style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12.5px;font-weight:700;">⚠️ ${esc(t3(`Neraca Tidak Seimbang — Aset: ${rp(totalAset)} | Kewajiban + Ekuitas: ${rp(totalPasiva)} | Selisih: ${rp(Math.abs(selisih))}`, `Balance Sheet Out of Balance — Assets: ${rp(totalAset)} | Liabilities + Equity: ${rp(totalPasiva)} | Diff: ${rp(Math.abs(selisih))}`, `资产负债表不平衡 — 资产：${rp(totalAset)} | 负债 + 权益：${rp(totalPasiva)} | 差额：${rp(Math.abs(selisih))}`))}</div>`;
+
+    box.innerHTML = `
+      <div class="row">
+        <div>
+          <h4 style="color:#0284c7;margin-bottom:8px;">${esc(t3('ASET', 'ASSETS', '资产'))}</h4>
+          <table style="width:100%;font-size:13.5px;border-collapse:collapse;">
+            ${renderRows(barisAset)}
+            <tr style="border-top:2px solid #cbd5e1;font-weight:800;">
+              <td style="padding-top:8px;">${esc(t3('TOTAL ASET', 'TOTAL ASSETS', '资产总计'))}</td>
+              <td style="text-align:right;padding-top:8px;">${esc(rp(totalAset))}</td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <h4 style="color:#dc2626;margin-bottom:8px;">${esc(t3('KEWAJIBAN & EKUITAS', 'LIABILITIES & EQUITY', '负债与所有者权益'))}</h4>
+          <table style="width:100%;font-size:13.5px;border-collapse:collapse;">
+            ${renderRows(barisKewajiban)}
+            <tr style="border-bottom:1px solid #cbd5e1;font-weight:700;">
+              <td style="padding:6px 0;">${esc(t3('TOTAL KEWAJIBAN', 'TOTAL LIABILITIES', '负债合计'))}</td>
+              <td style="text-align:right;padding:6px 0;">${esc(rp(totalKewajiban))}</td>
+            </tr>
+            ${renderRows(barisEkuitas)}
+            <tr style="border-bottom:1px solid #cbd5e1;font-weight:700;">
+              <td style="padding:6px 0;">${esc(t3('TOTAL EKUITAS', 'TOTAL EQUITY', '所有者权益合计'))}</td>
+              <td style="text-align:right;padding:6px 0;">${esc(rp(totalEkuitas))}</td>
+            </tr>
+            <tr style="border-top:2px solid #cbd5e1;font-weight:800;">
+              <td style="padding-top:8px;">${esc(t3('TOTAL KEWAJIBAN + EKUITAS', 'TOTAL LIABILITIES + EQUITY', '负债和所有者权益总计'))}</td>
+              <td style="text-align:right;padding-top:8px;">${esc(rp(totalPasiva))}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+      ${badge}`;
+  }
+
+  async function muatDaftarAkun() {
+    if (Array.isArray(state.akunList) && state.akunList.length) return state.akunList;
+    try {
+      const { data, error } = await supabaseClient.from('akun_akuntansi').select('kode, nama, tipe').order('kode', { ascending: true });
+      if (!error && Array.isArray(data) && data.length) {
+        state.akunList = data;
+        return data;
+      }
+    } catch (_) {}
+    state.akunList = [
+      { kode: '1101', nama: t3('Kas Tunai', 'Cash on Hand', '库存现金') },
+      { kode: '1102', nama: t3('Bank', 'Bank', '银行存款') },
+      { kode: '1103', nama: t3('Piutang Usaha', 'Accounts Receivable', '应收账款') },
+      { kode: '1104', nama: t3('Persediaan Barang', 'Inventory', '存货') },
+      { kode: '2101', nama: t3('Hutang Usaha', 'Accounts Payable', '应付账款') },
+      { kode: '3101', nama: t3('Modal Disetor', 'Paid-in Capital', '实收资本') }
+    ];
+    return state.akunList;
+  }
+
+  function buatOpsiAkunHtml(selectedKode = '') {
+    return (state.akunList || []).map(a =>
+      `<option value="${esc(a.kode)}" ${a.kode === selectedKode ? 'selected' : ''}>${esc(a.kode)} - ${esc(a.nama)}</option>`
+    ).join('');
+  }
+
+  function tambahBarisSaldoAwal(kodeDefault = '', debitDefault = '', kreditDefault = '') {
+    const tbody = $('saBodyBaris');
+    if (!tbody) return;
+    const sym = getSymUang();
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="padding:4px;"><select class="sa-akun" style="margin:0;width:100%;">${buatOpsiAkunHtml(kodeDefault)}</select></td>
+      <td style="padding:4px;"><input type="number" min="0" step="any" class="sa-debit" placeholder="${esc(sym)} 0" value="${esc(debitDefault)}" style="margin:0;text-align:right;" oninput="hitungTotalSaldoAwal()"></td>
+      <td style="padding:4px;"><input type="number" min="0" step="any" class="sa-kredit" placeholder="${esc(sym)} 0" value="${esc(kreditDefault)}" style="margin:0;text-align:right;" oninput="hitungTotalSaldoAwal()"></td>
+      <td style="padding:4px;text-align:center;"><button type="button" class="btn-sm err" onclick="this.closest('tr').remove();hitungTotalSaldoAwal();">✕</button></td>`;
+    tbody.appendChild(tr);
+    hitungTotalSaldoAwal();
+  }
+
+  function hitungTotalSaldoAwal() {
+    let totD = 0, totK = 0;
+    document.querySelectorAll('#saBodyBaris tr').forEach(tr => {
+      totD += Number(tr.querySelector('.sa-debit')?.value || 0);
+      totK += Number(tr.querySelector('.sa-kredit')?.value || 0);
+    });
+    const elD = $('saTotDebit'), elK = $('saTotKredit'), elSt = $('saStatusBalance');
+    if (elD) elD.textContent = rp(totD);
+    if (elK) elK.textContent = rp(totK);
+    if (elSt) {
+      const selisih = Math.round(totD - totK);
+      if (totD > 0 && selisih === 0) {
+        elSt.style.background = '#f0fdf4'; elSt.style.color = '#166534'; elSt.style.border = '1px solid #86efac';
+        elSt.textContent = t3('✅ Debit = Kredit (Seimbang)', '✅ Debit = Credit (Balanced)', '✅ 借方 = 贷方（已平衡）');
+      } else {
+        elSt.style.background = '#fef2f2'; elSt.style.color = '#991b1b'; elSt.style.border = '1px solid #fca5a5';
+        elSt.textContent = t3(
+          `⚠️ Belum Seimbang — Selisih: ${rp(Math.abs(selisih))}`,
+          `⚠️ Not Balanced — Difference: ${rp(Math.abs(selisih))}`,
+          `⚠️ 未平衡 — 差额：${rp(Math.abs(selisih))}`
+        );
+      }
+    }
+    return { totD, totK };
+  }
+
+  async function bukaModalSaldoAwalAkuntansi() {
+    if (!isPemilik()) return flash(t3('Akses ditolak. Khusus Pemilik.', 'Access denied. Owner only.', '拒绝访问。仅限店主。'), 'err');
+    await muatDaftarAkun();
+    $('modalSaldoAwalAkuntansi')?.remove();
+    const sym = getSymUang();
+    const hariIni = typeof tglLokal === 'function' ? tglLokal() : new Date().toISOString().slice(0, 10);
+    const ov = document.createElement('div');
+    ov.id = 'modalSaldoAwalAkuntansi';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:9750;display:flex;align-items:center;justify-content:center;padding:14px;';
+    ov.innerHTML = `
+      <div style="background:#fff;color:#0f172a;border:2px solid #0284c7;border-radius:14px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e0f2fe;padding-bottom:8px;margin-bottom:12px;">
+          <h3 style="margin:0;color:#0f1f3d;">💰 ${esc(t3('Input Saldo Awal Akuntansi', 'Input Opening Balance', '录入会计期初余额'))}</h3>
+          <button type="button" class="btn-sm ghost" onclick="$('modalSaldoAwalAkuntansi').remove()">✕</button>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <label>${esc(t3('Tanggal Saldo Awal', 'Opening Balance Date', '期初余额日期'))}</label>
+            <input type="date" id="saTanggal" value="${esc(hariIni)}">
+          </div>
+          <div>
+            <label>${esc(t3('Keterangan', 'Description', '摘要说明'))}</label>
+            <input type="text" id="saKeterangan" value="${esc(t3('Saldo Awal Pembukuan', 'Opening Book Balance', '账簿期初余额'))}">
+          </div>
+        </div>
+        <div style="overflow-x:auto;margin-bottom:10px;">
+          <table style="width:100%;font-size:13px;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f8fafc;border-bottom:1px solid var(--border);">
+                <th style="text-align:left;padding:6px;">${esc(t3('Akun', 'Account', '科目'))}</th>
+                <th style="text-align:right;padding:6px;">${esc(t3(`Debit (${sym})`, `Debit (${sym})`, `借方 (${sym})`))}</th>
+                <th style="text-align:right;padding:6px;">${esc(t3(`Kredit (${sym})`, `Credit (${sym})`, `贷方 (${sym})`))}</th>
+                <th style="width:40px;"></th>
+              </tr>
+            </thead>
+            <tbody id="saBodyBaris"></tbody>
+            <tfoot>
+              <tr style="border-top:2px solid #cbd5e1;font-weight:800;background:#f8fafc;">
+                <td style="padding:7px 6px;">${esc(t3('TOTAL', 'TOTAL', '合计'))}</td>
+                <td id="saTotDebit" style="padding:7px 6px;text-align:right;">${esc(rp(0))}</td>
+                <td id="saTotKredit" style="padding:7px 6px;text-align:right;">${esc(rp(0))}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div style="margin-bottom:10px;">
+          <button type="button" class="btn-sm ghost" onclick="tambahBarisSaldoAwal()">+ ${esc(t3('Tambah Baris Akun', 'Add Account Row', '添加科目行'))}</button>
+        </div>
+        <div id="saStatusBalance" style="padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:700;margin-bottom:14px;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          <button type="button" class="btn ghost" onclick="$('modalSaldoAwalAkuntansi').remove()">${esc(t3('Batal', 'Cancel', '取消'))}</button>
+          <button type="button" class="btn ok" onclick="simpanSaldoAwalAkuntansi()">💾 ${esc(t3('Simpan Saldo Awal', 'Save Opening Balance', '保存期初余额'))}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    tambahBarisSaldoAwal('1101', '', '');
+    tambahBarisSaldoAwal('3101', '', '');
+  }
+
+  async function simpanSaldoAwalAkuntansi() {
+    if (!isPemilik()) return flash(t3('Akses ditolak. Khusus Pemilik.', 'Access denied. Owner only.', '拒绝访问。仅限店主。'), 'err');
+    const tanggal = $('saTanggal')?.value || '';
+    const keterangan = ($('saKeterangan')?.value || '').trim();
+    if (!tanggal) return flash(t3('Tanggal wajib diisi.', 'Date is required.', '必须填写日期。'), 'err');
+    if (!keterangan) return flash(t3('Keterangan wajib diisi.', 'Description is required.', '必须填写摘要说明。'), 'err');
+
+    const baris = [];
+    document.querySelectorAll('#saBodyBaris tr').forEach(tr => {
+      const kode_akun = tr.querySelector('.sa-akun')?.value || '';
+      const debit = Number(tr.querySelector('.sa-debit')?.value || 0);
+      const kredit = Number(tr.querySelector('.sa-kredit')?.value || 0);
+      if (kode_akun && (debit > 0 || kredit > 0)) {
+        baris.push({ kode_akun, debit, kredit });
+      }
+    });
+    if (baris.length < 2) {
+      return flash(t3('Minimal isi 2 baris akun (Debit dan Kredit).', 'Please fill at least 2 account rows (Debit and Credit).', '请至少填写 2 行科目（借方和贷方）。'), 'err');
+    }
+    const { totD, totK } = hitungTotalSaldoAwal();
+    if (totD <= 0 || Math.round(totD - totK) !== 0) {
+      return flash(t3('Total Debit harus sama dengan Total Kredit dan lebih dari 0.', 'Total Debit must equal Total Credit and be greater than 0.', '借方合计必须等于贷方合计且大于 0。'), 'err');
+    }
+
+    try {
+      const { error } = await supabaseClient.rpc('input_saldo_awal', {
+        p_tanggal: tanggal,
+        p_keterangan: keterangan,
+        p_baris: baris
+      });
+      if (error) throw error;
+      $('modalSaldoAwalAkuntansi')?.remove();
+      flash(t3('Saldo awal berhasil dicatat.', 'Opening balance saved successfully.', '期初余额已成功记录。'));
+      muatTabAkuntansiAktif();
+    } catch (e) {
+      flash(t3('Gagal menyimpan saldo awal: ', 'Failed to save opening balance: ', '保存期初余额失败：') + (e?.message || e), 'err');
+    }
+  }
+
+  function rerenderPanelAkuntansiBahasa() {
+    const sec = $('akuntansi');
+    if (!sec || !sec.classList.contains('active') || !isPemilik()) return;
+    aturFilterTanggalAkuntansi();
+    if (state.tab === 'jurnal' && state.cache.jurnal !== null) renderAkuntansiJurnal(state.cache.jurnal);
+    else if (state.tab === 'neraca_saldo' && state.cache.neraca_saldo !== null) renderAkuntansiNeracaSaldo(state.cache.neraca_saldo);
+    else if (state.tab === 'laba_rugi' && state.cache.laba_rugi !== null) renderAkuntansiLabaRugi(state.cache.laba_rugi);
+    else if (state.tab === 'neraca' && state.cache.neraca !== null) renderAkuntansiNeraca(state.cache.neraca);
+  }
+
+  window.initPanelAkuntansi = initPanelAkuntansi;
+  window.gantiTabAkuntansi = gantiTabAkuntansi;
+  window.muatTabAkuntansiAktif = muatTabAkuntansiAktif;
+  window.bukaModalSaldoAwalAkuntansi = bukaModalSaldoAwalAkuntansi;
+  window.tambahBarisSaldoAwal = tambahBarisSaldoAwal;
+  window.hitungTotalSaldoAwal = hitungTotalSaldoAwal;
+  window.simpanSaldoAwalAkuntansi = simpanSaldoAwalAkuntansi;
+
+  if (typeof window.terapkanBahasa === 'function' && !window._akuntansiLangHooked) {
+    window._akuntansiLangHooked = true;
+    const _origTerapkanBahasa = window.terapkanBahasa;
+    window.terapkanBahasa = function (...args) {
+      const res = _origTerapkanBahasa.apply(this, args);
+      rerenderPanelAkuntansiBahasa();
+      return res;
+    };
+  }
+})();
+
