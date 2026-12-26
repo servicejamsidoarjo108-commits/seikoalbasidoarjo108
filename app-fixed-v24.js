@@ -4949,7 +4949,8 @@ async function simpanIsiKasKecilAdmin() {
     const { error } = await supabaseClient.rpc('catat_kas_kecil', {
       p_jenis: 'masuk',
       p_nominal: nominal,
-      p_keterangan: ket
+      p_keterangan: ket,
+      p_sumber_masuk: 'isi_dari_bank'
     });
     if (error) throw error;
     await catatLog('ISI_KAS_KECIL', `Isi saldo kas kecil sebesar ${rp(nominal)} - ${ket}`);
