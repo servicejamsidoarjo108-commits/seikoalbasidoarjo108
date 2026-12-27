@@ -21,6 +21,7 @@ let currentTenant = { toko_id: null, toko: null, profil: null, pengaturan: null 
 const GARANSI_BATERAI_PENUH_BULAN = 6;     // default <= 6 bulan: gratis
 const GARANSI_BATERAI_SETENGAH_BULAN = 9;  // default 7-9 bulan: bayar 50%
 const MAX_KLAIM_SERVIS = 2;
+const MAX_KLAIM_PRODUK = 2;
 function getRules() {
   const s = db.settings || {};
   return {
@@ -1650,9 +1651,13 @@ function tambahKeKeranjangServis() {
   }
   if (isKlaimProduk) {
     const jualInduk = db.jual.find(x => x.id === parentJualId);
-    const terpakai = db.servis.filter(s => s.parent_jual_id === parentJualId && s.is_klaim_produk).length
-      + cartServisGabungan.filter(i => i.parentJualId === parentJualId).length;
-    if (!jualInduk || terpakai >= getRules().maxKlaim) return flash('Kuota klaim garansi produk untuk nota ini sudah habis', 'err');
+    const terpakai = db.servis.filter(s => s.is_klaim_produk && s.parent_jual_id === parentJualId).length
+      + cartServisGabungan.filter(i => i.isKlaimProduk && i.parentJualId === parentJualId).length;
+    if (!jualInduk || terpakai >= MAX_KLAIM_PRODUK) return flash(t3(
+      `Kuota klaim garansi produk untuk nota ini sudah habis (${MAX_KLAIM_PRODUK}/${MAX_KLAIM_PRODUK})`,
+      `Product warranty claim quota for this receipt is exhausted (${MAX_KLAIM_PRODUK}/${MAX_KLAIM_PRODUK})`,
+      `此单据的商品保修索赔次数已用完 (${MAX_KLAIM_PRODUK}/${MAX_KLAIM_PRODUK})`
+    ), 'err');
   }
 
   const jasa = (isKlaim || isKlaimProduk || garansi === 'garansi') ? 0 : num('sJasa');
@@ -1873,7 +1878,7 @@ async function ubahStatusServis(id) {
 
   const updateData = { status: nextStatus };
   if (nextStatus === 'selesai' && !s.tgl_selesai) {
-    const tanpaGaransi = !!s.is_klaim || s.garansi === 'tanpa' || /\[(tanpa garansi|no warranty|无保修)\]|tanpa garansi/i.test(s.keluhan || '');
+    const tanpaGaransi = !!s.is_klaim || !!s.is_klaim_produk || s.garansi === 'tanpa' || /\[(tanpa garansi|no warranty|无保修)\]|tanpa garansi/i.test(s.keluhan || '');
     const bulan = tanpaGaransi ? 0 : +(db.settings.garansi_servis_bulan ?? 3);
     updateData.tgl_selesai = nowISO();
     updateData.garansi_servis_bulan = bulan;
@@ -4217,24 +4222,42 @@ function statusGaransiProduk(j) {
   const sisa = Math.ceil((exp - new Date()) / 86400000);
   if (sisa < 0) return { cls: 'danger', label: t3('GARANSI HABIS', 'WARRANTY EXPIRED', '保修已过期'), sisa, exp };
   if (sisa <= 3) return { cls: 'warn', label: t3(`GARANSI ${sisa}hr`, `WARRANTY ${sisa}d`, `保修剩余 ${sisa}天`), sisa, exp };
-  return { cls: 'ok', label: `GARANSI ${sisa}hr`, sisa, exp };
+  return { cls: 'ok', label: t3(`GARANSI ${sisa}hr`, `WARRANTY ${sisa}d`, `保修剩余 ${sisa}天`), sisa, exp };
 }
 function bisaKlaimGaransiProduk(j) {
   const st = statusGaransiProduk(j);
   if (!st) return false;
-  const klaimTerpakai = db.servis.filter(s => s.parent_jual_id === j.id && s.is_klaim_produk).length;
-  if (klaimTerpakai >= getRules().maxKlaim) return false;
+  const klaimTerpakai = db.servis.filter(s => s.is_klaim_produk && s.parent_jual_id === j.id).length;
+  if (klaimTerpakai >= MAX_KLAIM_PRODUK) return false;
   // Kalau sudah lewat tanggal garansi, kasir tidak bisa klaim sendiri (lihat mulaiKlaimGaransiProduk)
   return true;
 }
 
 function mulaiKlaimGaransiProduk(jualId) {
   const j = db.jual.find(x => x.id === jualId); if (!j) return;
-  if (!bisaKlaimGaransiProduk(j)) return flash('Nota ini tidak bisa diklaim (kuota habis atau tidak ada garansi)', 'err');
+  const klaimTerpakai = db.servis.filter(s => s.is_klaim_produk && s.parent_jual_id === j.id).length;
+  const sisaKuota = Math.max(0, MAX_KLAIM_PRODUK - klaimTerpakai);
+  if (!bisaKlaimGaransiProduk(j)) {
+    return flash(t3(
+      `Nota ini tidak bisa diklaim (kuota habis ${klaimTerpakai}/${MAX_KLAIM_PRODUK} atau tidak ada garansi)`,
+      `This receipt cannot be claimed (quota exhausted ${klaimTerpakai}/${MAX_KLAIM_PRODUK} or no warranty)`,
+      `此单据无法索赔（保修次数已用完 ${klaimTerpakai}/${MAX_KLAIM_PRODUK} 或无保修）`
+    ), 'err');
+  }
 
   const st = statusGaransiProduk(j);
   if (st.sisa < 0) {
-    if (!confirm(t3(`⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nJangan janjikan gratis sebelum disetujui Pemilik (wajib otorisasi Pemilik saat simpan).\n\nLanjutkan?`, `⚠️ WARRANTY EXPIRED WARNING\n\nWarranty for receipt ${j.id} expired ${Math.abs(st.sisa)} day(s) ago.\nDo not promise free service before Owner approval (Owner authorization required on save).\n\nContinue?`, `⚠️ 保修已过期警告\n\n单据 ${j.id} 的保修期已过期 ${Math.abs(st.sisa)} 天。\n未经店主批准请勿承诺免费（保存时需店主授权）。\n\n是否继续？`))) return;
+    if (!confirm(t3(
+      `⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nSisa kuota klaim: ${sisaKuota}/${MAX_KLAIM_PRODUK}\nJangan janjikan gratis sebelum disetujui Pemilik (wajib otorisasi Pemilik saat simpan).\n\nLanjutkan?`,
+      `⚠️ WARRANTY EXPIRED WARNING\n\nWarranty for receipt ${j.id} expired ${Math.abs(st.sisa)} day(s) ago.\nRemaining claim quota: ${sisaKuota}/${MAX_KLAIM_PRODUK}\nDo not promise free service before Owner approval (Owner authorization required on save).\n\nContinue?`,
+      `⚠️ 保修已过期警告\n\n单据 ${j.id} 的保修期已过期 ${Math.abs(st.sisa)} 天。\n剩余索赔次数: ${sisaKuota}/${MAX_KLAIM_PRODUK}\n未经店主批准请勿承诺免费（保存时需店主授权）。\n\n是否继续？`
+    ))) return;
+  } else {
+    if (!confirm(t3(
+      `KLAIM GARANSI PRODUK\n\nNota: ${j.id}\nPelanggan: ${j.cust_nama || '-'}\nSisa kuota klaim: ${sisaKuota}/${MAX_KLAIM_PRODUK}\n\nLanjutkan?`,
+      `PRODUCT WARRANTY CLAIM\n\nReceipt: ${j.id}\nCustomer: ${j.cust_nama || '-'}\nRemaining claim quota: ${sisaKuota}/${MAX_KLAIM_PRODUK}\n\nContinue?`,
+      `商品保修索赔\n\n单据: ${j.id}\n客户: ${j.cust_nama || '-'}\n剩余索赔次数: ${sisaKuota}/${MAX_KLAIM_PRODUK}\n\n是否继续？`
+    ))) return;
   }
 
   let namaBarang = j.items?.[0]?.nama || '-';
@@ -4252,7 +4275,7 @@ function mulaiKlaimGaransiProduk(jualId) {
   $('sJasa').value = 0; $('sJasa').readOnly = true;
   modeKlaimProdukJualId = j.id;
   const banner = $('klaimBanner');
-  if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI PRODUK', 'PRODUCT WARRANTY CLAIM MODE', '商品保修索赔模式')}</b> - ${t3('Dari nota', 'From receipt', '来自单据')}: ${esc(j.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransiProduk()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`; }
+  if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI PRODUK', 'PRODUCT WARRANTY CLAIM MODE', '商品保修索赔模式')}</b> - ${t3('Dari nota', 'From receipt', '来自单据')}: ${esc(j.id)} (${t3(`Sisa kuota ${sisaKuota}/${MAX_KLAIM_PRODUK}`, `Quota left ${sisaKuota}/${MAX_KLAIM_PRODUK}`, `剩余次数 ${sisaKuota}/${MAX_KLAIM_PRODUK}`)})<br><button class="btn-sm danger" onclick="batalKlaimGaransiProduk()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`; }
   bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();
   flash(t3('Mode klaim garansi produk aktif. Isi keluhan lalu "Tambah Jam Ini ke List".', 'Product warranty claim mode active. Fill in the issue then click "Add Watch to List".', '商品保修索赔模式已开启。请填写故障后点击“添加到列表”。'));
 }
@@ -4285,11 +4308,14 @@ function renderCekGaransi() {
     .sort((a, b) => tglExpiredJual(b) - tglExpiredJual(a));
   const htmlProduk = listProduk.map(j => {
     const st = statusGaransiProduk(j), id = esc(j.id);
-    const klaimTerpakai = db.servis.filter(s => s.parent_jual_id === j.id && s.is_klaim_produk).length;
+    const klaimTerpakai = db.servis.filter(s => s.is_klaim_produk && s.parent_jual_id === j.id).length;
+    const sisaKuota = Math.max(0, MAX_KLAIM_PRODUK - klaimTerpakai);
     const namaBarang = (j.items || []).map(i => i.nama).join(', ') || '-';
-    const btnKlaim = bisaKlaimGaransiProduk(j) ? `<button class="btn-sm warn" onclick="mulaiKlaimGaransiProduk('${id}')">Klaim Garansi Produk (${getRules().maxKlaim - klaimTerpakai}x)</button>` : (klaimTerpakai >= getRules().maxKlaim ? `<span class="badge danger">Kuota klaim habis</span>` : '');
+    const btnKlaim = bisaKlaimGaransiProduk(j)
+      ? `<button class="btn-sm warn" onclick="mulaiKlaimGaransiProduk('${id}')">${t3(`Klaim Garansi Produk (${sisaKuota}/${MAX_KLAIM_PRODUK})`, `Claim Product Warranty (${sisaKuota}/${MAX_KLAIM_PRODUK})`, `商品保修索赔 (${sisaKuota}/${MAX_KLAIM_PRODUK})`)}</button>`
+      : (klaimTerpakai >= MAX_KLAIM_PRODUK ? `<span class="badge danger">${t3(`Kuota klaim habis (${klaimTerpakai}/${MAX_KLAIM_PRODUK})`, `Claim quota exhausted (${klaimTerpakai}/${MAX_KLAIM_PRODUK})`, `保修次数已用完 (${klaimTerpakai}/${MAX_KLAIM_PRODUK})`)}</span>` : '');
     return `<div class="bat-item ${st.cls}" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(j.cust_nama || '-')}</strong><span class="badge ${st.cls}">${st.label}</span></div>
-      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(namaBarang)} <span style="color:#94a3b8">(garansi produk)</span><br>Tgl beli: ${new Date(j.waktu).toLocaleDateString(getDateLocale())} - <b>Garansi s/d: ${st.exp.toLocaleDateString(getDateLocale())}</b>${klaimTerpakai > 0 ? ` - ${klaimTerpakai}x klaim` : ''}<br>Telp: ${esc(j.cust_hp || '-')}</div>
+      <div style="font-size:12px;color:#475569;margin-top:2px">${id} - ${esc(namaBarang)} <span style="color:#94a3b8">(garansi produk)</span><br>Tgl beli: ${new Date(j.waktu).toLocaleDateString(getDateLocale())} - <b>Garansi s/d: ${st.exp.toLocaleDateString(getDateLocale())}</b>${klaimTerpakai > 0 ? ` - ${klaimTerpakai}/${MAX_KLAIM_PRODUK} ${t3('klaim', 'claimed', '次索赔')}` : ''}<br>Telp: ${esc(j.cust_hp || '-')}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${btnKlaim}</div></div>`;
   }).join('');
 
