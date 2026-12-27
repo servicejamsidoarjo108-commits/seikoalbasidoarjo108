@@ -275,10 +275,37 @@ function checkRequired(ids) {
 }
 document.addEventListener('input', e => { if (e.target && e.target.classList) e.target.classList.remove('input-error'); });
 
+let _sedangRedirectSesiHabis = false;
+function cekSesiHabisDanRedirect(err) {
+  if (!err || _sedangRedirectSesiHabis) return false;
+  const code = String(err.code || '');
+  if (code === '42501') return false; // Hak akses biasa / Mode Hapus terkunci — JANGAN redirect
+  const status = Number(err.status || err.statusCode || 0);
+  const msg = String(err.message || err || '');
+  const isSesiHabis = status === 401 || /jwt expired|invalid jwt|sesi tidak valid|auth session missing/i.test(msg);
+  if (!isSesiHabis) return false;
+  _sedangRedirectSesiHabis = true;
+  try {
+    flash(t3(
+      'Sesi login Anda telah habis. Silakan masuk kembali.',
+      'Your login session has expired. Please sign in again.',
+      '您的登录会话已过期，请重新登录。'
+    ), 'err');
+  } catch (_) { }
+  setTimeout(() => {
+    Promise.resolve(typeof logout === 'function' ? logout(true) : null)
+      .finally(() => { _sedangRedirectSesiHabis = false; });
+  }, 600);
+  return true;
+}
+
 // Jalankan query Supabase; lempar error bila gagal (supaya masuk ke catch)
 async function dbOk(query) {
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    cekSesiHabisDanRedirect(error);
+    throw error;
+  }
   return data;
 }
 
@@ -818,9 +845,9 @@ async function panggilRpcDenganOtorisasi(alasan, rpcName, args, opts = {}) {
 async function muatModalBarang() {
   try {
     const [p, sp, sb] = await Promise.all([
-      supabaseClient.rpc('get_modal_batch', { p_tipe: 'produk' }),
-      supabaseClient.rpc('get_modal_batch', { p_tipe: 'sparepart' }),
-      supabaseClient.rpc('get_modal_batch', { p_tipe: 'stok_baterai' })
+      isPemilik() ? supabaseClient.rpc('get_modal_batch', { p_tipe: 'produk' }) : Promise.resolve({ data: [] }),
+      isPemilik() ? supabaseClient.rpc('get_modal_batch', { p_tipe: 'sparepart' }) : Promise.resolve({ data: [] }),
+      isPemilik() ? supabaseClient.rpc('get_modal_batch', { p_tipe: 'stok_baterai' }) : Promise.resolve({ data: [] })
     ]);
     const map = rows => { const m = {}; (rows || []).forEach(r => { m[r.item_id] = r.harga_beli; }); return m; };
     const mp = map(p.data), msp = map(sp.data), msb = map(sb.data);
@@ -1907,6 +1934,7 @@ async function hapusServis(id) {
     flash('Servis dihapus & stok/kas dikembalikan secara atomik');
     tarikSemuaData();
   } catch (e) {
+    if (cekSesiHabisDanRedirect(e)) return;
     if (/hapus_servis_aman/i.test(e.message || '')) {
       return flash('Jalankan migrasi_perbaikan_keamanan.sql di Supabase terlebih dahulu.', 'err');
     }
@@ -2665,7 +2693,10 @@ async function catatLog(aksi, detail) {
     user_name: sessionStorage.getItem('ta_user') || 'guest',
     role: sessionStorage.getItem('ta_role') || 'guest', aksi, detail
   }]);
-  if (error) console.error('❌ GAGAL SIMPAN AUDIT LOG:', error.message);
+  if (error) {
+    console.error('❌ GAGAL SIMPAN AUDIT LOG:', error.message);
+    cekSesiHabisDanRedirect(error);
+  }
 }
 
 function renderAuditLog() {
