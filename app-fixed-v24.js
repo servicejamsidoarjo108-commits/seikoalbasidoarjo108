@@ -481,6 +481,7 @@ function applyRoleUI() {
   ['cardTambahBaterai', 'cardTambahSparePart'].forEach(id => tampil(id, r !== 'kasir'));
   document.body.classList.toggle('role-kasir', r === 'kasir');
   document.body.classList.toggle('role-admin', r === 'admin' || r === 'pemilik');
+  if (typeof sembunyikanDropdownGaransi === 'function') sembunyikanDropdownGaransi();
 }
 
 // Otorisasi admin/pemilik: meminta username+password, lalu MENJALANKAN RPC yang
@@ -499,24 +500,31 @@ function _otoTerjemahAlasan(alasan) {
   const map = l === 'zh' ? [
     [/Diskon\s+Rp\s*([\d.,]+)\s+melebihi batas kasir\s*\(maks\s+Rp\s*([\d.,]+)\)/i, '折扣 Rp $1 超出收银员权限（最高 Rp $2）'],
     [/Diskon\s+([\d.,]+)\s*%\s+melebihi batas kasir\s*\(maks\s+([\d.,]+)\s*%\)/i, '折扣 $1% 超出收银员权限（最高 $2%）'],
-    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan Admin\/Pemilik/i, '单据 $1 的商品保修已过期，需要管理员/店主授权'],
-    [/Klaim\/diskon harga baterai harus diproses oleh Admin atau Pemilik/i, '电池保修/折扣需由管理员或店主授权处理']
+    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan (?:Admin\/)?Pemilik/i, '单据 $1 的商品保修已过期，需要店主授权'],
+    [/Klaim\/diskon harga baterai harus diproses oleh (?:Admin atau )?Pemilik/i, '电池保修/折扣必须由店主授权处理'],
+    [/part\/baterai gratis tanpa jasa/i, '免工费赠送配件/电池需店主授权']
   ] : [
     [/Diskon\s+Rp\s*([\d.,]+)\s+melebihi batas kasir\s*\(maks\s+Rp\s*([\d.,]+)\)/i, 'Discount Rp $1 exceeds cashier limit (max Rp $2)'],
     [/Diskon\s+([\d.,]+)\s*%\s+melebihi batas kasir\s*\(maks\s+([\d.,]+)\s*%\)/i, 'Discount $1% exceeds cashier limit (max $2%)'],
-    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan Admin\/Pemilik/i, 'Product warranty on receipt $1 has expired, Admin/Owner approval required'],
-    [/Klaim\/diskon harga baterai harus diproses oleh Admin atau Pemilik/i, 'Battery warranty/discount must be approved by Admin or Owner']
+    [/Garansi produk nota\s+(\S+)\s+sudah habis,\s*butuh persetujuan (?:Admin\/)?Pemilik/i, 'Product warranty on receipt $1 has expired, Owner approval required'],
+    [/Klaim\/diskon harga baterai harus diproses oleh (?:Admin atau )?Pemilik/i, 'Battery warranty/discount must be approved by Owner'],
+    [/part\/baterai gratis tanpa jasa/i, 'Free parts/battery without service fee requires Owner approval']
   ];
   map.forEach(([rgx, rep]) => { t = t.replace(rgx, rep); });
   return t;
 }
 
-function mintaOtorisasiModal(alasan) {
+function mintaOtorisasiModal(alasan, opts = {}) {
+  const ownerOnly = !!opts?.ownerOnly;
   return new Promise(resolve => {
     let ov = $('modalOtorisasi');
     if (ov) ov.remove();
     const l = _otoLang();
-    const txt = {
+    const txt = ownerOnly ? {
+      id: { title: '🔒 OTORISASI KHUSUS PEMILIK', user: 'Username Pemilik', userPh: 'pemilik', pass: 'Password (tersembunyi)', batal: 'Batal', ok: 'Verifikasi' },
+      en: { title: '🔒 OWNER-ONLY AUTHORIZATION', user: 'Owner Username', userPh: 'owner', pass: 'Password (hidden)', batal: 'Cancel', ok: 'Verify' },
+      zh: { title: '🔒 仅限店主授权', user: '店主用户名', userPh: '店主', pass: '密码（已隐藏）', batal: '取消', ok: '验证' }
+    }[l] : {
       id: { title: '🔒 OTORISASI ADMIN / PEMILIK', user: 'Username', userPh: 'admin / pemilik', pass: 'Password (tersembunyi)', batal: 'Batal', ok: 'Verifikasi' },
       en: { title: '🔒 ADMIN / OWNER AUTHORIZATION', user: 'Username', userPh: 'admin / owner', pass: 'Password (hidden)', batal: 'Cancel', ok: 'Verify' },
       zh: { title: '🔒 管理员 / 店主授权', user: '用户名', userPh: '管理员 / 店主', pass: '密码（已隐藏）', batal: '取消', ok: '验证' }
@@ -543,7 +551,7 @@ function mintaOtorisasiModal(alasan) {
     const kirim = () => {
       const u = ($('otoUser').value || '').trim().toLowerCase();
       const p = $('otoPass').value || '';
-      if (!u || !p) return flash('Username dan password wajib diisi', 'err');
+      if (!u || !p) return flash(t3('Username dan password wajib diisi', 'Username and password are required', '必须填写用户名和密码'), 'err');
       selesai({ u, p });
     };
     $('otoBatal').onclick = () => selesai(null);
@@ -553,15 +561,16 @@ function mintaOtorisasiModal(alasan) {
   });
 }
 
-async function panggilRpcDenganOtorisasi(alasan, rpcName, args) {
+async function panggilRpcDenganOtorisasi(alasan, rpcName, args, opts = {}) {
+  const ownerOnly = !!opts?.ownerOnly;
   const l = _otoLang();
   const msg = {
-    id: { batal: 'Dibatalkan', noLib: 'Library Supabase tidak ditemukan', failLogin: 'Login otorisasi gagal: ', wrongStore: 'Akun otorisasi bukan dari toko ini', notAdmin: ' bukan Admin/Pemilik' },
-    en: { batal: 'Cancelled', noLib: 'Supabase library not found', failLogin: 'Authorization login failed: ', wrongStore: 'Authorization account does not belong to this store', notAdmin: ' is not an Admin/Owner' },
-    zh: { batal: '已取消', noLib: '未找到 Supabase 库', failLogin: '授权登录失败：', wrongStore: '该授权账号不属于本店', notAdmin: ' 不是管理员/店主' }
+    id: { batal: 'Dibatalkan', noLib: 'Library Supabase tidak ditemukan', failLogin: 'Login otorisasi gagal: ', wrongStore: 'Akun otorisasi bukan dari toko ini', notAdmin: ' bukan Admin/Pemilik', notOwner: ' bukan Pemilik (override ini khusus Pemilik)' },
+    en: { batal: 'Cancelled', noLib: 'Supabase library not found', failLogin: 'Authorization login failed: ', wrongStore: 'Authorization account does not belong to this store', notAdmin: ' is not an Admin/Owner', notOwner: ' is not an Owner (this override is Owner-only)' },
+    zh: { batal: '已取消', noLib: '未找到 Supabase 库', failLogin: '授权登录失败：', wrongStore: '该授权账号不属于本店', notAdmin: ' 不是管理员/店主', notOwner: ' 不是店主（此特批仅限店主）' }
   }[l];
 
-  const kred = await mintaOtorisasiModal(alasan);
+  const kred = await mintaOtorisasiModal(alasan, { ownerOnly });
   if (!kred) return { data: null, error: { message: msg.batal } };
   const { u, p } = kred;
 
@@ -574,7 +583,11 @@ async function panggilRpcDenganOtorisasi(alasan, rpcName, args) {
     const { data: profOto } = await tmp.from('profil_user').select('role, toko_id').eq('user_id', sesi.user.id).maybeSingle();
     const role = profOto?.role || tentukanRole(sesi.user, u);
     if (profOto && currentTenant.toko_id && profOto.toko_id !== currentTenant.toko_id) return { data: null, error: { message: msg.wrongStore } };
-    if (role !== 'admin' && role !== 'pemilik') return { data: null, error: { message: u + msg.notAdmin } };
+    if (ownerOnly) {
+      if (role !== 'pemilik') return { data: null, error: { message: u + msg.notOwner } };
+    } else if (role !== 'admin' && role !== 'pemilik') {
+      return { data: null, error: { message: u + msg.notAdmin } };
+    }
 
     const hasil = await tmp.rpc(rpcName, args);
     await catatLog('OTORISASI', `${alasan} - diproses oleh ${u}`);
@@ -1377,14 +1390,14 @@ function renderBateraiServisCart() {
 }
 
 function hitungTotalServis() {
-  const isKlaim = !!txt('sParentId');
-  const garansi = $('sGaransi')?.value;
-  const gratisJasa = isKlaim || garansi === 'garansi';
+  const isKlaim = !!txt('sParentId') || !!modeKlaimProdukJualId;
+  const garansi = (isPemilik() ? $('sGaransi')?.value : 'luar') || 'luar';
+  const gratisJasa = isKlaim || (isPemilik() && garansi === 'garansi');
   const jasa = gratisJasa ? 0 : num('sJasa');
   const totalParts = cartServis.reduce((s, c) => s + c.harga * c.qty, 0);
   const totalBaterai = cartBateraiServis.reduce((s, c) => s + c.harga * c.qty, 0);
   const totalBiaya = jasa + totalParts + totalBaterai;
-  const label = isKlaim ? `${rp(totalBiaya)} (Klaim)` : (gratisJasa ? `${rp(totalBiaya)} (Jasa Gratis)` : rp(totalBiaya));
+  const label = isKlaim ? `${rp(totalBiaya)} (${t3('Klaim', 'Claim', '索赔')})` : (gratisJasa ? `${rp(totalBiaya)} (${t3('Jasa Gratis', 'Free Labor', '免工费')})` : rp(totalBiaya));
   if ($('sTotalBiayaDisplay')) $('sTotalBiayaDisplay').innerText = label;
 }
 
@@ -1402,11 +1415,11 @@ function tambahKeKeranjangServis() {
   const kondisiFisik = listKondisi.length ? listKondisi.join(', ') : '-';
 
   const produk = txt('sProduk'), keluhan = txt('sKeluhan'), catatan = txt('sCatatan');
-  const garansi = $('sGaransi').value;
   const parentId = txt('sParentId');
   const isKlaim = !!parentId;
   const isKlaimProduk = !!modeKlaimProdukJualId;
   const parentJualId = modeKlaimProdukJualId;
+  const garansi = isPemilik() ? ($('sGaransi')?.value || 'luar') : 'luar';
 
   if (isKlaim) {
     const parent = db.servis.find(x => x.id === parentId);
@@ -1540,11 +1553,10 @@ async function simpanSemuaServis() {
     // catat DP & MDR, tambah poin, dan cek kuota klaim -- lihat rpc_servis.sql
     const rpcArgs = { p_items: items, p_dp: dpGroup, p_metode_dp: metodeDp, p_bank_id: bankId };
     let { data, error } = await supabaseClient.rpc('proses_simpan_servis', rpcArgs);
-    if (error && /persetujuan Admin\/Pemilik/i.test(error.message) && isKasir()) {
-      // Klaim garansi produk yang sudah lewat tanggal: RPC menolak kasir.
-      // Admin/pemilik memasukkan password, transaksi BENAR-BENAR diproses
-      // lewat sesi admin (bukan sekadar ditandai di browser).
-      const ulang = await panggilRpcDenganOtorisasi(error.message, 'proses_simpan_servis', rpcArgs);
+    if (error && /(persetujuan (?:Admin\/)?Pemilik|khusus Pemilik|otorisasi Pemilik|hanya Pemilik)/i.test(error.message) && !isPemilik()) {
+      // Override garansi habis / part-baterai gratis tanpa jasa / garansi manual:
+      // hanya Pemilik yang dapat menyetujui (dijalankan langsung lewat sesi Pemilik).
+      const ulang = await panggilRpcDenganOtorisasi(error.message, 'proses_simpan_servis', rpcArgs, { ownerOnly: true });
       data = ulang.data; error = ulang.error;
     }
     if (error) throw error;
@@ -1686,9 +1698,13 @@ function bisaKlaimGaransi(s) {
 function resetModeKlaim() {
   if ($('sParentId')) $('sParentId').value = '';
   if ($('sJasa')) $('sJasa').readOnly = false;
-  if ($('sGaransi')) $('sGaransi').disabled = false;
+  if ($('sGaransi')) {
+    $('sGaransi').value = 'luar';
+    $('sGaransi').disabled = false;
+  }
   const banner = $('klaimBanner');
   if (banner) banner.style.display = 'none';
+  if (typeof sembunyikanDropdownGaransi === 'function') sembunyikanDropdownGaransi();
 }
 
 function mulaiKlaimGaransi(id) {
@@ -1712,9 +1728,10 @@ function mulaiKlaimGaransi(id) {
 
 function batalKlaimGaransi() {
   resetModeKlaim();
-  $('sJasa').value = 0; $('sGaransi').value = 'garansi';
+  $('sJasa').value = 0;
+  if ($('sGaransi')) $('sGaransi').value = 'luar';
   ['sNama', 'sHp', 'sProduk', 'sKeluhan'].forEach(x => { if ($(x)) $(x).value = ''; });
-  hitungTotalServis(); flash('Klaim dibatalkan');
+  hitungTotalServis(); flash(t3('Klaim dibatalkan', 'Claim cancelled', '已取消索赔'));
 }
 
 // === BATERAI ===
@@ -1774,16 +1791,27 @@ function addBateraiCart() {
   // Hitung ulang status garansi tepat sebelum masuk keranjang agar tidak pernah stale
   cekKlaimBaterai(txt('bNama'));
 
+  const isKlaimItem = !!(statusKlaimAktif.tipe && statusKlaimAktif.tipe !== 'Normal');
+  const refBatId = isKlaimItem && window._lastRefBateraiId ? String(window._lastRefBateraiId) : null;
+
   const existing = cartBaterai.find(c => normText(c.produk) === normText(produk) && c.sbId === sbId);
   if (existing) {
-    if (existing.qty + 1 > sb.stok) return flash('Stok baterai tidak mencukupi!', 'err');
+    if (existing.qty + 1 > sb.stok) return flash(t3('Stok baterai tidak mencukupi!', 'Insufficient battery stock!', '电池库存不足！'), 'err');
     existing.qty += 1;
+    if (refBatId && !existing.klaimBateraiId) existing.klaimBateraiId = refBatId;
   } else {
-    cartBaterai.push({ produk, sbId, tipe: sb.tipe, harga: Math.round((sb.harga_jual || 0) * statusKlaimAktif.multiplier), qty: 1, jenisKlaim: statusKlaimAktif.tipe });
+    cartBaterai.push({
+      produk, sbId, tipe: sb.tipe,
+      harga: Math.round((sb.harga_jual || 0) * statusKlaimAktif.multiplier),
+      qty: 1,
+      jenisKlaim: statusKlaimAktif.tipe,
+      klaimBateraiId: refBatId,
+      klaimKode: null
+    });
   }
   $('bProduk').value = ''; $('bTipeSel').value = '';
   renderBateraiCart();
-  flash('Baterai berhasil ditambahkan ke list');
+  flash(t3('Baterai berhasil ditambahkan ke list', 'Battery added to list', '电池已添加到列表'));
 }
 
 function renderBateraiCart() {
@@ -1839,8 +1867,8 @@ function buatKodeKlaim() {
 
 async function simpanBaterai() {
   if (isSavingBaterai) return;
-  if (!checkRequired(['bNama'])) return flash('Nama Pelanggan wajib diisi', 'err');
-  if (!cartBaterai.length) return flash('Keranjang baterai masih kosong', 'err');
+  if (!checkRequired(['bNama'])) return flash(t3('Nama Pelanggan wajib diisi', 'Customer Name is required', '必须填写客户姓名'), 'err');
+  if (!cartBaterai.length) return flash(t3('Keranjang baterai masih kosong', 'Battery cart is empty', '电池购物车为空'), 'err');
 
   const nama = formatNama($('bNama').value), telp = txt('bHp');
   const metode = $('metodeBaterai').value;
@@ -1858,41 +1886,61 @@ async function simpanBaterai() {
 
   isSavingBaterai = true;
   try {
-    const items = cartBaterai.map(c => ({ produk: c.produk, sb_id: c.sbId, harga: c.harga, qty: c.qty, jenis_klaim: c.jenisKlaim }));
+    const adaKlaim = cartBaterai.some(c => c.jenisKlaim && c.jenisKlaim !== 'Normal');
+    const refBateraiId = cartBaterai.find(c => c.klaimBateraiId)?.klaimBateraiId
+      || (window._lastRefBateraiId ? String(window._lastRefBateraiId) : null);
+
+    if (adaKlaim && refBateraiId) {
+      const teksPrompt = t3(
+        '🔐 Minta pelanggan menyebutkan/mengetik KODE KLAIM dari WA E-Warranty:',
+        '🔐 Ask the customer to provide/enter the CLAIM CODE from E-Warranty WA:',
+        '🔐 请顾客提供/输入电子保修单（WA）上的索赔码：'
+      );
+      const inputKode = prompt(teksPrompt);
+      if (!inputKode || !inputKode.trim()) {
+        isSavingBaterai = false;
+        return flash(t3('Klaim dibatalkan: Kode klaim wajib diisi', 'Claim cancelled: Claim code is required', '索赔已取消：必须填写索赔码'), 'err');
+      }
+      const kodeBersih = inputKode.trim().toUpperCase();
+      // verifikasi_kode_klaim bersifat read-only; pemotongan kuota atomik dilakukan di RPC proses_ganti_baterai
+      const { data: cek, error: errCek } = await supabaseClient.rpc('verifikasi_kode_klaim', {
+        p_baterai_id: refBateraiId,
+        p_kode: kodeBersih
+      });
+      if (errCek || !cek?.ok) {
+        isSavingBaterai = false;
+        return flash('❌ ' + (cek?.msg || errCek?.message || t3('Kode klaim tidak cocok', 'Invalid claim code', '索赔码不匹配')), 'err');
+      }
+      cartBaterai.forEach(c => {
+        if (c.jenisKlaim && c.jenisKlaim !== 'Normal') {
+          c.klaimBateraiId = c.klaimBateraiId || refBateraiId;
+          c.klaimKode = kodeBersih;
+        }
+      });
+      flash(t3(`✅ Kode klaim valid! Sisa kuota: ${cek.sisa}`, `✅ Valid claim code! Remaining quota: ${cek.sisa}`, `✅ 索赔码有效！剩余次数：${cek.sisa}`));
+    }
+
+    const items = cartBaterai.map(c => {
+      const itemPayload = { produk: c.produk, sb_id: c.sbId, harga: c.harga, qty: c.qty, jenis_klaim: c.jenisKlaim };
+      if (c.klaimBateraiId) itemPayload.klaim_baterai_id = String(c.klaimBateraiId);
+      if (c.klaimKode) itemPayload.klaim_kode = String(c.klaimKode);
+      return itemPayload;
+    });
     const rpcArgs = {
       p_items: items, p_customer: nama, p_telp: telp || null, p_tgl_ganti: tglGanti,
       p_garansi_bulan: garansi, p_metode: metode, p_bank_id: bankId
     };
-    const adaKlaim = items.some(x => x.jenis_klaim && x.jenis_klaim !== 'Normal');
-    if (adaKlaim && window._lastRefBateraiId) {
-    const langAktif = localStorage.getItem('ta_lang') || 'id';
-const teksPrompt = {
-  id: '🔐 Minta pelanggan menyebutkan/mengetik KODE KLAIM dari WA E-Warranty:',
-  en: '🔐 Ask the customer to provide/enter the CLAIM CODE from E-Warranty WA:',
-  zh: '🔐 请顾客提供/输入电子保修单（WA）上的索赔码：'
-}[langAktif] || '🔐 Minta pelanggan menyebutkan/mengetik KODE KLAIM dari WA E-Warranty:';
-const inputKode = prompt(teksPrompt);
-      if (!inputKode) {
-        isSavingBaterai = false;
-        return flash('Klaim dibatalkan: Kode klaim wajib diisi', 'err');
-      }
-    const { data: cek, error: errCek } = await supabaseClient.rpc('verifikasi_kode_klaim', {
-        p_baterai_id: String(window._lastRefBateraiId),
-        p_kode: inputKode.trim()
-      });
-      if (errCek || !cek?.ok) {
-        isSavingBaterai = false;
-        return flash('❌ ' + (cek?.msg || errCek?.message || 'Kode klaim tidak cocok'), 'err');
-      }
-      flash(`✅ Kode klaim valid! Sisa kuota: ${cek.sisa}`);
-    }
+
     let { data, error } = await supabaseClient.rpc('proses_ganti_baterai', rpcArgs);
-    if (error && /diproses oleh Admin atau Pemilik/i.test(error.message) && isKasir()) {
-      // Harga di bawah normal (klaim/garansi): RPC menolak kasir. Admin/pemilik
-      // memasukkan password, dan transaksi BENAR-BENAR dijalankan oleh RPC sebagai admin.
+    if (error && /(diproses oleh (?:Admin atau )?Pemilik|khusus Pemilik|persetujuan Pemilik|hanya Pemilik)/i.test(error.message) && !isPemilik()) {
+      // Harga di bawah normal / klaim tanpa kode valid: hanya Pemilik yang dapat melakukan override.
       const ulang = await panggilRpcDenganOtorisasi(
-        `Klaim baterai ${nama}: normal ${rp(totalHargaNormal)}, dibayar ${rp(totalBiaya)}`,
-        'proses_ganti_baterai', rpcArgs
+        t3(
+          `Klaim/diskon baterai ${nama}: normal ${rp(totalHargaNormal)}, dibayar ${rp(totalBiaya)}`,
+          `Battery claim/discount ${nama}: normal ${rp(totalHargaNormal)}, paid ${rp(totalBiaya)}`,
+          `电池保修/折扣 ${nama}：原价 ${rp(totalHargaNormal)}，实付 ${rp(totalBiaya)}`
+        ),
+        'proses_ganti_baterai', rpcArgs, { ownerOnly: true }
       );
       data = ulang.data; error = ulang.error;
     }
@@ -1900,24 +1948,25 @@ const inputKode = prompt(teksPrompt);
 
     await catatLog('BATERAI', `Ganti baterai ${items.length} item untuk ${nama} (${rp(data.total)})`);
     catatKomisiOtomatis('baterai', data.items?.[0]?.id || 'BAT', items.reduce((a, x) => a + (x.qty || 1), 0), `Ganti baterai ${nama}`);
-    const listCetak = data.items.map((h, i) => ({ ...items[i], id: h.id, tgl_expired: h.tgl_expired, biaya: h.biaya }));
-    try { cetakStrukGabunganBaterai(listCetak, nama, telp, data.total); } catch (e) { console.error(e); flash('Data tersimpan, tetapi struk gagal dicetak: ' + e.message, 'err'); }
-        // Buat kode klaim rahasia & kirim e-warranty otomatis via Fonnte (khusus transaksi normal bergaransi)
+    const listCetak = (data.items || []).map((h, i) => ({
+      ...items[i],
+      id: h.id,
+      group_id: h.group_id || data.group_id || h.id,
+      tgl_expired: h.tgl_expired,
+      biaya: h.biaya,
+      kode_klaim: h.kode_klaim || null
+    }));
+    try { cetakStrukGabunganBaterai(listCetak, nama, telp, data.total); } catch (e) { console.error(e); flash(t3('Data tersimpan, tetapi struk gagal dicetak: ', 'Data saved, but receipt failed to print: ', '数据已保存，但小票打印失败：') + e.message, 'err'); }
+
+    // Ambil kode klaim yang dibuat otomatis oleh server (RPC proses_ganti_baterai) untuk WA E-Warranty Fonnte
     if (garansi > 0 && telp) {
       const daftarKode = [];
       for (const item of listCetak) {
-        if (!item.jenis_klaim || item.jenis_klaim === 'Normal') {
-          const kode = buatKodeKlaim();
-          await supabaseClient.from('garansi_kode').insert({
-            toko_id: currentTenant.toko_id,
-            baterai_id: String(item.id),
-            kode: kode,
-            kuota: 1 // ubah ke 2 jika ingin kuota klaim 2x
-          });
-          daftarKode.push(`• ${item.produk}: *${kode}* (Exp: ${item.tgl_expired || '-'})`);
+        if ((!item.jenis_klaim || item.jenis_klaim === 'Normal') && item.kode_klaim) {
+          daftarKode.push(`• ${item.produk}: *${item.kode_klaim}* (Exp: ${item.tgl_expired || '-'})`);
         }
       }
-           if (daftarKode.length) {
+      if (daftarKode.length) {
         const notaBatId = listCetak[0]?.group_id || listCetak[0]?.id || '';
         const linkNotaBat = notaBatId ? `\n\n📄 *Kartu E-Warranty & PDF:*\nhttps://horopos.com/nota/?id=${encodeURIComponent(notaBatId)}` : '';
         const linkNotaEn  = notaBatId ? `\n\n📄 *E-Warranty Card & PDF:*\nhttps://horopos.com/nota/?id=${encodeURIComponent(notaBatId)}` : '';
@@ -1927,7 +1976,7 @@ const inputKode = prompt(teksPrompt);
           id: `Halo ${nama},\nTerima kasih telah mengganti baterai jam tangan Anda.\n\n*E-WARRANTY & KODE KLAIM*\n${daftarKode.join('\n')}\n\nSimpan pesan ini. Tunjukkan kode di atas saat melakukan klaim garansi.${linkNotaBat}`,
           en: `Hello ${nama},\nThank you for replacing your watch battery with us.\n\n*E-WARRANTY & CLAIM CODE*\n${daftarKode.join('\n')}\n\nPlease save this message and show the code above when claiming your warranty.${linkNotaEn}`,
           zh: `您好 ${nama}，\n感谢您在本店更换手表电池。\n\n*电子保修单与索赔码*\n${daftarKode.join('\n')}\n\n请保存此消息，申请保修时请出示以上索赔码。${linkNotaZh}`
-        }[localStorage.getItem('ta_lang') || 'id'];
+        }[getLangAktif()];
         openWA(telp, pesanWA, true);
       }
     }
@@ -1936,10 +1985,11 @@ const inputKode = prompt(teksPrompt);
     renderBateraiCart();
     ['bNama', 'bHp', 'bProduk'].forEach(id => { if ($(id)) $(id).value = ''; });
     statusKlaimAktif = { multiplier: 1, tipe: 'Normal' };
+    window._lastRefBateraiId = null;
     if ($('infoKlaimBaterai')) $('infoKlaimBaterai').style.display = 'none';
     tarikSemuaData();
   } catch (e) {
-    flash('Gagal: ' + e.message, 'err');
+    flash(t3('Gagal: ', 'Failed: ', '失败：') + (e?.message || e), 'err');
     tarikSemuaData();
   } finally { isSavingBaterai = false; }
 }
@@ -3953,7 +4003,7 @@ function mulaiKlaimGaransiProduk(jualId) {
 
   const st = statusGaransiProduk(j);
   if (st.sisa < 0) {
-    if (!confirm(t3(`⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nJangan janjikan gratis sebelum disetujui Admin/Pemilik (wajib otorisasi saat simpan).\n\nLanjutkan?`, `⚠️ WARRANTY EXPIRED WARNING\n\nWarranty for receipt ${j.id} expired ${Math.abs(st.sisa)} day(s) ago.\nDo not promise free service before Admin/Owner approval (authorization required on save).\n\nContinue?`, `⚠️ 保修已过期警告\n\n单据 ${j.id} 的保修期已过期 ${Math.abs(st.sisa)} 天。\n未经管理员/店主批准请勿承诺免费（保存时需授权）。\n\n是否继续？`))) return;
+    if (!confirm(t3(`⚠️ PERINGATAN GARANSI HABIS\n\nGaransi nota ${j.id} sudah lewat ${Math.abs(st.sisa)} hari.\nJangan janjikan gratis sebelum disetujui Pemilik (wajib otorisasi Pemilik saat simpan).\n\nLanjutkan?`, `⚠️ WARRANTY EXPIRED WARNING\n\nWarranty for receipt ${j.id} expired ${Math.abs(st.sisa)} day(s) ago.\nDo not promise free service before Owner approval (Owner authorization required on save).\n\nContinue?`, `⚠️ 保修已过期警告\n\n单据 ${j.id} 的保修期已过期 ${Math.abs(st.sisa)} 天。\n未经店主批准请勿承诺免费（保存时需店主授权）。\n\n是否继续？`))) return;
   }
 
   let namaBarang = j.items?.[0]?.nama || '-';
@@ -3973,14 +4023,16 @@ function mulaiKlaimGaransiProduk(jualId) {
   const banner = $('klaimBanner');
   if (banner) { banner.style.display = 'block'; banner.innerHTML = `<b>${t3('MODE KLAIM GARANSI PRODUK', 'PRODUCT WARRANTY CLAIM MODE', '商品保修索赔模式')}</b> - ${t3('Dari nota', 'From receipt', '来自单据')}: ${esc(j.id)}<br><button class="btn-sm danger" onclick="batalKlaimGaransiProduk()">${t3('Batal Klaim', 'Cancel Claim', '取消索赔')}</button>`; }
   bukaMenu('servis'); window.scrollTo(0, 0); hitungTotalServis();
-  flash('Mode klaim garansi produk aktif. Isi keluhan lalu "Tambah Jam Ini ke List".');
+  flash(t3('Mode klaim garansi produk aktif. Isi keluhan lalu "Tambah Jam Ini ke List".', 'Product warranty claim mode active. Fill in the issue then click "Add Watch to List".', '商品保修索赔模式已开启。请填写故障后点击“添加到列表”。'));
 }
 function batalKlaimGaransiProduk() {
   modeKlaimProdukJualId = '';
-  $('sJasa').value = 0; $('sJasa').readOnly = false; $('sGaransi').value = 'garansi'; $('sGaransi').disabled = false;
+  $('sJasa').value = 0; $('sJasa').readOnly = false;
+  if ($('sGaransi')) { $('sGaransi').value = 'luar'; $('sGaransi').disabled = false; }
   ['sNama', 'sHp', 'sProduk', 'sKeluhan'].forEach(x => { if ($(x)) $(x).value = ''; });
   const banner = $('klaimBanner'); if (banner) banner.style.display = 'none';
-  hitungTotalServis(); flash('Klaim dibatalkan');
+  if (typeof sembunyikanDropdownGaransi === 'function') sembunyikanDropdownGaransi();
+  hitungTotalServis(); flash(t3('Klaim dibatalkan', 'Claim cancelled', '已取消索赔'));
 }
 
 function renderCekGaransi() {
@@ -5538,7 +5590,7 @@ function bukaModalAmbilServis(id) {
       otpOkFlash: 'PIN OTP valid',
       otpErrSend: 'Gagal kirim PIN: ',
       errNamaDulu: 'Isi nama saudara/kurir terlebih dahulu sebelum kirim PIN',
-      bypassAdmin: 'Override Admin/Pemilik (HP pemilik tidak aktif / darurat)',
+      bypassAdmin: 'Override Pemilik (HP pemilik tidak aktif / darurat)',
       fotoOpt: 'Bukti Foto Serah Terima (Opsional)',
       fotoRec: 'Bukti Foto Serah Terima / KTP (Disarankan)',
       fotoReq: 'Bukti Foto Unit & Kurir (Wajib) *',
@@ -5576,7 +5628,7 @@ function bukaModalAmbilServis(id) {
       otpOkFlash: 'OTP PIN valid',
       otpErrSend: 'Failed to send PIN: ',
       errNamaDulu: 'Enter representative/courier name first before sending PIN',
-      bypassAdmin: 'Admin/Owner Override (Owner phone off / emergency)',
+      bypassAdmin: 'Owner Override (Owner phone off / emergency)',
       fotoOpt: 'Handover Proof Photo (Optional)',
       fotoRec: 'Handover / ID Proof Photo (Recommended)',
       fotoReq: 'Watch & Courier Proof Photo (Required) *',
@@ -5614,7 +5666,7 @@ function bukaModalAmbilServis(id) {
       otpOkFlash: '验证码有效',
       otpErrSend: '发送验证码失败：',
       errNamaDulu: '发送验证码前请先填写代领人/快递员姓名',
-      bypassAdmin: '管理员/店主特批（表主手机关机/紧急情况）',
+      bypassAdmin: '店主特批（表主手机关机/紧急情况）',
       fotoOpt: '交接凭证照片（选填）',
       fotoRec: '交接/证件凭证照片（建议）',
       fotoReq: '手表与快递员交接照片（必填）*',
@@ -5642,7 +5694,7 @@ function bukaModalAmbilServis(id) {
   ov.id = 'modalAmbilServis';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.84);z-index:9800;overflow-y:auto;padding:14px;';
 
-  const isPrivileged = typeof isAdmin === 'function' && isAdmin();
+  const isPrivileged = typeof isPemilik === 'function' && isPemilik();
 
   ov.innerHTML = `
     <div style="background:#fff;color:#0f172a;border:2px solid #0f1f3d;border-radius:14px;max-width:490px;width:100%;margin:2vh auto;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.5);">
@@ -5918,7 +5970,7 @@ function bukaModalAmbilServis(id) {
     }
 
     if (modeAmbil !== 'pemilik') {
-      const bypass = !!$('chkBypassOtpAdmin')?.checked;
+      const bypass = isPrivileged && !!$('chkBypassOtpAdmin')?.checked;
       if (!otpTerverifikasi && !bypass) {
         return flash(T.errOtpReq, 'err');
       }
@@ -7492,15 +7544,31 @@ async function simpanBateraiGratisManual() {
 function sembunyikanDropdownGaransi() {
   const sel = document.getElementById('sGaransi');
   if (!sel) return;
-  // Pilih otomatis opsi selain "garansi" (Luar Garansi)
-  const opsiLuar = Array.from(sel.options).find(o => o.value !== 'garansi');
-  if (opsiLuar && !document.getElementById('sParentId')?.value) {
-    sel.value = opsiLuar.value;
-  }
-  // Sembunyikan kotak dropdown + labelnya, biarkan Biaya Jasa melebar rapi
   const wrap = sel.parentElement;
-  if (wrap) wrap.style.display = 'none';
-  if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '1fr';
+  const optGaransi = Array.from(sel.options).find(o => o.value === 'garansi');
+  const opsiLuar = Array.from(sel.options).find(o => o.value !== 'garansi');
+  const sedangKlaim = !!(document.getElementById('sParentId')?.value || (typeof modeKlaimProdukJualId !== 'undefined' && modeKlaimProdukJualId));
+  const pemilik = typeof isPemilik === 'function' && isPemilik();
+
+  if (pemilik) {
+    if (optGaransi) { optGaransi.disabled = false; optGaransi.hidden = false; }
+    if (wrap) wrap.style.display = '';
+    if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '';
+    if (sedangKlaim) {
+      if (opsiLuar) sel.value = opsiLuar.value;
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      if (!sel.value && opsiLuar) sel.value = opsiLuar.value;
+    }
+  } else {
+    // Kasir & Admin: nonaktifkan & sembunyikan opsi manual 'garansi' (hanya boleh lewat tombol Klaim Garansi)
+    if (optGaransi) { optGaransi.disabled = true; optGaransi.hidden = true; }
+    if (opsiLuar) sel.value = opsiLuar.value;
+    sel.disabled = true;
+    if (wrap) wrap.style.display = 'none';
+    if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '1fr';
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => setTimeout(sembunyikanDropdownGaransi, 450));
@@ -9568,4 +9636,3 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     };
   }
 })();
-
