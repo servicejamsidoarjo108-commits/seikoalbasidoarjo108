@@ -1237,6 +1237,25 @@
   </div>
 </div>
 
+<!-- MODAL OTP MODE HAPUS -->
+<div id="modalModeHapus" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;max-width:400px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="mhTitle" style="margin:0;font-size:16px;color:#0f172a;">🔒 Buka Mode Hapus</h3>
+      <button type="button" onclick="tutupModalModeHapus()" style="background:none;border:none;font-size:20px;line-height:1;color:#64748b;cursor:pointer;">✕</button>
+    </div>
+    <p id="mhDesc" style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.45;">Kirim kode OTP 6 digit ke Telegram Pemilik untuk membuka tombol hapus sementara.</p>
+    <button type="button" id="btnKirimOtpModeHapus" class="btn-sm blue" onclick="kirimOtpModeHapus()" style="width:100%;padding:10px;font-size:13px;font-weight:700;margin-bottom:10px;">📩 Kirim Kode ke Telegram Pemilik</button>
+    <div id="mhStatus" style="font-size:12px;min-height:18px;margin-bottom:12px;color:#475569;"></div>
+    <label id="mhLabelKode" for="inputOtpModeHapus" style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">Kode OTP (6 Digit)</label>
+    <input type="text" id="inputOtpModeHapus" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="form-control" placeholder="000000" style="text-align:center;font-size:20px;letter-spacing:6px;font-weight:800;margin-bottom:14px;" onkeydown="if(event.key==='Enter')verifikasiOtpModeHapus()">
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" id="btnBatalModeHapus" class="btn-sm ghost" onclick="tutupModalModeHapus()">Batal</button>
+      <button type="button" id="btnVerifOtpModeHapus" class="btn-sm danger" onclick="verifikasiOtpModeHapus()">🔓 Verifikasi &amp; Buka Mode Hapus</button>
+    </div>
+  </div>
+</div>
+
 <div id="cloudStatus" style="position:fixed;bottom:5px;left:5px;font-size:9px;color:#22c55e;z-index:999;background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px;opacity:0.15;transition:opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.15'">Cloud Connected</div>
 
 <!-- PENANGKAP ERROR BOOT -->
@@ -1276,7 +1295,7 @@
 
 <!-- LOGIKA APLIKASI -->
 <script src="js/kamus-bahasa.js?v=9"></script>
-<script src="app-fixed-v24.js?v=180" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="app-fixed-v24.js?v=181" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=20"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>

@@ -456,6 +456,211 @@ const isPemilik = () => getRole() === 'pemilik';
 const isAdmin = () => ['admin', 'pemilik'].includes(getRole());
 const isKasir = () => getRole() === 'kasir';
 
+// === MODE HAPUS TERKUNCI OTP TELEGRAM (HANYA DI MEMORI) ===
+window._modeHapus = { aktif: false, expiresAt: 0, timer: null };
+
+function isModeHapusAktif() {
+  return !!(window._modeHapus && window._modeHapus.aktif && Date.now() < window._modeHapus.expiresAt);
+}
+
+function pesanModeHapusTerkunci() {
+  return t3(
+    'Mode Hapus terkunci. Buka lewat tombol 🔒 Mode Hapus (OTP Telegram).',
+    'Delete Mode is locked. Unlock via 🔒 Delete Mode (Telegram OTP).',
+    '删除模式已锁定。请通过 🔒 删除模式（Telegram 验证码）解锁。'
+  );
+}
+
+function formatSisaModeHapus(ms) {
+  const totalDetik = Math.max(0, Math.ceil(ms / 1000));
+  const menit = String(Math.floor(totalDetik / 60)).padStart(2, '0');
+  const detik = String(totalDetik % 60).padStart(2, '0');
+  return `${menit}:${detik}`;
+}
+
+function updateTombolModeHapus() {
+  const btn = $('btnModeHapus');
+  if (!btn) return;
+  const loggedIn = !!getRole();
+  btn.style.display = loggedIn ? '' : 'none';
+  if (!loggedIn) return;
+
+  if (isModeHapusAktif()) {
+    const sisa = formatSisaModeHapus(window._modeHapus.expiresAt - Date.now());
+    btn.textContent = `🔓 ${t3('Mode Hapus', 'Delete Mode', '删除模式')} (${sisa})`;
+    btn.style.background = '#dc2626';
+    btn.style.color = '#ffffff';
+    btn.style.border = '1px solid #fca5a5';
+    btn.title = t3('Klik untuk mengunci kembali Mode Hapus', 'Click to lock Delete Mode again', '点击重新锁定删除模式');
+  } else {
+    btn.textContent = `🔒 ${t3('Mode Hapus', 'Delete Mode', '删除模式')}`;
+    btn.style.background = 'rgba(255,255,255,0.14)';
+    btn.style.color = '#ffffff';
+    btn.style.border = '1px solid rgba(255,255,255,0.25)';
+    btn.title = t3('Buka Mode Hapus dengan OTP Telegram Pemilik', 'Unlock Delete Mode with Owner Telegram OTP', '使用店主 Telegram 验证码解锁删除模式');
+  }
+}
+
+function kunciModeHapus(diam = false, karenaHabis = false) {
+  if (window._modeHapus && window._modeHapus.timer) {
+    clearInterval(window._modeHapus.timer);
+  }
+  window._modeHapus = { aktif: false, expiresAt: 0, timer: null };
+  updateTombolModeHapus();
+  if (!diam) {
+    if (typeof render === 'function') render();
+    if (karenaHabis) {
+      flash(t3(
+        'Waktu Mode Hapus habis. Tombol hapus otomatis dikunci kembali.',
+        'Delete Mode expired. Delete buttons are automatically locked again.',
+        '删除模式时间已到，删除按钮已自动重新锁定。'
+      ), 'err');
+    } else {
+      flash(t3(
+        'Mode Hapus dikunci kembali.',
+        'Delete Mode locked again.',
+        '删除模式已重新锁定。'
+      ));
+    }
+  }
+}
+
+function aktifkanModeHapus(durasiDetik = 300) {
+  if (window._modeHapus && window._modeHapus.timer) {
+    clearInterval(window._modeHapus.timer);
+  }
+  const durasi = Math.max(10, Number(durasiDetik) || 300);
+  window._modeHapus = {
+    aktif: true,
+    expiresAt: Date.now() + durasi * 1000,
+    timer: null
+  };
+  window._modeHapus.timer = setInterval(() => {
+    if (!isModeHapusAktif()) {
+      kunciModeHapus(false, true);
+    } else {
+      updateTombolModeHapus();
+    }
+  }, 1000);
+  updateTombolModeHapus();
+  tutupModalModeHapus();
+  if (typeof render === 'function') render();
+  const menit = Math.round(durasi / 60);
+  flash(t3(
+    `Mode Hapus dibuka selama ${menit} menit. Hati-hati saat menghapus data!`,
+    `Delete Mode unlocked for ${menit} minutes. Be careful when deleting data!`,
+    `删除模式已解锁 ${menit} 分钟。删除数据时请务必小心！`
+  ));
+}
+
+function klikTombolModeHapus() {
+  if (isModeHapusAktif()) {
+    kunciModeHapus(false, false);
+  } else {
+    bukaModalModeHapus();
+  }
+}
+
+function bukaModalModeHapus() {
+  const modal = $('modalModeHapus');
+  if (!modal) return;
+  if ($('mhTitle')) $('mhTitle').textContent = `🔒 ${t3('Buka Mode Hapus', 'Unlock Delete Mode', '解锁删除模式')}`;
+  if ($('mhDesc')) $('mhDesc').textContent = t3(
+    'Kirim kode OTP 6 digit ke Telegram Pemilik untuk membuka tombol hapus sementara.',
+    'Send a 6-digit OTP code to Owner Telegram to temporarily unlock delete buttons.',
+    '向店主 Telegram 发送 6 位验证码以临时解锁删除按钮。'
+  );
+  if ($('btnKirimOtpModeHapus')) {
+    $('btnKirimOtpModeHapus').textContent = `📩 ${t3('Kirim Kode ke Telegram Pemilik', 'Send Code to Owner Telegram', '发送验证码到店主 Telegram')}`;
+    $('btnKirimOtpModeHapus').disabled = false;
+  }
+  if ($('mhLabelKode')) $('mhLabelKode').textContent = t3('Kode OTP (6 Digit)', 'OTP Code (6 Digits)', '验证码（6位数字）');
+  if ($('btnBatalModeHapus')) $('btnBatalModeHapus').textContent = t3('Batal', 'Cancel', '取消');
+  if ($('btnVerifOtpModeHapus')) {
+    $('btnVerifOtpModeHapus').textContent = `🔓 ${t3('Verifikasi & Buka Mode Hapus', 'Verify & Unlock Delete Mode', '验证并解锁删除模式')}`;
+    $('btnVerifOtpModeHapus').disabled = false;
+  }
+  if ($('mhStatus')) { $('mhStatus').textContent = ''; $('mhStatus').style.color = '#475569'; }
+  if ($('inputOtpModeHapus')) $('inputOtpModeHapus').value = '';
+  modal.style.display = 'flex';
+}
+
+function tutupModalModeHapus() {
+  const modal = $('modalModeHapus');
+  if (modal) modal.style.display = 'none';
+}
+
+async function kirimOtpModeHapus() {
+  const btn = $('btnKirimOtpModeHapus');
+  const statusEl = $('mhStatus');
+  if (!supabaseClient) return;
+  if (btn) btn.disabled = true;
+  if (statusEl) {
+    statusEl.style.color = '#2563eb';
+    statusEl.textContent = t3('Mengirim kode ke Telegram Pemilik...', 'Sending code to Owner Telegram...', '正在向店主 Telegram 发送验证码...');
+  }
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('otp-mode-hapus', {
+      body: { action: 'request' }
+    });
+    if (error || !data?.ok) {
+      const msg = data?.error || data?.message || error?.message || t3('Gagal mengirim kode OTP.', 'Failed to send OTP code.', '发送验证码失败。');
+      if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = msg; }
+      return;
+    }
+    if (statusEl) {
+      statusEl.style.color = '#16a34a';
+      statusEl.textContent = data.message || t3('Kode OTP berhasil dikirim ke Telegram Pemilik.', 'OTP code sent to Owner Telegram.', '验证码已成功发送到店主 Telegram。');
+    }
+    if ($('inputOtpModeHapus')) $('inputOtpModeHapus').focus();
+  } catch (e) {
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = e?.message || t3('Gagal mengirim kode OTP.', 'Failed to send OTP code.', '发送验证码失败。');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function verifikasiOtpModeHapus() {
+  const input = $('inputOtpModeHapus');
+  const btn = $('btnVerifOtpModeHapus');
+  const statusEl = $('mhStatus');
+  const kode = (input?.value || '').replace(/\D/g, '').trim();
+  if (!/^\d{6}$/.test(kode)) {
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = t3('Masukkan 6 digit kode OTP angka.', 'Enter a 6-digit numeric OTP code.', '请输入 6 位数字验证码。');
+    }
+    return;
+  }
+  if (!supabaseClient) return;
+  if (btn) btn.disabled = true;
+  if (statusEl) {
+    statusEl.style.color = '#2563eb';
+    statusEl.textContent = t3('Memverifikasi kode OTP...', 'Verifying OTP code...', '正在验证验证码...');
+  }
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('otp-mode-hapus', {
+      body: { action: 'verify', kode }
+    });
+    if (error || !data?.ok) {
+      const msg = data?.error || data?.message || error?.message || t3('Kode OTP salah atau kadaluarsa.', 'Invalid or expired OTP code.', '验证码错误或已过期。');
+      if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = msg; }
+      return;
+    }
+    aktifkanModeHapus(data.durasi_detik || 300);
+  } catch (e) {
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = e?.message || t3('Verifikasi OTP gagal.', 'OTP verification failed.', '验证码验证失败。');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function tentukanRole(authUser, username) {
   const meta = authUser?.app_metadata?.role;
   if (['pemilik', 'admin', 'kasir'].includes(meta)) return meta;
@@ -466,6 +671,7 @@ function tentukanRole(authUser, username) {
 
 function applyRoleUI() {
   const r = getRole();
+  updateTombolModeHapus();
   pasangUIHitungStok();
   aturTombolHitungStok();
   if (isPemilik()) pasangUIPembelian();
@@ -894,6 +1100,8 @@ async function logout(paksa = false) {
     await supabaseClient.auth.signOut();
   }
   if (sesiCheckTimer) { clearInterval(sesiCheckTimer); sesiCheckTimer = null; }
+  kunciModeHapus(true);
+  tutupModalModeHapus();
   localStorage.removeItem('ta_session_token');
   localStorage.removeItem('ta_uid');
   sessionStorage.clear();
@@ -1032,6 +1240,7 @@ function editProduk(id) {
 }
 
 async function hapusProduk(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus produk', 'err');
   if (!confirm(t3('Hapus produk ini?', 'Delete this product?', '确定删除此商品吗？'))) return;
   try {
@@ -1668,6 +1877,7 @@ async function ubahStatusServis(id) {
 }
 
 async function hapusServis(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isAdmin()) return flash('Akses ditolak.', 'err');
   const s = db.servis.find(x => x.id === id);
   if (!s) return;
@@ -1996,6 +2206,7 @@ async function simpanBaterai() {
 
 
 async function hapusBaterai(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
   if (!confirm(t3('Hapus data riwayat baterai ini?', 'Delete this battery history record?', '确定删除此电池历史记录吗？'))) return;
   try {
@@ -2024,6 +2235,7 @@ async function editStokBaterai(id) {
 
 
 async function hapusStokBaterai(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
   if (!confirm(t3('Hapus tipe baterai ini?', 'Delete this battery type?', '确定删除此电池型号吗？'))) return;
   try {
@@ -2138,6 +2350,7 @@ async function editBank(id) {
 }
 
 async function hapusBank(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isAdmin() || !confirm(t3('Hapus rekening bank ini?', 'Delete this bank account?', '确定删除此银行账户吗？'))) return;
   try {
     await dbOk(supabaseClient.from('bank').delete().eq('id', id));
@@ -2227,6 +2440,7 @@ async function simpanKasKecilKasir() {
 }
 
 async function hapusJual(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus transaksi penjualan', 'err');
   if (!confirm(t3('⚠️ Hapus transaksi penjualan ini?\n\nStok produk akan dikembalikan, dan catatan kas terkait ikut terhapus.', '⚠️ Delete this sales transaction?\n\nProduct stock will be restored and related cash records will be deleted.', '⚠️ 确定删除此销售记录吗？\n\n商品库存将恢复，相关现金记录也将一并删除。'))) return;
   try {
@@ -2247,6 +2461,7 @@ function isKasOtomatis(k) {
 }
 
 async function hapusKas(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) {
     return flash(t3(
       'Akses ditolak. Hanya Pemilik yang bisa menghapus transaksi kas.',
@@ -3065,6 +3280,7 @@ function waPelanggan(id) {
 }
 
 async function hapusPelanggan(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isAdmin() || !confirm(t3('Hapus pelanggan ini?', 'Delete this customer?', '确定删除此客户吗？'))) return;
   try {
     await dbOk(supabaseClient.from('pelanggan').delete().eq('id', id));
@@ -3121,6 +3337,7 @@ async function editSparePart(id) {
 
 
 async function hapusSparePart(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus', 'err');
   if (!confirm(t3('Hapus sparepart ini?', 'Delete this spare part?', '确定删除此配件吗？'))) return;
   try {
@@ -3157,6 +3374,7 @@ function editSupplier(id) {
 }
 
 async function hapusSupplier(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isAdmin() || !confirm(t3('Hapus supplier ini?', 'Delete this supplier?', '确定删除此供应商吗？'))) return;
   try {
     await dbOk(supabaseClient.from('supplier').delete().eq('id', id));
@@ -3561,7 +3779,7 @@ function render() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-sm blue" onclick="editProduk('${esc(p.id)}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
           <button class="btn-sm warn" onclick="cetakBarcode('${esc(p.id)}')">🏷️ ${t3('Barcode', 'Barcode', '条形码')}</button>
-          ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusProduk('${esc(p.id)}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+          ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusProduk('${esc(p.id)}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
         </div>
       </div>`;
     }).join('') : `<div class="empty" style="grid-column:1/-1;">${t3('Belum ada produk', 'No products yet', '暂无商品')}</div>`);
@@ -3586,7 +3804,7 @@ function render() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${isAdmin() ? `<button class="btn-sm blue" onclick="editSparePart('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>` : ''}
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusSparePart('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusSparePart('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada sparepart', 'No spare parts yet', '暂无配件')}</div>`);
@@ -3606,7 +3824,7 @@ function render() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${isAdmin() ? `<button class="btn-sm blue" onclick="editStokBaterai('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>` : ''}
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusStokBaterai('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusStokBaterai('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Kosong', 'Empty', '暂无数据')}</div>`);
@@ -3670,7 +3888,7 @@ function render() {
         ${s.telp ? `<button class="btn-sm ok" onclick="waServisMasuk('${id}')">${t3('WA Terima', 'WA Received', 'WA 受理')}</button>` : ''}
         ${btnBayar}${btnStruk}${btnKartu}${btnKlaim}
         ${s.telp ? `<button class="btn-sm warn" onclick="waServisSelesai('${id}')">WA</button>` : ''}
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusServis('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isAdmin() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusServis('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
         </div></div>`;
   }).join('') : `<div class="empty">${emptySrvMsg}</div>`);
   if ($('hasilCekGaransi')) renderCekGaransi();
@@ -3691,7 +3909,7 @@ function render() {
         ${b.telp ? `<button class="btn-sm warn" onclick="waReminderBaterai('${id}')">WA</button>` : ''}
         <button class="btn-sm blue" onclick="cetakKartuBaterai('${id}')">📄 ${t3('Nota PDF', 'PDF Receipt', 'PDF 单据')}</button>
         <button class="btn-sm warn" onclick="mulaiKlaimBaterai('${id}')">${t3('Klaim / Ganti Lagi', 'Claim / Replace', '保修/再次更换')}</button>
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusBaterai('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusBaterai('${id}')">${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div></div>`;
   }).join('') : `<div class="empty">${t3('Belum ada data', 'No data yet', '暂无数据')}</div>`);
 
@@ -3710,7 +3928,7 @@ function render() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
         <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
-        ${isPemilik() ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada transaksi hari ini', 'No transactions today', '今日暂无交易')}</div>`);
@@ -3774,7 +3992,7 @@ function render() {
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
       <b style="color:${k.jenis === 'masuk' ? '#15803d' : '#b91c1c'};white-space:nowrap;">${k.jenis === 'masuk' ? '+' : '-'}${rp(k.nominal)}</b>
-      ${(isPemilik() && !isKasOtomatis(k)) ? `<button class="btn-sm danger" onclick="hapusKas('${esc(k.id)}')" style="padding:4px 9px;min-height:28px;font-size:12px;border-radius:6px;line-height:1;">✕</button>` : ''}
+      ${(isPemilik() && !isKasOtomatis(k) && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusKas('${esc(k.id)}')" style="padding:4px 9px;min-height:28px;font-size:12px;border-radius:6px;line-height:1;">✕</button>` : ''}
     </div></div>`).join('') || `<div class="empty">${t3('Tidak ada data', 'No data', '暂无数据')}</div>`);
 
   setHTML('listBank', db.bank.length ? db.bank.map(b => {
@@ -3793,7 +4011,7 @@ function render() {
       ${isAdmin() ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-sm warn" onclick="rekonsiliasiBank('${id}')">🔄 ${t3('Rekon', 'Reconcile', '对账')}</button>
         <button class="btn-sm blue" onclick="editBank('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
-        <button class="btn-sm danger" onclick="hapusBank('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>
+        ${isModeHapusAktif() ? `<button class="btn-sm danger" onclick="hapusBank('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>` : ''}
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada rekening', 'No bank accounts yet', '暂无银行账户')}</div>`);
@@ -3812,7 +4030,7 @@ function render() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-sm blue" onclick="editSupplier('${id}')">✏️ ${t3('Edit', 'Edit', '编辑')}</button>
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusSupplier('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isAdmin() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusSupplier('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada supplier', 'No suppliers yet', '暂无供应商')}</div>`);
@@ -3867,7 +4085,7 @@ function render() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-sm blue" onclick="showCustomerHistoryById('${id}')">📋 ${t3('Riwayat', 'History', '记录')}</button>
         ${p.telp && p.telp !== '-' ? `<button class="btn-sm ok" onclick="waPelanggan('${id}')">📲 WA</button>` : ''}
-        ${isAdmin() ? `<button class="btn-sm danger" onclick="hapusPelanggan('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${(isAdmin() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusPelanggan('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada data pelanggan', 'No customers yet', '暂无客户数据')}</div>`);
@@ -4422,7 +4640,7 @@ function renderBebanTetap() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         ${bayar ? '' : `<button class="btn-sm ok" onclick="bayarBebanTetap('${id}')">💵 ${t3('Bayar', 'Pay', '支付')}</button>`}
-        ${isPemilik() ? `<button class="btn-sm blue" onclick="ubahBebanTetap('${id}')">✏️ ${t3('Ubah', 'Edit', '修改')}</button><button class="btn-sm danger" onclick="hapusBebanTetap('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
+        ${isPemilik() ? `<button class="btn-sm blue" onclick="ubahBebanTetap('${id}')">✏️ ${t3('Ubah', 'Edit', '修改')}</button>${isModeHapusAktif() ? `<button class="btn-sm danger" onclick="hapusBebanTetap('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}` : ''}
       </div>
     </div>`;
   }).join('') : `<div class="empty">${t3('Belum ada beban tetap. Pemilik bisa menambahkannya di bawah.', 'No fixed expenses yet. Owner can add them below.', '暂无固定支出。店主可在下方添加。')}</div>`;
@@ -4460,6 +4678,7 @@ async function ubahBebanTetap(id) {
 }
 
 async function hapusBebanTetap(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus beban', 'err');
   const b = (db.bebanTetap || []).find(x => x.id === id); if (!b) return;
   if (!confirm(t3(`Hapus beban "${b.nama}" dari daftar?\n\nRiwayat pembayaran yang sudah tercatat di kas TIDAK ikut terhapus.`, `Delete expense "${b.nama}" from the list?\n\nPayment history already recorded in cash will NOT be deleted.`, `从列表中删除费用“${b.nama}”吗？\n\n已记入现金的付款记录不会被删除。`))) return;
@@ -4825,7 +5044,7 @@ function renderLaporanAuditRingkas() {
           <div class="ic-cell" style="grid-column:span 2;"><span class="ic-lbl">Nilai Selisih</span><span class="ic-val ${nilaiMinus ? 'danger' : 'ok'}">${nilaiMinus ? '-' : '+'}${rp(Math.abs(a.nilai_selisih || 0))}</span></div>
         </div>
         <div class="ic-note"><b>Catatan:</b> ${esc(a.catatan || '-')}</div>
-        ${isPemilik() ? `<div style="margin-top:8px;text-align:right;"><button class="btn-sm danger" onclick="hapusAuditBarang('${esc(a.id)}')">🗑️ Hapus Riwayat Ini</button></div>` : ''}
+        ${(isPemilik() && isModeHapusAktif()) ? `<div style="margin-top:8px;text-align:right;"><button class="btn-sm danger" onclick="hapusAuditBarang('${esc(a.id)}')">🗑️ Hapus Riwayat Ini</button></div>` : ''}
       </div>`;
   }).join('') : '<div class="empty">Belum ada data audit pada periode ini.</div>');
 }
@@ -4986,6 +5205,7 @@ function renderQuickUI() {
 
 
 async function hapusAuditBarang(id) {
+  if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
   if (!isPemilik()) return flash('Hanya Pemilik yang bisa menghapus riwayat audit', 'err');
   const a = (db.auditBarang || []).find(x => x.id === id);
   if (!confirm(t3(`Hapus riwayat audit "${a ? a.nama_produk : id}"?\n\nCatatan: Ini hanya menghapus baris riwayat audit, tidak mengubah stok barang saat ini.`, `Delete audit history "${a ? a.nama_produk : id}"?\n\nNote: This only removes the audit log row and does not change current stock.`, `删除盘点记录“${a ? a.nama_produk : id}”吗？\n\n注意：此操作仅删除盘点记录，不会更改当前库存。`))) return;
@@ -7960,7 +8180,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     </div>
     ${inputKhusus}
     <button class="btn-sm ok" data-tipe="${esc(x.tipe)}" data-id="${esc(x.id)}" onclick="simpanSatuMasterHarga(this.dataset.tipe, this.dataset.id)" style="height:34px;padding:0 12px;white-space:nowrap;">Simpan</button>
-    <button class="btn-sm" data-tipe="${esc(x.tipe)}" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}" onclick="hapusSatuMasterHarga(this.dataset.tipe, this.dataset.id, this.dataset.nama)" title="Hapus" style="height:34px;padding:0 10px;">🗑️</button>
+    ${isModeHapusAktif() ? `<button class="btn-sm" data-tipe="${esc(x.tipe)}" data-id="${esc(x.id)}" data-nama="${esc(x.nama)}" onclick="hapusSatuMasterHarga(this.dataset.tipe, this.dataset.id, this.dataset.nama)" title="Hapus" style="height:34px;padding:0 10px;">🗑️</button>` : ''}
     </div>
     </div>`;
   }).join('');
@@ -7997,6 +8217,7 @@ setTimeout(sembunyikanDropdownGaransi, 1050);
     }
   };
     window.hapusSatuMasterHarga = async function (tipe, id, nama) {
+    if (!isModeHapusAktif()) return flash(pesanModeHapusTerkunci(), 'err');
     if (!isPemilik()) return flash('Hanya Pemilik yang dapat menghapus Master Harga.', 'err');
     if (!confirm(t3(`Hapus master "${nama}" secara permanen?\nPastikan stok item ini 0 agar tidak mengganggu stok aktif.`, `Permanently delete master item "${nama}"?\nMake sure its stock is 0 so active inventory is not affected.`, `永久删除主数据“${nama}”吗？\n请确保其库存为 0，以免影响当前库存。`))) return;
     try {
