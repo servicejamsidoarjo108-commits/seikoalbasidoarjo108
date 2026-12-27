@@ -43,6 +43,7 @@
       <button type="button" onclick="toggleFontBesar()" style="background:#fbbf24;color:#0f1f3d;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;">🔍 Huruf Besar</button>
       <span class="hdr-avatar" id="userAvatar">US</span>
       <span id="userInfo" style="color:#ffffff;font-weight:700;font-size:13px;">👤</span>
+      <button id="btnModeHapus" class="btn-sm" type="button" onclick="isModeHapusAktif() ? kunciModeHapus() : bukaModalModeHapus()" style="display:none;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">🔒 Mode Hapus</button>
       <button type="button" onclick="logout()" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;">🔓 Logout</button>
     </div>
   </div>
@@ -1295,7 +1296,7 @@
 
 <!-- LOGIKA APLIKASI -->
 <script src="js/kamus-bahasa.js?v=9"></script>
-<script src="app-fixed-v24.js?v=181" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="app-fixed-v24.js?v=182" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=20"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>

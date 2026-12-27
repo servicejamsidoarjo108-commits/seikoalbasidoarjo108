@@ -6397,10 +6397,12 @@ function terapkanBahasa() {
     btnLogin.textContent = lang === 'en' ? 'Sign In' : (lang === 'zh' ? '登录' : 'Masuk');
   }
 
+  if (typeof updateTombolModeHapus === 'function') updateTombolModeHapus();
+
   // 1. Terjemahkan elemen teks daun saja (JANGAN pernah menimpa container yang berisi div/button/h3/p)
   const selectors = 'h2, h3, h4, label, label span, th, td, option, button, p, .lbl, .ic-lbl, .ic-val, .badge, .empty, .hdr-sub, summary, #btStatusText, .cart-total span:first-child, #quickBateraiBtns span, #quickBateraiEceranBtns span, #cardKasKecilKasir div > div:first-child, #cardIsiKasKecilAdmin div > div, #kartuLogoToko div, #previewLogoToko span, section > div:first-child > div:first-child, #cardAuditBarang > div:last-child, #modalShiftClosing span';
   document.querySelectorAll(selectors).forEach(el => {
-    if (el.id && (el.id.startsWith('btnLang_') || el.id.endsWith('_lbl'))) return;
+    if (el.id && (el.id.startsWith('btnLang_') || el.id.endsWith('_lbl') || el.id === 'btnModeHapus')) return;
     if (el.dataset && el.dataset.i18nSkip === '1') return;
     if (el === btnLogin) return;
 
