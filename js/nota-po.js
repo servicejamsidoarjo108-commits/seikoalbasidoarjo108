@@ -616,7 +616,7 @@
             <a class="npo-btn npo-btn-blue" href="/nota/?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(t.btnOpenNota)}</a>
             <button type="button" class="npo-btn npo-btn-wa" data-wa="${idx}">${esc(t.btnWa)}</button>
             ${!isPaid ? `<button type="button" class="npo-btn npo-btn-green" data-lunas="${esc(p.id)}">${esc(t.btnLunas)}</button>` : ''}
-            <button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel)}</button>
+            ${(typeof isModeHapusAktif === 'function' && isModeHapusAktif()) ? `<button type="button" class="npo-btn npo-btn-red" data-del="${esc(p.id)}">${esc(t.btnDel)}</button>` : ''}
           </div>
         </div>
       `;
@@ -659,6 +659,9 @@
 
     body.querySelectorAll('button[data-del]').forEach(btn => {
       btn.onclick = async () => {
+        if (typeof isModeHapusAktif === 'function' && !isModeHapusAktif()) {
+          return alert(typeof t3 === 'function' ? t3('Mode Hapus terkunci. Buka lewat tombol 🔒 Mode Hapus (OTP Telegram).', 'Delete Mode is locked. Unlock via 🔒 Delete Mode (Telegram OTP).', '删除模式已锁定。请通过 🔒 删除模式（Telegram 验证码）解锁。') : 'Mode Hapus terkunci / Delete Mode locked');
+        }
         if (!confirm(t.confirmDel)) return;
         const sb = getSb();
         if (!sb) return;

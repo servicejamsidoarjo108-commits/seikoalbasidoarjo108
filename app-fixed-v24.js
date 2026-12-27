@@ -505,6 +505,12 @@ function kunciModeHapus(diam = false, karenaHabis = false) {
   if (window._modeHapus && window._modeHapus.timer) {
     clearInterval(window._modeHapus.timer);
   }
+  // Cabut izin di server (non-blocking) agar unlocked_until langsung dihapus
+  try {
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      supabaseClient.functions.invoke('otp-mode-hapus', { body: { action: 'lock' } }).catch(() => {});
+    }
+  } catch (_) { }
   window._modeHapus = { aktif: false, expiresAt: 0, timer: null };
   updateTombolModeHapus();
   if (!diam) {
@@ -642,9 +648,12 @@ async function verifikasiOtpModeHapus() {
     statusEl.textContent = t3('Memverifikasi kode OTP...', 'Verifying OTP code...', '正在验证验证码...');
   }
   try {
-    const { data, error } = await supabaseClient.functions.invoke('otp-mode-hapus', {
+    let { data, error } = await supabaseClient.functions.invoke('otp-mode-hapus', {
       body: { action: 'verify', kode }
     });
+    if (error && !data && error.context && typeof error.context.json === 'function') {
+      try { data = await error.context.json(); } catch (_) { }
+    }
     if (error || !data?.ok) {
       const msg = data?.error || data?.message || error?.message || t3('Kode OTP salah atau kadaluarsa.', 'Invalid or expired OTP code.', '验证码错误或已过期。');
       if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = msg; }
@@ -1092,6 +1101,8 @@ async function login() {
 }
 
 async function logout(paksa = false) {
+  // Cabut izin Mode Hapus di server SEBELUM sesi diakhiri (non-blocking)
+  try { if (supabaseClient) supabaseClient.functions.invoke('otp-mode-hapus', { body: { action: 'lock' } }).catch(() => {}); } catch (_) { }
   if (supabaseClient) {
     if (!paksa) await catatLog('LOGOUT', 'User keluar dari sistem');
     fotoSudahDimuat = false; produkFotoCache = {};
