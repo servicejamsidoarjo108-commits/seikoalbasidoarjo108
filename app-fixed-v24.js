@@ -1611,7 +1611,8 @@ function renderBateraiServisCart() {
 
 function hitungTotalServis() {
   const isKlaim = !!txt('sParentId') || !!modeKlaimProdukJualId;
-  const garansi = (isPemilik() ? $('sGaransi')?.value : 'luar') || 'luar';
+  const rawGaransi = $('sGaransi')?.value || 'luar';
+  const garansi = (rawGaransi === 'garansi' && !isPemilik()) ? 'luar' : rawGaransi;
   const gratisJasa = isKlaim || (isPemilik() && garansi === 'garansi');
   const jasa = gratisJasa ? 0 : num('sJasa');
   const totalParts = cartServis.reduce((s, c) => s + c.harga * c.qty, 0);
@@ -1639,7 +1640,8 @@ function tambahKeKeranjangServis() {
   const isKlaim = !!parentId;
   const isKlaimProduk = !!modeKlaimProdukJualId;
   const parentJualId = modeKlaimProdukJualId;
-  const garansi = isPemilik() ? ($('sGaransi')?.value || 'luar') : 'luar';
+  const rawGaransi = $('sGaransi')?.value || 'luar';
+  const garansi = (rawGaransi === 'garansi' && !isPemilik()) ? 'luar' : rawGaransi;
 
   if (isKlaim) {
     const parent = db.servis.find(x => x.id === parentId);
@@ -1871,8 +1873,8 @@ async function ubahStatusServis(id) {
 
   const updateData = { status: nextStatus };
   if (nextStatus === 'selesai' && !s.tgl_selesai) {
-  const tanpaGaransi = (s.garansi && s.garansi !== 'garansi') || /tanpa garansi/i.test(s.keluhan || '');
-  const bulan = tanpaGaransi ? 0 : +(db.settings.garansi_servis_bulan ?? 3);
+    const tanpaGaransi = !!s.is_klaim || s.garansi === 'tanpa' || /\[(tanpa garansi|no warranty|无保修)\]|tanpa garansi/i.test(s.keluhan || '');
+    const bulan = tanpaGaransi ? 0 : +(db.settings.garansi_servis_bulan ?? 3);
     updateData.tgl_selesai = nowISO();
     updateData.garansi_servis_bulan = bulan;
     updateData.tgl_garansi_servis_sampai = bulan > 0 ? tambahBulan(tglLokal(), bulan) : null;
@@ -7779,28 +7781,32 @@ function sembunyikanDropdownGaransi() {
   if (!sel) return;
   const wrap = sel.parentElement;
   const optGaransi = Array.from(sel.options).find(o => o.value === 'garansi');
-  const opsiLuar = Array.from(sel.options).find(o => o.value !== 'garansi');
   const sedangKlaim = !!(document.getElementById('sParentId')?.value || (typeof modeKlaimProdukJualId !== 'undefined' && modeKlaimProdukJualId));
   const pemilik = typeof isPemilik === 'function' && isPemilik();
 
+  if (wrap) wrap.style.display = '';
+  if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '';
+
   if (pemilik) {
     if (optGaransi) { optGaransi.disabled = false; optGaransi.hidden = false; }
-    if (wrap) wrap.style.display = '';
-    if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '';
     if (sedangKlaim) {
-      if (opsiLuar) sel.value = opsiLuar.value;
+      sel.value = 'luar';
       sel.disabled = true;
     } else {
       sel.disabled = false;
-      if (!sel.value && opsiLuar) sel.value = opsiLuar.value;
+      if (!sel.value) sel.value = 'luar';
     }
   } else {
-    // Kasir & Admin: nonaktifkan & sembunyikan opsi manual 'garansi' (hanya boleh lewat tombol Klaim Garansi)
+    // Kasir & Admin: nonaktifkan & sembunyikan opsi manual 'garansi' (hanya boleh lewat tombol Klaim Garansi),
+    // namun tetap izinkan memilih 'luar' (servis berbayar bergaransi) atau 'tanpa' (kaca/kristal/poles/custom 0 bln)
     if (optGaransi) { optGaransi.disabled = true; optGaransi.hidden = true; }
-    if (opsiLuar) sel.value = opsiLuar.value;
-    sel.disabled = true;
-    if (wrap) wrap.style.display = 'none';
-    if (wrap && wrap.parentElement) wrap.parentElement.style.gridTemplateColumns = '1fr';
+    if (sedangKlaim) {
+      sel.value = 'luar';
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      if (!sel.value || sel.value === 'garansi') sel.value = 'luar';
+    }
   }
 }
 

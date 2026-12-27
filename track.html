@@ -253,7 +253,7 @@ function rp(n) {
     const st = t.status[item.status] || { label: item.status || '-', warna: '#fbbf24' };
     const kelasBadge = t.status[item.status] ? item.status : '';
     const lunas = item.paid || (item.sisa || 0) <= 0;
-    const garansi = item.tgl_garansi_servis_sampai
+    const garansi = (Number(item.garansi_servis_bulan) > 0 && item.tgl_garansi_servis_sampai)
       ? new Date(item.tgl_garansi_servis_sampai + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' }) + ' ' + t.pukul
       : '';
     const rincian = [

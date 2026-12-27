@@ -2091,7 +2091,7 @@ window.auditSistem = async function () {
   function cariOpsiTanpaGaransi(sel) {
     if (!sel) return null;
     for (const opt of sel.options) {
-      if (opt.value && opt.value !== 'garansi') return opt.value;
+      if (opt.value === 'tanpa') return opt.value;
     }
     return null;
   }
@@ -2128,7 +2128,7 @@ window.auditSistem = async function () {
       const cocok = RGX_NON_GARANSI.test(elKeluhan.value || '');
       if (cocok) {
         const valTanpa = cariOpsiTanpaGaransi(elGaransi);
-        if (valTanpa && elGaransi.value === 'garansi') {
+        if (valTanpa && !elGaransi.disabled && elGaransi.value !== valTanpa) {
           elGaransi.value = valTanpa;
           elGaransi.dispatchEvent(new Event('change', { bubbles: true }));
         }
@@ -2142,9 +2142,9 @@ window.auditSistem = async function () {
       const btn = e.target.closest('button');
       if (!btn) return;
       const oc = (btn.getAttribute('onclick') || '').toLowerCase();
-      if (!oc.includes('tambahservis') && !oc.includes('addservis')) return;
+      if (!oc.includes('tambahservis') && !oc.includes('addservis') && !oc.includes('tambahkekeranjangservis')) return;
 
-      const tanpaGaransi = elGaransi.value && elGaransi.value !== 'garansi';
+      const tanpaGaransi = elGaransi.value === 'tanpa';
       if (tanpaGaransi && elKeluhan.value.trim() && !/\[(tanpa garansi|no warranty|无保修)\]/i.test(elKeluhan.value)) {
         elKeluhan.value = elKeluhan.value.trim() + ' ' + _t('tag');
       }

@@ -398,7 +398,7 @@
           <input id="sKondisiLain" placeholder="Contoh: Ada goresan di belakang" style="margin-bottom:10px;">
 
           <div class="row">
-            <div><label>Status Garansi</label><select id="sGaransi" onchange="hitungTotalServis()"><option value="garansi">Dalam Garansi (gratis)</option><option value="luar">Luar Garansi (bayar)</option></select></div>
+            <div><label>Status Garansi</label><select id="sGaransi" onchange="hitungTotalServis()"><option value="luar">Servis Berbayar / Luar Garansi Beli (Dapat Garansi Servis)</option><option value="garansi">Dalam Garansi Toko/Resmi (Gratis Jasa)</option><option value="tanpa">Tanpa Garansi (Kaca/Kristal/Poles/Custom — 0 Bln)</option></select></div>
             <div><label>Biaya Jasa (Rp)</label><input type="number" id="sJasa" value="0" min="0" oninput="hitungTotalServis()"></div>
           </div>
           <label>Pilih Cepat Biaya Jasa (otomatis set Luar Garansi)</label>
@@ -1295,9 +1295,9 @@
 </script>
 
 <!-- LOGIKA APLIKASI -->
-<script src="js/kamus-bahasa.js?v=9"></script>
-<script src="app-fixed-v24.js?v=183" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
-<script src="js/ui-enhancements.js?v=20"></script>
+<script src="js/kamus-bahasa.js?v=10"></script>
+<script src="app-fixed-v24.js?v=184" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="js/ui-enhancements.js?v=21"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>
 <script src="js/master-fifo-ai.js?v=8"></script>
