@@ -310,7 +310,7 @@
 
       alert(L.okMsg(data.servis_id, data.item, data.qty, Number(data.tambahan_biaya || 0)));
       tutupModalServisPart();
-      if (typeof loadAll === 'function') await loadAll();
+      if (typeof tarikSemuaData === 'function') await tarikSemuaData();
       else location.reload();
     } catch (err) {
       alert(L.errFail + (err.message || err));

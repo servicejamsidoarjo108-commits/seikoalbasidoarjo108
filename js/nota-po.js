@@ -573,7 +573,8 @@
         if (error) throw error;
 
         alert(`${t.okGenerated}\n${t.lblNotaNo}: ${data.id}`);
-        if (typeof loadAll === 'function') await loadAll();
+        if (typeof tarikSemuaData === 'function') await tarikSemuaData();
+        else if (typeof loadAll === 'function') await loadAll();
         else if (typeof loadData === 'function') await loadData();
         formItems = [{ produk_id: '', nama: '', qty: 1, harga: 0 }];
         await Promise.all([loadStok(), loadHistory()]);
@@ -646,7 +647,8 @@
           const { error } = await sb.rpc('lunasi_nota_po', { p_trx_id: btn.dataset.lunas, p_metode: 'transfer' });
           if (error) throw error;
           alert(t.okLunas);
-          if (typeof loadAll === 'function') await loadAll();
+          if (typeof tarikSemuaData === 'function') await tarikSemuaData();
+          else if (typeof loadAll === 'function') await loadAll();
           else if (typeof loadData === 'function') await loadData();
           await loadHistory();
           renderModal();
@@ -670,7 +672,8 @@
           const { error } = await sb.rpc('hapus_nota_po', { p_trx_id: btn.dataset.del });
           if (error) throw error;
           alert(t.okDel);
-          if (typeof loadAll === 'function') await loadAll();
+          if (typeof tarikSemuaData === 'function') await tarikSemuaData();
+          else if (typeof loadAll === 'function') await loadAll();
           else if (typeof loadData === 'function') await loadData();
           await Promise.all([loadStok(), loadHistory()]);
           renderModal();

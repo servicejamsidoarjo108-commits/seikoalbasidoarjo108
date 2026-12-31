@@ -13,7 +13,7 @@ let statusKlaimAktif = { multiplier: 1, tipe: 'Normal' };
 let modeKlaimProdukJualId = '';
 db.bebanTetap = [];
 let scanStream = null, scanTarget = null, scanInterval = null, scanMode = 'input';
-let isProcessingPayment = false, isSavingServis = false, isSavingBaterai = false;
+let isProcessingPayment = false, isSavingServis = false, isSavingBaterai = false, isPayingSisaServis = false;
 let realtimeChannel = null, refreshTimer = null;
 let currentTenant = { toko_id: null, toko: null, profil: null, pengaturan: null };
 
@@ -1841,6 +1841,7 @@ function cetakNotaGabunganServisByData(listData, groupId, dpGroup = 0) {
 }
 
 async function bayarSisaServis(id) {
+  if (isPayingSisaServis) return;
   const s = db.servis.find(x => x.id === id);
   if (!s || s.sisa <= 0) return;
 
@@ -1855,6 +1856,7 @@ labelNominal: t3('Nominal Bayar (Rp)', 'Payment Amount (Rp)', '支付金额 (Rp)
   });
   if (!res) return;
 
+  isPayingSisaServis = true;
   try {
     const { data, error } = await supabaseClient.rpc('bayar_sisa_servis_aman', {
       p_id: id, p_nominal: res.nominal, p_metode: res.metode, p_bank_id: res.bankId
@@ -1877,6 +1879,8 @@ labelNominal: t3('Nominal Bayar (Rp)', 'Payment Amount (Rp)', '支付金额 (Rp)
     }
     flash('Gagal melunasi: ' + e.message, 'err');
     tarikSemuaData();
+  } finally {
+    isPayingSisaServis = false;
   }
 }
 
