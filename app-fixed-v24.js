@@ -541,6 +541,7 @@ function kunciModeHapus(diam = false, karenaHabis = false) {
   } catch (_) { }
   window._modeHapus = { aktif: false, expiresAt: 0, timer: null };
   updateTombolModeHapus();
+  if (diam && typeof renderDaftarJualHariIni === 'function') renderDaftarJualHariIni();
   if (!diam) {
     if (typeof render === 'function') render();
     if (karenaHabis) {
@@ -3756,6 +3757,140 @@ const setHTML = (id, html) => { const el = $(id); if (el) el.innerHTML = html; }
 const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
 const jam = w => new Date(w).toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' });
 
+function renderDaftarJualHariIni() {
+  const wrap = $('wrapCariHistoryJual');
+  const inputCari = $('cariHistoryJual');
+  const infoCari = $('infoCariHistoryJual');
+  const modeCariAktif = isPemilik() && isModeHapusAktif();
+  const today = new Date().toDateString();
+  const semuaJual = Array.isArray(db.jual) ? db.jual : [];
+
+  if (!modeCariAktif) {
+    if (wrap) wrap.style.display = 'none';
+    if (inputCari) {
+      inputCari.style.display = 'none';
+      inputCari.value = '';
+    }
+    if (infoCari) infoCari.textContent = '';
+
+    const trxHariIni = semuaJual.filter(t => t.waktu && new Date(t.waktu).toDateString() === today);
+    setHTML('tblJualHariIni', trxHariIni.length ? trxHariIni.map(t => {
+      const id = esc(t.id);
+      return `<div class="item-card" style="margin-bottom:8px;">
+      <div class="ic-head" style="margin-bottom:6px;">
+        <div>
+          <div style="font-size:13px;color:#475569;font-weight:700;">🕒 ${esc(jam(t.waktu))} · ${(t.items || []).length} ${t3('item', 'item', '项')} · ${esc(labelMetode(t.metode || 'tunai'))}</div>
+          ${t.cust_nama ? `<div style="font-size:13px;color:#0f1f3d;font-weight:600;">👤 ${esc(t.cust_nama)}</div>` : ''}
+        </div>
+        <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(t.total)}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
+        <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
+      </div>
+    </div>`;
+    }).join('') : `<div class="empty">${t3('Belum ada transaksi hari ini', 'No transactions today', '今日暂无交易')}</div>`);
+    return;
+  }
+
+  if (wrap) wrap.style.display = 'block';
+  if (inputCari) inputCari.style.display = '';
+
+  const rawQ = (inputCari ? inputCari.value : '').trim();
+  const q = rawQ.toLowerCase();
+  const getTimeMs = t => {
+    const ms = t && t.waktu ? new Date(t.waktu).getTime() : 0;
+    return isNaN(ms) ? 0 : ms;
+  };
+  const getTglIso = t => {
+    if (!t || !t.waktu) return '';
+    const d = new Date(t.waktu);
+    return isNaN(d.getTime()) ? String(t.waktu).slice(0, 10) : tglLokal(d);
+  };
+  const urutTerbaru = [...semuaJual].sort((a, b) => getTimeMs(b) - getTimeMs(a));
+
+  let daftar = [];
+  if (!q) {
+    const trxHariIni = urutTerbaru.filter(t => t.waktu && new Date(t.waktu).toDateString() === today);
+    if (trxHariIni.length > 0) {
+      daftar = trxHariIni;
+      if (infoCari) {
+        infoCari.textContent = t3(
+          `Menampilkan ${trxHariIni.length} transaksi hari ini. Ketik kata kunci untuk mencari seluruh riwayat.`,
+          `Showing ${trxHariIni.length} transaction(s) today. Type a keyword to search all history.`,
+          `显示今日 ${trxHariIni.length} 笔交易。输入关键词搜索全部历史记录。`
+        );
+      }
+    } else {
+      daftar = urutTerbaru.slice(0, 10);
+      if (infoCari) {
+        infoCari.textContent = daftar.length ? t3(
+          `Hari ini belum ada transaksi — menampilkan ${daftar.length} transaksi terakhir.`,
+          `No transactions today — showing latest ${daftar.length} transaction(s).`,
+          `今日暂无交易 — 显示最近 ${daftar.length} 笔交易。`
+        ) : '';
+      }
+    }
+  } else {
+    const hasil = urutTerbaru.filter(t => {
+      if (String(t.id || '').toLowerCase().includes(q)) return true;
+      if (String(t.cust_nama || '').toLowerCase().includes(q)) return true;
+      if (String(t.cust_hp || '').toLowerCase().includes(q)) return true;
+      const itemsArr = t.items || t.jual_items || [];
+      if (itemsArr.some(it => String(it?.nama || '').toLowerCase().includes(q))) return true;
+      if (getTglIso(t).toLowerCase().includes(q) || String(t.waktu || '').slice(0, 10).toLowerCase().includes(q)) return true;
+      return false;
+    });
+    const totalCocok = hasil.length;
+    daftar = hasil.slice(0, 20);
+    if (infoCari) {
+      infoCari.textContent = totalCocok > 20
+        ? t3(
+          `Menampilkan 20 dari ${totalCocok} hasil terbaru untuk "${rawQ}".`,
+          `Showing 20 of ${totalCocok} latest results for "${rawQ}".`,
+          `显示 "${rawQ}" 的最新 20 / ${totalCocok} 条结果。`
+        )
+        : t3(
+          `Ditemukan ${totalCocok} transaksi untuk "${rawQ}".`,
+          `Found ${totalCocok} transaction(s) for "${rawQ}".`,
+          `找到 ${totalCocok} 笔关于 "${rawQ}" 的交易。`
+        );
+    }
+  }
+
+  setHTML('tblJualHariIni', daftar.length ? daftar.map(t => {
+    const id = esc(t.id);
+    const d = t.waktu ? new Date(t.waktu) : null;
+    const validD = d && !isNaN(d.getTime());
+    const tglTampil = validD ? d.toLocaleDateString(getDateLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+    const jamTampil = validD ? jam(t.waktu) : '-';
+    const itemsArr = t.items || t.jual_items || [];
+    const ringkasanItem = itemsArr.length ? itemsArr.map(it => `${it.nama || '-'} x${it.qty || 1}`).join(', ') : '-';
+    const namaPel = t.cust_nama ? esc(t.cust_nama) : t3('Pelanggan Umum', 'Walk-in Customer', '散客');
+    const hpPel = t.cust_hp ? ` · ${esc(t.cust_hp)}` : '';
+    return `<div class="item-card" style="margin-bottom:8px;">
+      <div class="ic-head" style="margin-bottom:6px;gap:8px;align-items:flex-start;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:12px;color:#475569;font-weight:700;">📅 ${esc(tglTampil)} · 🕒 ${esc(jamTampil)} · ${esc(labelMetode(t.metode || 'tunai'))}</div>
+          <div style="font-size:13px;color:#0f1f3d;font-weight:600;margin-top:3px;word-break:break-word;">
+            <span style="font-family:monospace;font-size:12px;background:#f1f5f9;color:#0f172a;padding:1px 6px;border-radius:4px;">${id}</span>
+            👤 ${namaPel}${hpPel}
+          </div>
+          <div style="font-size:12px;color:#64748b;margin-top:3px;word-break:break-word;">📦 ${esc(ringkasanItem)}</div>
+        </div>
+        <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(t.total)}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
+        <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
+        <button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">${q
+    ? t3('Tidak ada riwayat penjualan yang cocok.', 'No matching sales history found.', '未找到匹配的销售记录。')
+    : t3('Belum ada transaksi penjualan', 'No sales transactions yet', '暂无销售交易')}</div>`);
+}
+
 function render() {
   if (!$('selProduk')) return;
   terapkanIdentitasToko();
@@ -3967,24 +4102,7 @@ function render() {
   }).join('') : `<div class="empty">${t3('Belum ada data', 'No data yet', '暂无数据')}</div>`);
 
   // 8. Transaksi & kas kecil hari ini
-  const trxHariIni = db.jual.filter(t => new Date(t.waktu).toDateString() === today);
-  setHTML('tblJualHariIni', trxHariIni.length ? trxHariIni.map(t => {
-    const id = esc(t.id);
-    return `<div class="item-card" style="margin-bottom:8px;">
-      <div class="ic-head" style="margin-bottom:6px;">
-        <div>
-          <div style="font-size:13px;color:#475569;font-weight:700;">🕒 ${jam(t.waktu)} · ${(t.items || []).length} ${t3('item', 'item', '项')} · ${esc(labelMetode(t.metode || 'tunai'))}</div>
-          ${t.cust_nama ? `<div style="font-size:13px;color:#0f1f3d;font-weight:600;">👤 ${esc(t.cust_nama)}</div>` : ''}
-        </div>
-        <div style="font-size:16px;font-weight:900;color:#0f1f3d;white-space:nowrap;">${rp(t.total)}</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-sm blue" onclick="cetakStruk('${id}')">📄 PDF</button>
-        <button class="btn-sm ok" onclick="shareStrukDigital('${id}')">📲 WA</button>
-        ${(isPemilik() && isModeHapusAktif()) ? `<button class="btn-sm danger" onclick="hapusJual('${id}')">🗑️ ${t3('Hapus', 'Delete', '删除')}</button>` : ''}
-      </div>
-    </div>`;
-  }).join('') : `<div class="empty">${t3('Belum ada transaksi hari ini', 'No transactions today', '今日暂无交易')}</div>`);
+  renderDaftarJualHariIni();
 
   const semuaKK = db.kas.filter(k => k.sumber === 'kas_kecil');
   const saldoKK = semuaKK.reduce((s, k) => s + (k.jenis === 'masuk' ? (k.nominal || 0) : -(k.nominal || 0)), 0);

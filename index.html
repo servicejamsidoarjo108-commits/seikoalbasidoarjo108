@@ -259,6 +259,10 @@
 
     <div class="card">
       <h3>Transaksi Hari Ini</h3>
+      <div id="wrapCariHistoryJual" style="display:none;margin-bottom:10px;">
+        <input id="cariHistoryJual" placeholder="Cari riwayat penjualan (TRX / Nama / Barang)..." oninput="renderDaftarJualHariIni()" style="display:none;margin-bottom:4px;">
+        <div id="infoCariHistoryJual" data-i18n-skip="1" style="font-size:11px;color:#64748b;"></div>
+      </div>
       <div id="tblJualHariIni"></div>
     </div>
   </section>
@@ -1295,8 +1299,8 @@
 </script>
 
 <!-- LOGIKA APLIKASI -->
-<script src="js/kamus-bahasa.js?v=10"></script>
-<script src="app-fixed-v24.js?v=187" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
+<script src="js/kamus-bahasa.js?v=11"></script>
+<script src="app-fixed-v24.js?v=188" onerror="var el=document.getElementById('loginErr');if(el)el.textContent='Error: File app-fixed-v24.js gagal dimuat.';"></script>
 <script src="js/ui-enhancements.js?v=21"></script>
 <script src="js/booking-online.js?v=2"></script>
 <script src="js/foto-servis.js?v=2"></script>

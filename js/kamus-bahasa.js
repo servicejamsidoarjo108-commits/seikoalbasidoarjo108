@@ -31,6 +31,7 @@ const I18N_DICT = {
   'Kas Kecil (Maks. Rp500.000)': { en: 'Petty Cash (Max Rp500,000)', zh: '零用现金 (最高 Rp500,000)' },
   'Riwayat Kas Kecil Hari Ini': { en: "Today's Petty Cash History", zh: '今日零用现金记录' },
   'Transaksi Hari Ini': { en: "Today's Transactions", zh: '今日交易记录' },
+  'Cari riwayat penjualan (TRX / Nama / Barang)...': { en: 'Search sales history (TRX / Name / Item)...', zh: '搜索销售记录 (单号 / 姓名 / 商品)...' },
   'Tambah Produk / Restock Stok': { en: 'Add Product / Restock', zh: '添加产品 / 补货' },
   'Audit Stok Global (Produk, Part, Baterai)': { en: 'Global Stock Audit (Watch, Part, Battery)', zh: '全局库存盘点 (手表/配件/电池)' },
   'Daftar Produk': { en: 'Product List', zh: '产品列表' },
